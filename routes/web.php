@@ -112,7 +112,7 @@ Route::middleware(['auth'])->group(function () {
         ->name('groups.show');
 
     Route::get('organizations', function () {
-        abort_unless(auth()->user()?->canCreateEvents(), 403, __('ui.organizations.only_event_organizers_can_manage'));
+        abort_unless(auth()->user()?->canAccessOrganizationsIndex(), 403, __('ui.organizations.no_organizations_to_manage'));
 
         return view('organizations.index');
     })->name('organizations.index');

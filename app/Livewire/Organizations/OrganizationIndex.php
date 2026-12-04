@@ -17,7 +17,11 @@ class OrganizationIndex extends Component
 
     public function mount(): void
     {
-        $this->assertCanManageOrganizations();
+        abort_unless(
+            auth()->user()?->canAccessOrganizationsIndex(),
+            403,
+            __('ui.organizations.no_organizations_to_manage'),
+        );
     }
 
     public function openOrganizationPreview(int $organizationId): void
@@ -51,11 +55,6 @@ class OrganizationIndex extends Component
         app(DeleteUploadedOrganizationLogo::class)($organization);
         $organization->delete();
         session()->flash('status', __('Organization deleted.'));
-    }
-
-    protected function assertCanManageOrganizations(): void
-    {
-        abort_unless(auth()->user()?->canCreateEvents(), 403, __('ui.organizations.only_event_organizers_can_manage'));
     }
 
     public function render()

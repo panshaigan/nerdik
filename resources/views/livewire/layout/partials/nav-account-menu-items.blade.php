@@ -100,7 +100,7 @@
         {{ __('ui.footer.contact') }}
     </button>
 </li>
-@if (auth()->user()->canCreateEvents())
+@if (auth()->user()->canAccessOrganizationsIndex())
     <li>
         <a
             wire:navigate

@@ -273,6 +273,18 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference,
         return $this->is_event_organizer === true || $this->is_admin === true;
     }
 
+    /**
+     * Whether the user may open the owned-organizations list (empty state included for event organizers).
+     */
+    public function canAccessOrganizationsIndex(): bool
+    {
+        if ($this->canCreateEvents()) {
+            return true;
+        }
+
+        return Organization::query()->where('created_by', $this->id)->exists();
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         if ($panel->getId() === 'admin') {

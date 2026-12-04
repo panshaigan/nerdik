@@ -42,11 +42,11 @@ class ManageOrganizationForm extends Component
 
     public function mount(?Organization $organization = null): void
     {
-        $this->assertCanManageOrganizations();
-
         if ($organization?->exists) {
             $this->authorizeCreatedBy($organization);
             $this->hydrateFormFromOrganization($organization);
+        } else {
+            $this->assertCanCreateOrganizations();
         }
 
         ManageFormBackUrl::captureFromRequest();
@@ -72,7 +72,7 @@ class ManageOrganizationForm extends Component
     public function save()
     {
         if ($this->editingOrganizationId === null) {
-            $this->assertCanManageOrganizations();
+            $this->assertCanCreateOrganizations();
         }
 
         $previousSource = $this->resolvePreviousLogoSourceValue();
@@ -262,9 +262,9 @@ class ManageOrganizationForm extends Component
         }
     }
 
-    protected function assertCanManageOrganizations(): void
+    protected function assertCanCreateOrganizations(): void
     {
-        abort_unless(auth()->user()?->canCreateEvents(), 403, __('ui.organizations.only_event_organizers_can_manage'));
+        abort_unless(auth()->user()?->canCreateEvents(), 403, __('ui.organizations.only_event_organizers_can_create'));
     }
 
     public function render()

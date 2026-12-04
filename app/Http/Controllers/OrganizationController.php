@@ -14,7 +14,7 @@ class OrganizationController extends Controller
      */
     public function create()
     {
-        abort_unless(auth()->user()?->canCreateEvents(), 403, __('ui.organizations.only_event_organizers_can_manage'));
+        abort_unless(auth()->user()?->canCreateEvents(), 403, __('ui.organizations.only_event_organizers_can_create'));
 
         return view('organizations.create');
     }

@@ -95,6 +95,22 @@ new class extends Component
             $this->dispatch('profile-identity-updated');
         });
     }
+
+    public function with(): array
+    {
+        $editableProfileOrganization = null;
+
+        if ($this->organization_id !== null) {
+            $organization = Organization::query()->find($this->organization_id);
+            if ($organization !== null && Auth::user()?->canModifyEntity($organization)) {
+                $editableProfileOrganization = $organization;
+            }
+        }
+
+        return [
+            'editableProfileOrganization' => $editableProfileOrganization,
+        ];
+    }
 }; ?>
 
 <section id="ui-profile-identity-section" class="ui-profile-section ui-profile-identity py-6" data-ui="profile-identity-section">
@@ -119,17 +135,31 @@ new class extends Component
                 error-field="name"
                 inline
             />
-            <x-select
-                wire:model="organization_id"
-                label="{{ __('ui.profile.organization') }}"
-                :options="$organizationOptions"
-                :placeholder="__('ui.common.none')"
-                placeholder-value=""
-                error-field="organization_id"
-                inline
-                :disabled="count($organizationOptions) === 0"
-                :hint="count($organizationOptions) === 0 ? __('ui.organizations.empty') : null"
-            />
+            <div class="space-y-2">
+                <x-select
+                    wire:model.live="organization_id"
+                    label="{{ __('ui.profile.organization') }}"
+                    :options="$organizationOptions"
+                    :placeholder="__('ui.common.none')"
+                    placeholder-value=""
+                    error-field="organization_id"
+                    inline
+                    :disabled="count($organizationOptions) === 0"
+                    :hint="count($organizationOptions) === 0 ? __('ui.organizations.empty') : null"
+                />
+                @if ($editableProfileOrganization !== null)
+                    <x-button
+                        :link="route('organizations.edit', $editableProfileOrganization)"
+                        class="btn-outline btn-sm"
+                        icon="o-pencil"
+                        wire:navigate
+                        :aria-label="__('ui.organizations.edit').': '.$editableProfileOrganization->name"
+                        data-ui="profile-organization-edit"
+                    >
+                        {{ __('ui.organizations.edit_details_from_profile') }}
+                    </x-button>
+                @endif
+            </div>
 
             <x-select
                 wire:model="timezone"
