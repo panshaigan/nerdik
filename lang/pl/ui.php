@@ -1352,7 +1352,7 @@ return [
             'digest_toast_description' => ':count zaplanowanych przypomnień jest gotowych.',
             'enrollment_window_title' => 'Otwarcie zapisów: :event',
             'enrollment_window_line' => 'Następne zapisy zaczynają się o :when (za około :hours godz.).',
-            'dashboard_feed_title' => 'Przygotuj się na jutro:',
+            'dashboard_feed_title' => 'Przygotuj się na jutro',
             'dashboard_feed_event_line' => 'Wydarzenie: :name o :when.',
             'dashboard_feed_activity_line' => ':name o :when. Jeśli się spóźnisz, powiadom innych uczestników, klikając na stronie aktywności przycisk zegara.',
             'participant_deadline_title' => 'Zbliża się ostatni termin rezygnacji: :activity',

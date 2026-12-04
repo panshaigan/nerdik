@@ -1352,7 +1352,7 @@ return [
             'digest_toast_description' => ':count scheduled reminder item(s) are ready.',
             'enrollment_window_title' => 'Enrollments for :event',
             'enrollment_window_line' => 'The next enrollments starts at :when (in about :hours hour(s)).',
-            'dashboard_feed_title' => 'Tomorrow\'s participations:',
+            'dashboard_feed_title' => 'Tomorrow\'s participations',
             'dashboard_feed_event_line' => 'Event: :name at :when.',
             'dashboard_feed_activity_line' => ':name at :when. If you will be late, use the clock button on the activity page to announce it.',
             'participant_deadline_title' => 'Cancellation deadline approaching: :activity',
