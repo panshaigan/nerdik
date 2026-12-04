@@ -17,10 +17,12 @@ use App\Services\ActivityParticipationService;
 use App\Services\ActivityParticipationViewService;
 use App\Services\ActivitySuggestedBringService;
 use App\Services\UserInterestService;
+use App\Services\UserRequests\ActivityStartChangeRequestService;
 use App\Support\Calendar\CalendarLinks;
 use App\Support\Sharing\ShareLinks;
 use App\Support\Ui\ActivityListingImageResolver;
 use App\Support\Ui\ActivityShowSchedulePresenter;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -42,6 +44,12 @@ class ShowActivity extends Component
 
     /** Bumped when another client changes roster while this viewer has the Participation tab open. */
     public int $participationBroadcastRefreshTick = 0;
+
+    public bool $startChangeModalOpen = false;
+
+    public string $startChangeStartsAt = '';
+
+    public string $startChangeMessage = '';
 
     protected array $queryString = [
         'tab' => ['except' => 'info'],
@@ -102,6 +110,49 @@ class ShowActivity extends Component
     public function confirmReopenActivity(): void
     {
         $this->openConfirm('reopen_activity', __('ui.activities.reopen_action'), __('ui.activities.reopen_confirm'));
+    }
+
+    public function openStartChangeModal(): void
+    {
+        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $user = auth()->user();
+        abort_unless($user instanceof User && $this->canRequestActivityStartChange($activity, $user), 403);
+
+        $this->startChangeStartsAt = format_datetime_local_input($activity->slot?->starts_at);
+        $this->startChangeMessage = '';
+        $this->startChangeModalOpen = true;
+    }
+
+    public function closeStartChangeModal(): void
+    {
+        $this->startChangeModalOpen = false;
+        $this->startChangeStartsAt = '';
+        $this->startChangeMessage = '';
+    }
+
+    public function sendStartChangeRequest(ActivityStartChangeRequestService $startChanges): void
+    {
+        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $user = auth()->user();
+        abort_unless($user instanceof User && $this->canRequestActivityStartChange($activity, $user), 403);
+
+        try {
+            $startChanges->send(
+                $user,
+                $activity,
+                $this->startChangeStartsAt,
+                $this->startChangeMessage !== '' ? $this->startChangeMessage : null,
+            );
+        } catch (ValidationException $exception) {
+            $this->error((string) collect($exception->errors())->flatten()->first());
+
+            return;
+        }
+
+        $this->success(__('ui.user_requests.sent'));
+        $this->closeStartChangeModal();
+        $this->dispatch('user-request-sent');
+        $this->dispatch('user-requests-updated');
     }
 
     public function openAddEntityLink(): void
@@ -384,6 +435,7 @@ class ShowActivity extends Component
         ActivitySuggestedBringService $suggestedBring,
         ShareLinks $shareLinks,
         CalendarLinks $calendarLinks,
+        ActivityStartChangeRequestService $startChanges,
     ) {
         $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
 
@@ -420,6 +472,12 @@ class ShowActivity extends Component
         $badgeItems = $badgeGroupBuilder->build($activity, ActivityBadgeGroupConfig::activityHero());
         $schedule = $schedulePresenter->build($activity);
         $suggestedBringRows = $suggestedBring->listForActivity($activity);
+        $viewer = auth()->user();
+        $canRequestActivityStartChange = $viewer instanceof User
+            && $this->canRequestActivityStartChange($activity, $viewer);
+        $startChangeProjectedDuration = $canRequestActivityStartChange
+            ? $this->projectedStartChangeDurationMinutes($activity, $startChanges)
+            : null;
 
         return view('livewire.activities.show-activity', [
             'activity' => $activity,
@@ -454,7 +512,55 @@ class ShowActivity extends Component
             'isLotteryResolved' => $vm->isLotteryResolved,
             'lotteryDrawNotices' => $vm->lotteryDrawNotices,
             'suggestedBringRows' => $suggestedBringRows,
+            'canRequestActivityStartChange' => $canRequestActivityStartChange,
+            'startChangeProjectedDuration' => $startChangeProjectedDuration,
+            'startChangeSlotEndsAtLabel' => $canRequestActivityStartChange && $activity->slot?->ends_at
+                ? format_in_user_tz($activity->slot->ends_at, datetime_local_input_format())
+                : null,
+            'datetimeMinuteStepSeconds' => max(1, (int) config('ui-datetime.minute_step', 5)) * 60,
         ]);
+    }
+
+    private function canRequestActivityStartChange(Activity $activity, User $user): bool
+    {
+        if ((int) ($activity->created_by ?? 0) !== (int) $user->id) {
+            return false;
+        }
+
+        if ((int) $activity->hosting_mode !== Activity::HOSTING_MODE_SCHEDULED_ON_EVENT) {
+            return false;
+        }
+
+        if ($activity->isCancelled()) {
+            return false;
+        }
+
+        $activity->loadMissing('slot.event');
+        $slot = $activity->slot;
+        $event = $slot?->event;
+        if ($slot === null || $slot->starts_at === null || $slot->ends_at === null || $event === null) {
+            return false;
+        }
+
+        return ! $user->canManageEvent($event);
+    }
+
+    private function projectedStartChangeDurationMinutes(
+        Activity $activity,
+        ActivityStartChangeRequestService $startChanges,
+    ): ?int {
+        if ($this->startChangeStartsAt === '') {
+            return null;
+        }
+
+        $parsed = parse_datetime_to_utc($this->startChangeStartsAt);
+        if ($parsed === null) {
+            return null;
+        }
+
+        $minutes = $startChanges->resultingDurationMinutes($activity, $parsed);
+
+        return $minutes > 0 ? $minutes : null;
     }
 
     private function normalizeTab(?string $value): string

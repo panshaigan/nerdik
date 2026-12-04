@@ -5,12 +5,21 @@
 
 @php
     use App\Enums\UserRequestType;
+    use App\Services\UserRequests\ActivityStartChangeScheduleService;
 
     $isOrganizationRequest = in_array(
         $request->type,
         [UserRequestType::OrganizationInvite, UserRequestType::OrganizationJoinRequest],
         true,
     );
+
+    $activityStartChangeRequestedAt = null;
+    if ($request->type === UserRequestType::ActivityStartChange) {
+        $requested = app(ActivityStartChangeScheduleService::class)->requestedStartFromPayload($request);
+        $activityStartChangeRequestedAt = $requested !== null
+            ? format_in_user_tz($requested, datetime_local_input_format())
+            : null;
+    }
 @endphp
 
 <div {{ $attributes->merge(['class' => 'min-w-0 space-y-3 text-sm']) }}>
@@ -37,6 +46,12 @@
             <x-user-request.subject :request="$request" />
         @endif
     </div>
+
+    @if ($activityStartChangeRequestedAt)
+        <p class="text-base-content/70">
+            {{ __('ui.user_requests.activity_start_change_requested_time', ['time' => $activityStartChangeRequestedAt]) }}
+        </p>
+    @endif
 
     @if ($request->message)
         <p @class([

@@ -7,6 +7,7 @@ namespace Tests\Unit\Services\UserRequests;
 use App\Contracts\UserRequests\UserRequestHandler;
 use App\Enums\UserRequestType;
 use App\Services\UserRequests\Handlers\ActivityInviteRequestHandler;
+use App\Services\UserRequests\Handlers\ActivityStartChangeRequestHandler;
 use App\Services\UserRequests\Handlers\EventOrganizerFlagRequestHandler;
 use App\Services\UserRequests\Handlers\OrganizationInviteRequestHandler;
 use App\Services\UserRequests\Handlers\OrganizationJoinRequestHandler;
@@ -27,6 +28,7 @@ final class UserRequestHandlerRegistryTest extends TestCase
             'organization invite' => [UserRequestType::OrganizationInvite, OrganizationInviteRequestHandler::class],
             'organization join' => [UserRequestType::OrganizationJoinRequest, OrganizationJoinRequestHandler::class],
             'activity invite' => [UserRequestType::ActivityInvite, ActivityInviteRequestHandler::class],
+            'activity start change' => [UserRequestType::ActivityStartChange, ActivityStartChangeRequestHandler::class],
             'event organizer flag' => [UserRequestType::EventOrganizerFlag, EventOrganizerFlagRequestHandler::class],
         ];
     }

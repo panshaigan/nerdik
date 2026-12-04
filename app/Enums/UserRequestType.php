@@ -12,6 +12,7 @@ enum UserRequestType: string
     case EventOrganizerFlag = 'event_organizer_flag';
     case GroupInvite = 'group_invite';
     case PageAlias = 'page_alias';
+    case ActivityStartChange = 'activity_start_change';
 
     public function label(): string
     {
@@ -22,6 +23,7 @@ enum UserRequestType: string
             self::EventOrganizerFlag => __('ui.user_requests.received_organizer_flag'),
             self::GroupInvite => __('ui.user_requests.received_group_invite'),
             self::PageAlias => __('ui.user_requests.received_page_alias'),
+            self::ActivityStartChange => __('ui.user_requests.received_activity_start_change'),
         };
     }
 

@@ -141,6 +141,7 @@ class UserRequestResolvedNotification extends Notification implements ShouldQueu
             UserRequestType::GroupInvite => __('ui.user_requests.received_group_invite'),
             UserRequestType::EventOrganizerFlag => __('ui.user_requests.received_organizer_flag'),
             UserRequestType::PageAlias => __('ui.user_requests.received_page_alias'),
+            UserRequestType::ActivityStartChange => __('ui.user_requests.received_activity_start_change'),
         };
 
         $parts = array_values(array_filter(

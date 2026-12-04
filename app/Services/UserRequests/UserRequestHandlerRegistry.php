@@ -22,6 +22,7 @@ class UserRequestHandlerRegistry
             Handlers\EventOrganizerFlagRequestHandler::class,
             Handlers\GroupInviteRequestHandler::class,
             Handlers\PageAliasRequestHandler::class,
+            Handlers\ActivityStartChangeRequestHandler::class,
         ];
 
         foreach ($handlerClasses as $class) {

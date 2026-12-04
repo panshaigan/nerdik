@@ -12,7 +12,10 @@
     $labelResolver = app(UserRequestSubjectLabelResolver::class);
 @endphp
 
-@if ($request->type === UserRequestType::ActivityInvite && $subject instanceof Activity)
+@if (
+    in_array($request->type, [UserRequestType::ActivityInvite, UserRequestType::ActivityStartChange], true)
+    && $subject instanceof Activity
+)
     <a
         href="{{ route('activities.show', $subject) }}"
         wire:navigate

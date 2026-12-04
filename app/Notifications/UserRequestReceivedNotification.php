@@ -103,6 +103,7 @@ class UserRequestReceivedNotification extends Notification implements ShouldQueu
             UserRequestType::GroupInvite => __('ui.user_requests.received_group_invite'),
             UserRequestType::EventOrganizerFlag => __('ui.user_requests.received_organizer_flag'),
             UserRequestType::PageAlias => __('ui.user_requests.received_page_alias'),
+            UserRequestType::ActivityStartChange => __('ui.user_requests.received_activity_start_change'),
         };
     }
 
@@ -136,6 +137,10 @@ class UserRequestReceivedNotification extends Notification implements ShouldQueu
             UserRequestType::PageAlias => __('ui.user_requests.mail_page_alias', [
                 'name' => $requesterName,
                 'subject' => $subjectLabel,
+            ]),
+            UserRequestType::ActivityStartChange => __('ui.user_requests.mail_activity_start_change', [
+                'name' => $requesterName,
+                'activity' => $subjectLabel,
             ]),
         };
     }

@@ -150,6 +150,7 @@ class SendUserRequest extends Component
             UserRequestType::EventOrganizerFlag => __('ui.user_requests.request_organizer_access'),
             UserRequestType::PageAlias => __('ui.page_aliases.request'),
             UserRequestType::GroupInvite => __('ui.user_requests.invite_to_group'),
+            UserRequestType::ActivityStartChange => __('ui.user_requests.request_activity_start_change'),
         };
     }
 
@@ -172,6 +173,9 @@ class SendUserRequest extends Component
             UserRequestType::GroupInvite => $subject instanceof Group
                 ? __('ui.user_requests.invite_to_named_group', ['group' => $subject->name])
                 : __('ui.user_requests.invite_to_group'),
+            UserRequestType::ActivityStartChange => $subject instanceof Activity
+                ? __('ui.user_requests.request_named_activity_start_change', ['activity' => $subject->name])
+                : __('ui.user_requests.request_activity_start_change'),
         };
     }
 

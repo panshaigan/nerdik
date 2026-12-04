@@ -37,7 +37,7 @@ class UserRequestService
             $this->assertNoDuplicatePending($type, $requester, $recipient, $subject);
         }
 
-        $expiresAt = $this->expirationResolver->resolve($type, $subject);
+        $expiresAt = $this->expirationResolver->resolve($type, $subject, null, $payload);
 
         $request = DB::transaction(function () use ($type, $requester, $recipient, $subject, $normalizedMessage, $payload, $expiresAt): UserRequest {
             $attributes = [

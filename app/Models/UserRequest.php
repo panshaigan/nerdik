@@ -7,12 +7,14 @@ namespace App\Models;
 use App\Enums\UserRequestResolutionOutcome;
 use App\Enums\UserRequestStatus;
 use App\Enums\UserRequestType;
+use App\Services\UserRequests\UserRequestHandlerRegistry;
 use Database\Factories\UserRequestFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Validation\ValidationException;
 
 class UserRequest extends Model
 {
@@ -95,6 +97,10 @@ class UserRequest extends Model
                         ->whereNull('recipient_id');
                 });
             }
+
+            $inner->orWhere(function (Builder $startChangeQuery) use ($user): void {
+                $this->applyActivityStartChangeManagedByScope($startChangeQuery, $user);
+            });
         });
     }
 
@@ -116,6 +122,10 @@ class UserRequest extends Model
                             ->whereNull('recipient_id');
                     });
                 }
+
+                $inner->orWhere(function (Builder $startChangeQuery) use ($user): void {
+                    $this->applyActivityStartChangeManagedByScope($startChangeQuery, $user);
+                });
             });
     }
 
@@ -142,13 +152,69 @@ class UserRequest extends Model
             return true;
         }
 
-        return $user->is_admin
+        if ($user->is_admin
             && $this->type->isAdminQueue()
-            && $this->recipient_id === null;
+            && $this->recipient_id === null) {
+            return true;
+        }
+
+        return $this->isActivityStartChangeIncomingFor($user);
     }
 
     public function isExpiredByTime(): bool
     {
         return $this->expires_at !== null && $this->expires_at->isPast();
+    }
+
+    public function actorCanRespond(User $user): bool
+    {
+        if (! $this->isPending() || $this->isExpiredByTime()) {
+            return false;
+        }
+
+        try {
+            app(UserRequestHandlerRegistry::class)
+                ->get($this->type)
+                ->assertCanRespond($this, $user);
+
+            return true;
+        } catch (ValidationException) {
+            return false;
+        }
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    private function applyActivityStartChangeManagedByScope(Builder $query, User $user): void
+    {
+        $query->where('type', UserRequestType::ActivityStartChange)
+            ->whereHasMorph('subject', [Activity::class], function (Builder $activityQuery) use ($user): void {
+                $activityQuery->whereHas('slot.event', function (Builder $eventQuery) use ($user): void {
+                    $eventQuery->managedByUser((int) $user->id);
+                });
+            });
+    }
+
+    private function isActivityStartChangeIncomingFor(User $user): bool
+    {
+        if ($this->type !== UserRequestType::ActivityStartChange) {
+            return false;
+        }
+
+        if ((int) $this->recipient_id === (int) $user->id) {
+            return true;
+        }
+
+        $this->loadMissing('subject');
+        $subject = $this->subject;
+        if (! $subject instanceof Activity) {
+            return false;
+        }
+
+        $subject->loadMissing('slot.event');
+        $event = $subject->slot?->event;
+
+        return $event instanceof Event && $event->isMaintainedBy($user);
     }
 }

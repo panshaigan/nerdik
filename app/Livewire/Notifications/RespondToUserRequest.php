@@ -157,12 +157,8 @@ class RespondToUserRequest extends Component
 
             if ($request !== null) {
                 $user = Auth::user();
-                $canRespond = $request->isPending()
-                    && ! $request->isExpiredByTime()
-                    && (
-                        (int) $request->recipient_id === (int) $user?->id
-                        || ($request->type->isAdminQueue() && $user?->is_admin === true)
-                    );
+                $canRespond = $user !== null
+                    && $request->actorCanRespond($user);
 
                 if ($canRespond) {
                     $modalState = 'actionable';

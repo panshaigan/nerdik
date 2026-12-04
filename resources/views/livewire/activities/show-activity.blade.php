@@ -212,7 +212,7 @@
                                     data-ui="activity-show-late-announce"
                                 />
                             @endif
-                            @if ($canManageActivity || ($canManageEntityLinks ?? false))
+                            @if ($canManageActivity || ($canManageEntityLinks ?? false) || ($canRequestActivityStartChange ?? false))
                                 <x-ui.overflow-menu
                                     icon="o-cog-6-tooth"
                                     :label="__('ui.common.manage')"
@@ -226,6 +226,15 @@
                                             data-ui="activity-show-add-link"
                                         >
                                             {{ __('ui.entity_links.add_action') }}
+                                        </x-ui.overflow-menu-item>
+                                    @endif
+                                    @if ($canRequestActivityStartChange ?? false)
+                                        <x-ui.overflow-menu-item
+                                            icon="o-clock"
+                                            wire:click="openStartChangeModal"
+                                            data-ui="activity-show-request-start-change"
+                                        >
+                                            {{ __('ui.user_requests.request_activity_start_change_action') }}
                                         </x-ui.overflow-menu-item>
                                     @endif
                                     @if ($canManageActivity)
@@ -329,6 +338,72 @@
         :message="$confirmModalMessage"
         confirm-action="runConfirmedAction"
     />
+
+    @if ($canRequestActivityStartChange ?? false)
+        <x-modal
+            wire:model="startChangeModalOpen"
+            :title="__('ui.user_requests.request_activity_start_change_modal_title')"
+            box-class="max-w-lg overflow-x-hidden ui-modal-surface ui-overlay-shell"
+            class="backdrop-blur"
+            separator
+        >
+            <div class="space-y-4">
+                <p class="text-sm text-base-content/70">
+                    {{ __('ui.user_requests.request_activity_start_change_hint') }}
+                </p>
+
+                @if ($startChangeSlotEndsAtLabel)
+                    <p class="text-sm text-base-content/70">
+                        {{ __('ui.user_requests.activity_start_change_current_end', ['time' => $startChangeSlotEndsAtLabel]) }}
+                    </p>
+                @endif
+
+                <x-input
+                    wire:model.live="startChangeStartsAt"
+                    :label="__('ui.user_requests.activity_start_change_new_start')"
+                    type="text"
+                    :step="$datetimeMinuteStepSeconds"
+                    error-field="startChangeStartsAt"
+                    required
+                    data-ui-datetime
+                    icon="o-calendar-days"
+                    autocomplete="off"
+                    inputmode="none"
+                />
+
+                @if ($startChangeProjectedDuration)
+                    @php
+                        $hours = intdiv($startChangeProjectedDuration, 60);
+                        $mins = $startChangeProjectedDuration % 60;
+                        $durationLabel = match (true) {
+                            $hours > 0 && $mins > 0 => "{$hours}h {$mins}min",
+                            $hours > 0 => "{$hours}h",
+                            default => "{$mins}min",
+                        };
+                    @endphp
+                    <p class="text-sm text-base-content/70">
+                        {{ __('ui.user_requests.activity_start_change_resulting_duration', ['duration' => $durationLabel]) }}
+                    </p>
+                @endif
+
+                <x-textarea
+                    wire:model="startChangeMessage"
+                    :label="__('ui.user_requests.optional_message')"
+                    :placeholder="__('ui.user_requests.optional_message_placeholder')"
+                    rows="2"
+                />
+            </div>
+
+            <x-slot:actions>
+                <x-button type="button" class="btn-ghost" wire:click="closeStartChangeModal">
+                    {{ __('ui.common.cancel') }}
+                </x-button>
+                <x-button type="button" class="btn-primary" wire:click="sendStartChangeRequest" wire:loading.attr="disabled">
+                    {{ __('ui.user_requests.send_request') }}
+                </x-button>
+            </x-slot:actions>
+        </x-modal>
+    @endif
 
     @if (filled(rich_text_excerpt($activity->participants_only_description)))
         @include('livewire.activities.partials.participants-info-modal', ['activity' => $activity])
