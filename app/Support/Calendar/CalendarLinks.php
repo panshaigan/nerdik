@@ -201,9 +201,11 @@ final class CalendarLinks
     {
         return match ($target) {
             CalendarTarget::Download => $this->webcalUrl($payload->icsDownloadUrl),
+            // Google/Outlook template URLs only accept one event. Subscribe-by-URL
+            // deep links are unreliable, so omit them when the series has several dates.
             CalendarTarget::Google, CalendarTarget::Outlook => ($single = $payload->singleEvent()) !== null
                 ? $this->intentUrl($single, $target)
-                : $this->seriesSubscribeUrl($payload, $target),
+                : null,
         };
     }
 
@@ -310,28 +312,6 @@ final class CalendarLinks
             'details' => $details,
             'location' => $this->deepLinkLocation($payload),
         ], '', '&', PHP_QUERY_RFC3986);
-    }
-
-    /**
-     * Subscribe to the series ICS feed — Google/Outlook template URLs only accept one event.
-     *
-     * Google's cid deep-link expects webcal://; https:// often fails with a bogus
-     * "email address isn't associated with an active Google Calendar account" error.
-     */
-    private function seriesSubscribeUrl(CalendarSeriesPayload $payload, CalendarTarget $target): string
-    {
-        $icsUrl = $payload->icsDownloadUrl;
-
-        return match ($target) {
-            CalendarTarget::Google => 'https://calendar.google.com/calendar/render?'.http_build_query([
-                'cid' => $this->webcalUrl($icsUrl),
-            ], '', '&', PHP_QUERY_RFC3986),
-            CalendarTarget::Outlook => 'https://outlook.live.com/calendar/0/addfromweb?'.http_build_query([
-                'url' => $icsUrl,
-                'name' => $payload->title,
-            ], '', '&', PHP_QUERY_RFC3986),
-            CalendarTarget::Download => $icsUrl,
-        };
     }
 
     private function outlookUrl(CalendarPayload $payload): string

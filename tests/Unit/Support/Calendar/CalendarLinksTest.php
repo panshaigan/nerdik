@@ -499,7 +499,7 @@ final class CalendarLinksTest extends TestCase
         ));
     }
 
-    public function test_for_event_series_builds_multi_event_subscribe_intents(): void
+    public function test_for_event_series_omits_google_and_outlook_when_multiple_upcoming(): void
     {
         $user = User::factory()->create();
         $series = EventSeries::factory()->create([
@@ -534,22 +534,8 @@ final class CalendarLinksTest extends TestCase
             $this->calendarLinks->webcalUrl($payload->icsDownloadUrl),
             $this->calendarLinks->seriesIntentUrl($payload, CalendarTarget::Download),
         );
-
-        $google = $this->calendarLinks->seriesIntentUrl($payload, CalendarTarget::Google);
-        $this->assertNotNull($google);
-        $this->assertStringStartsWith('https://calendar.google.com/calendar/render?', $google);
-        $this->assertStringContainsString('cid=', $google);
-        $this->assertStringContainsString(
-            rawurlencode($this->calendarLinks->webcalUrl($payload->icsDownloadUrl)),
-            $google,
-        );
-        $this->assertStringNotContainsString('action=TEMPLATE', $google);
-
-        $outlook = $this->calendarLinks->seriesIntentUrl($payload, CalendarTarget::Outlook);
-        $this->assertNotNull($outlook);
-        $this->assertStringStartsWith('https://outlook.live.com/calendar/0/addfromweb?', $outlook);
-        $this->assertStringContainsString(rawurlencode($payload->icsDownloadUrl), $outlook);
-        $this->assertStringContainsString('name=Porzucane', $outlook);
+        $this->assertNull($this->calendarLinks->seriesIntentUrl($payload, CalendarTarget::Google));
+        $this->assertNull($this->calendarLinks->seriesIntentUrl($payload, CalendarTarget::Outlook));
 
         $ics = $this->calendarLinks->icsContentMany($payload->events);
         $this->assertSame(2, substr_count($ics, 'BEGIN:VEVENT'));
