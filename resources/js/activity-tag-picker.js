@@ -577,13 +577,24 @@ export function initActivityTagPicker(root) {
                 }
                 const label = displayLabel(t, locale);
                 const isAuto = autoSelected.has(id) && !explicitSelected.has(id);
-                const autoBadge = isAuto
-                    ? ` <span class="rounded bg-base-300 px-1 py-0.5 text-[10px] uppercase">${cfg.strings?.auto || 'auto'}</span>`
-                    : '';
                 const chip = document.createElement('span');
                 chip.className = chipClassesForCategoryId(catId);
-                chip.innerHTML = `${label}${autoBadge} <button type="button" class="shrink-0 opacity-60 hover:opacity-100" data-rm="${id}">×</button>`;
-                chip.querySelector('button')?.addEventListener('click', () => removeTag(id));
+                chip.append(document.createTextNode(label));
+                if (isAuto) {
+                    chip.append(document.createTextNode(' '));
+                    const badge = document.createElement('span');
+                    badge.className = 'rounded bg-base-300 px-1 py-0.5 text-[10px] uppercase';
+                    badge.textContent = cfg.strings?.auto || 'auto';
+                    chip.appendChild(badge);
+                }
+                chip.append(document.createTextNode(' '));
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'shrink-0 opacity-60 hover:opacity-100';
+                removeBtn.dataset.rm = String(id);
+                removeBtn.textContent = '×';
+                removeBtn.addEventListener('click', () => removeTag(id));
+                chip.appendChild(removeBtn);
                 chips.appendChild(chip);
             });
 
@@ -592,8 +603,15 @@ export function initActivityTagPicker(root) {
             .forEach((t) => {
                 const chip = document.createElement('span');
                 chip.className = chipClassesForCategoryId(catId);
-                chip.innerHTML = `${t.label} <button type="button" class="shrink-0 opacity-60 hover:opacity-100" data-rm-pending="${norm(t.label)}">×</button>`;
-                chip.querySelector('button')?.addEventListener('click', () => removePending(catId, norm(t.label)));
+                chip.append(document.createTextNode(t.label));
+                chip.append(document.createTextNode(' '));
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'shrink-0 opacity-60 hover:opacity-100';
+                removeBtn.dataset.rmPending = norm(t.label);
+                removeBtn.textContent = '×';
+                removeBtn.addEventListener('click', () => removePending(catId, norm(t.label)));
+                chip.appendChild(removeBtn);
                 chips.appendChild(chip);
             });
     }
