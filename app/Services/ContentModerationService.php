@@ -32,6 +32,10 @@ final class ContentModerationService
 
     public function profilePreviewImageUrl(User $user): ?string
     {
+        if (! $this->hasUserChosenProfileImage($user)) {
+            return null;
+        }
+
         $url = ($this->resolveAvatarUrl)($user);
 
         return $url !== '' ? $url : null;
@@ -39,6 +43,10 @@ final class ContentModerationService
 
     public function activityPreviewImageUrl(Activity $activity): ?string
     {
+        if (! $this->hasUserChosenActivityImage($activity)) {
+            return null;
+        }
+
         return $this->listingPictureUrl(
             $this->activityListingImageResolver->resolve($activity),
         );
@@ -46,6 +54,10 @@ final class ContentModerationService
 
     public function eventPreviewImageUrl(Event $event): ?string
     {
+        if (! $this->hasUserChosenEventImage($event)) {
+            return null;
+        }
+
         return $this->listingPictureUrl(
             $this->eventListingImageResolver->resolve($event),
         );
