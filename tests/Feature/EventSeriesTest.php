@@ -93,17 +93,18 @@ class EventSeriesTest extends TestCase
     public function test_saving_event_with_new_series_name_creates_creator_scoped_series(): void
     {
         $user = User::factory()->organizer()->create();
+        $now = now();
 
         Livewire::actingAs($user)
             ->test(ManageEventForm::class)
             ->set('name', 'Fresh Con')
             ->set('event_series_name', 'Fresh Cycle')
-            ->set('starts_at', now()->addDays(7)->format(datetime_local_input_format()))
-            ->set('ends_at', now()->addDays(8)->format(datetime_local_input_format()))
+            ->set('starts_at', $now->copy()->addDays(7)->format(datetime_local_input_format()))
+            ->set('ends_at', $now->copy()->addDays(8)->format(datetime_local_input_format()))
             ->set('is_public', true)
             ->set('enrollment_windows.0.name', 'Window 1')
-            ->set('enrollment_windows.0.starts_at', now()->addDays(1)->format(datetime_local_input_format()))
-            ->set('enrollment_windows.0.ends_at', now()->addDays(8)->format(datetime_local_input_format()))
+            ->set('enrollment_windows.0.starts_at', $now->copy()->addDays(1)->format(datetime_local_input_format()))
+            ->set('enrollment_windows.0.ends_at', $now->copy()->addDays(8)->format(datetime_local_input_format()))
             ->call('save')
             ->assertHasNoErrors()
             ->assertRedirect(route('search.index'));
