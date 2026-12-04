@@ -539,17 +539,28 @@ export function initTagSelector(root) {
                 const catName = t?.category_name || categoryNameById.get(Number(t?.category_id || 0)) || '';
                 const cat = catName ? ` (${catName})` : '';
                 const isAuto = autoSelected.has(id) && !explicitSelected.has(id);
-                const autoBadge = isAuto
-                    ? ` <span class="rounded bg-base-300 px-1 py-0.5 text-[10px] uppercase">${cfg.strings?.auto || 'auto'}</span>`
-                    : '';
                 const chip = document.createElement('span');
                 chip.className =
                     'pointer-events-none inline-flex items-center gap-1 rounded-full border border-base-300 bg-base-200 px-3 py-1 mt-3 text-xs';
-                chip.innerHTML = `${label}${cat}${autoBadge} <button type="button" class="pointer-events-auto opacity-60 hover:opacity-100" data-rm="${id}">×</button>`;
-                chip.querySelector('button')?.addEventListener('click', (e) => {
+                chip.append(document.createTextNode(`${label}${cat}`));
+                if (isAuto) {
+                    chip.append(document.createTextNode(' '));
+                    const badge = document.createElement('span');
+                    badge.className = 'rounded bg-base-300 px-1 py-0.5 text-[10px] uppercase';
+                    badge.textContent = cfg.strings?.auto || 'auto';
+                    chip.appendChild(badge);
+                }
+                chip.append(document.createTextNode(' '));
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'pointer-events-auto opacity-60 hover:opacity-100';
+                removeBtn.dataset.rm = String(id);
+                removeBtn.textContent = '×';
+                removeBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     removeTag(id);
                 });
+                chip.appendChild(removeBtn);
                 chips.appendChild(chip);
             });
         renderBrowseTextChip();
