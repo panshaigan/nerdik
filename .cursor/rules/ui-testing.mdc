@@ -12,6 +12,8 @@ Do **not** add tests whose main assertion is that markup, copy, or CSS exists un
 
 - Tailwind/CSS classes (`font-display`, `px-4`, `fixed top-0`, `badge-error`, `bg-secondary`)
 - Layout/spacing implementation details
+- **UI placement or region** — which slot, tab panel, header vs footer, “above stats”, wrapper `data-ui` hooks tied to *where* something lives
+- Tests that break when a control is moved but eligibility/behavior is unchanged (e.g. assert `data-ui="…-header-…"` or “button is not on plan tab anymore”)
 - Exact image dimensions, `srcset` breakpoints, or footer/wrapper markup
 - Every `data-ui` hook on a page when one outcome check suffices
 - Label/copy presence when the same behavior is already covered by service/unit tests
@@ -26,21 +28,28 @@ $this->assertStringContainsString('sm:px-6', $html);
 // BAD — duplicates UpcomingFeedQueryService tests
 ->assertSee(__('ui.dashboard.stats_interested_activities'))
 ->assertSeeHtml('data-ui="dashboard-stat-interested-activities"');
+
+// BAD — encodes layout; fails when CTA moves to another region
+->assertSeeHtml('data-ui="event-show-header-propose"');
+->assertDontSeeHtml('data-ui="event-show-scroll-to-propose-hero"'); // “must not be on plan tab”
 ```
 
 ## Do test
 
 - **Authorization and conditional UI** — who sees create links, tabs, admin actions
+- **Conditional controls** — CTA/link appears when rules allow, absent when they do not (prefer `assertViewHas` on the flag the Blade uses; optional one `assertSee` / `assertDontSee` on user-facing label if there is no stable view key)
 - **User-visible outcomes** — filtered listing names, stat counts, modal content, redirects, DB changes
 - **Integration wiring** — preview opens modal, form errors appear, tab switches on validation failure
-- **Stable behavioral contracts** — preview button vs navigate link, enrollment badge when window is open
+- **Stable behavioral contracts** — preview button vs navigate link, enrollment badge when window is open, action method switches tab before scroll
 
 Prefer asserting **state and outcomes**:
 
 ```php
+// GOOD — eligibility flag drives the Blade @if
+->assertViewHas('canShowPlanActivityProposalUi', true);
+
 // GOOD — behavior through view data
-->assertViewHas('upcomingInterestedActivitiesCount', 1)
-->assertSeeHtml('data-ui="dashboard-activity-stats"');
+->assertViewHas('upcomingInterestedActivitiesCount', 1);
 
 // GOOD — permission rule
 ->assertDontSee(__('ui.nav.create_event'), false)

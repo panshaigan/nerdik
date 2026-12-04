@@ -13,6 +13,7 @@ use App\Services\EventShowReadCache;
 use App\Services\LifecycleMutationRateLimiter;
 use App\Services\UserInterestService;
 use App\Support\Calendar\CalendarLinks;
+use App\Support\Events\EventProposalTypeCopy;
 use App\Support\Sharing\ShareLinks;
 use App\Support\Ui\EventListingImageResolver;
 use App\Traits\AuthorizesOwnership;
@@ -111,6 +112,22 @@ class ShowEvent extends Component
         if (! in_array($this->tab, $this->mountedTabs, true)) {
             $this->mountedTabs[] = $this->tab;
         }
+    }
+
+    public function focusPlanProposeHero(): void
+    {
+        $this->tab = 'plan';
+        if (! in_array('plan', $this->mountedTabs, true)) {
+            $this->mountedTabs[] = 'plan';
+        }
+
+        $this->js(<<<'JS'
+            const scrollToHero = () => document.getElementById('ui-event-show-plan-propose-hero')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            scrollToHero();
+            if (! document.getElementById('ui-event-show-plan-propose-hero')) {
+                setTimeout(scrollToHero, 200);
+            }
+        JS);
     }
 
     #[On('event-show-shell-refresh')]
@@ -439,6 +456,16 @@ class ShowEvent extends Component
 
         $interestedPeopleCount = $eventShowReadCache->eventInterestedCount((int) $event->id);
 
+        $canShowPlanActivityProposalUi = $event->allowsActivityProposalUi(now());
+        $proposalTypesPhrase = (string) __('ui.activities.propose_noun_fallback');
+        if ($canShowPlanActivityProposalUi) {
+            $freeSlots = $event->slots()
+                ->whereNull('activity_id')
+                ->with('activityTypes')
+                ->get();
+            $proposalTypesPhrase = app(EventProposalTypeCopy::class)->typesPhraseForFreeSlots($freeSlots);
+        }
+
         $slotNameSuggestions = [];
         $slotMassVenues = collect();
         $slotMassRoomsByVenueId = [];
@@ -465,6 +492,8 @@ class ShowEvent extends Component
             'confirmedParticipantsCount' => $confirmedParticipantsCount,
             'availablePlacesLabel' => $availablePlacesLabel,
             'interestedPeopleCount' => $interestedPeopleCount,
+            'canShowPlanActivityProposalUi' => $canShowPlanActivityProposalUi,
+            'proposalTypesPhrase' => $proposalTypesPhrase,
             'previousInSeries' => $previousInSeries,
             'nextInSeries' => $nextInSeries,
             'slotNameSuggestions' => $slotNameSuggestions,

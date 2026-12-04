@@ -98,6 +98,26 @@
         </x-slot:titleSuffix>
 
         <x-slot:info>
+            @if ($canShowPlanActivityProposalUi ?? false)
+                <div class="mb-3 flex justify-center sm:justify-start" data-ui="event-show-header-propose">
+                    <x-button
+                        type="button"
+                        class="btn-sm btn-primary"
+                        wire:click="focusPlanProposeHero"
+                        wire:loading.attr="disabled"
+                        wire:target="focusPlanProposeHero"
+                        data-ui="event-show-scroll-to-propose-hero"
+                    >
+                        <span wire:loading.remove wire:target="focusPlanProposeHero">
+                            {{ __('ui.events.want_to_propose_activity', ['types' => $proposalTypesPhrase]) }}
+                        </span>
+                        <span wire:loading wire:target="focusPlanProposeHero" class="inline-flex items-center gap-2">
+                            <span class="loading loading-spinner loading-xs" aria-hidden="true"></span>
+                            {{ __('ui.common.loading') }}
+                        </span>
+                    </x-button>
+                </div>
+            @endif
             <div
                 class="flex items-end gap-3"
                 data-ui="event-show-info"
