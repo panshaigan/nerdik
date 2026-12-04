@@ -82,7 +82,7 @@ class UserRequestDropdownTest extends TestCase
             ->assertSee('Chess Club', false)
             ->assertDontSee($other->displayName(), false)
             ->call('openRequest', $visible->id)
-            ->assertRedirect(route('requests.index', ['request' => $visible->id]));
+            ->assertDispatched('open-user-request-modal', requestId: $visible->id);
     }
 
     public function test_dropdown_only_shows_the_latest_preview_limit(): void

@@ -25,10 +25,7 @@ class UserRequestDropdown extends Component
         $user = Auth::user();
         $request = UserRequest::query()->involving($user)->findOrFail($requestId);
 
-        $this->redirect(
-            route('requests.index', ['request' => $request->id]),
-            navigate: true,
-        );
+        $this->dispatch('open-user-request-modal', requestId: $request->id);
     }
 
     public function render(UserRequestSubjectLabelResolver $labels, PendingIncomingUserRequestCounter $pendingCounter)
