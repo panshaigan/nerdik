@@ -321,12 +321,18 @@ export function initEventPlacesUnified(root) {
                 const chip = document.createElement('span');
                 chip.className =
                     'inline-flex items-center gap-1 rounded-full border border-base-300 bg-base-200 px-3 py-1 text-xs text-base-content';
-                chip.innerHTML = `${escapeHtml(label)} <button type="button" class="ml-1 opacity-60 hover:opacity-100" data-rm="${id}">×</button>`;
-                chip.querySelector('button').addEventListener('click', () => {
+                chip.appendChild(document.createTextNode(`${label} `));
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'ml-1 opacity-60 hover:opacity-100';
+                removeBtn.dataset.rm = String(id);
+                removeBtn.textContent = '×';
+                removeBtn.addEventListener('click', () => {
                     selectedIds.delete(id);
                     refreshPlaceMarkerIcon(id);
                     syncPlaceHiddensAndChips();
                 });
+                chip.appendChild(removeBtn);
                 chipsEl.appendChild(chip);
             }
         });
