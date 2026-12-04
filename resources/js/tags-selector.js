@@ -229,9 +229,16 @@ export function initTagSelector(root) {
         wrap.className = 'flex items-center justify-center gap-2 px-4 py-6 text-sm text-base-content/70';
         wrap.dataset.tsLoading = '1';
         wrap.setAttribute('role', 'status');
-        wrap.innerHTML =
-            '<span class="loading loading-spinner loading-sm text-primary" aria-hidden="true"></span>' +
-            `<span>${cfg.strings?.browseSuggestionsLoading || 'Loading suggestions…'}</span>`;
+
+        const spinner = document.createElement('span');
+        spinner.className = 'loading loading-spinner loading-sm text-primary';
+        spinner.setAttribute('aria-hidden', 'true');
+
+        const label = document.createElement('span');
+        label.textContent = cfg.strings?.browseSuggestionsLoading || 'Loading suggestions…';
+
+        wrap.appendChild(spinner);
+        wrap.appendChild(label);
         results.appendChild(wrap);
         results.classList.remove('hidden');
     }
