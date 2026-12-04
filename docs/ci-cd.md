@@ -8,6 +8,7 @@ Automated testing, image publishing, and (when a VPS is ready) remote deploy. Fo
 flowchart LR
   PR[pull request] --> CI[ci.yml]
   Tag["push tag v*"] --> CI
+  Tag --> CodeQL[codeql.yml]
   Tag --> DockerPush[docker.yml push GHCR]
   DockerPush --> GHCR["ghcr.io/owner/nerdik:sha + :semver"]
   DockerPush --> WaitCI[release.yml waits for CI]
@@ -24,6 +25,7 @@ flowchart LR
 | Docker | [`.github/workflows/docker.yml`](../.github/workflows/docker.yml) | `v*` tags only (build + push to GHCR) |
 | Release | [`.github/workflows/release.yml`](../.github/workflows/release.yml) | After **Docker** succeeds on a `v*` tag; waits for green **CI**, then creates the GitHub Release |
 | Deploy | [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) | After **Release** succeeds (`workflow_run`); also manual `workflow_dispatch`; production only |
+| CodeQL | [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml) | `v*` tag push only; optional manual `workflow_dispatch` (not on PRs or ordinary pushes) |
 
 > **Why `workflow_run` (not `release: published`)?** Creating a Release with `GITHUB_TOKEN` does not start other workflows on `release` events (GitHub’s recursion guard). Chaining `Docker → Release → Deploy` via `workflow_run` avoids that.
 

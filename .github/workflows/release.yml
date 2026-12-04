@@ -92,13 +92,6 @@ jobs:
             echo "image_sha=ghcr.io/${OWNER}/nerdik:${SHA}"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Checkout tagged commit
-        if: steps.gate.outputs.skip != 'true'
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ steps.gate.outputs.sha }}
-          fetch-depth: 0
-
       - name: Create GitHub Release
         if: steps.gate.outputs.skip != 'true'
         uses: softprops/action-gh-release@v3

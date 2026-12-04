@@ -10,6 +10,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   gitleaks:
     name: Gitleaks
@@ -112,6 +115,9 @@ jobs:
   browser:
     name: Browser
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
 
     env:
       DB_CONNECTION: pgsql

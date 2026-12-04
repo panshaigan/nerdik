@@ -98,8 +98,11 @@ Continuous integration ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml
 - **Gitleaks** — secret scanning on git history (`.gitleaks.toml`).
 - **Composer audit** — known vulnerable PHP dependencies.
 - Full test suite against PostgreSQL matching production FTS setup.
+- **CodeQL** ([`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml)) — static analysis on release tags (`v*`) and manual dispatch, not on every commit or PR.
 
 Dependabot is configured for GitHub Actions updates ([`.github/dependabot.yml`](../.github/dependabot.yml)).
+
+If **Code scanning → Default setup** is still enabled in GitHub repository settings, disable it after this workflow is on `main` so scans do not also run on each push and pull request.
 
 Before making the repository public, run a manual secret scan on history and review internal planning folders; see [deployment-plan.md](deployment-plan.md#phase-5-public-repository).
 
