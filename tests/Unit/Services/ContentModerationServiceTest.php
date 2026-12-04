@@ -193,4 +193,47 @@ final class ContentModerationServiceTest extends TestCase
             $moderation->eventPreviewImageUrl($uploaded->fresh(['listingMedia', 'galleryMedia', 'media'])),
         );
     }
+
+    #[Test]
+    public function user_query_excludes_generated_avatars_and_includes_user_chosen(): void
+    {
+        $moderation = app(ContentModerationService::class);
+
+        $generated = User::factory()->create();
+        $uploaded = User::factory()->create();
+        $uploaded->profile()->update([
+            'avatar_source' => AvatarSource::Uploaded,
+        ]);
+        $this->attachTagSampleMedia($uploaded, collection: 'avatar');
+
+        $ids = $moderation->constrainUsersWithChosenImage(User::query())
+            ->pluck('id')
+            ->all();
+
+        $this->assertNotContains($generated->id, $ids);
+        $this->assertContains($uploaded->id, $ids);
+    }
+
+    #[Test]
+    public function activity_and_event_queries_require_chosen_logo_source(): void
+    {
+        $moderation = app(ContentModerationService::class);
+
+        $activityFallback = Activity::factory()->create(['logo_source' => null]);
+        $activityChosen = Activity::factory()->create(['logo_source' => ActivityLogoSource::Upload]);
+        $eventFallback = Event::factory()->create(['logo_source' => null]);
+        $eventChosen = Event::factory()->create(['logo_source' => EventLogoSource::Upload]);
+
+        $activityIds = $moderation->constrainActivitiesWithChosenImage(Activity::query())
+            ->pluck('id')
+            ->all();
+        $eventIds = $moderation->constrainEventsWithChosenImage(Event::query())
+            ->pluck('id')
+            ->all();
+
+        $this->assertNotContains($activityFallback->id, $activityIds);
+        $this->assertContains($activityChosen->id, $activityIds);
+        $this->assertNotContains($eventFallback->id, $eventIds);
+        $this->assertContains($eventChosen->id, $eventIds);
+    }
 }

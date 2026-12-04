@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
-use App\Enums\AvatarSource;
 use App\Filament\Admin\Enums\AdminNavigationGroup;
 use App\Filament\Admin\Resources\Activities\ActivityResource;
 use App\Filament\Admin\Resources\Events\EventResource;
@@ -30,7 +29,6 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Url;
@@ -117,16 +115,24 @@ class ModerateContent extends Page implements HasTable
 
     protected function getTableQuery(): Builder
     {
+        $moderation = app(ContentModerationService::class);
+
         return match ($this->resolveModerationTab()) {
-            'activities' => Activity::query()
-                ->with(Activity::listingCardEagerLoad())
-                ->whereNull('deleted_at'),
-            'events' => Event::query()
-                ->with(['listingMedia', 'galleryMedia', 'creator', 'media'])
-                ->whereNull('deleted_at'),
-            default => User::query()
-                ->with('profile')
-                ->where('is_deleted', false),
+            'activities' => $moderation->constrainActivitiesWithChosenImage(
+                Activity::query()
+                    ->with(Activity::listingCardEagerLoad())
+                    ->whereNull('deleted_at'),
+            ),
+            'events' => $moderation->constrainEventsWithChosenImage(
+                Event::query()
+                    ->with(['listingMedia', 'galleryMedia', 'creator', 'media'])
+                    ->whereNull('deleted_at'),
+            ),
+            default => $moderation->constrainUsersWithChosenImage(
+                User::query()
+                    ->with('profile')
+                    ->where('is_deleted', false),
+            ),
         };
     }
 
@@ -159,18 +165,6 @@ class ModerateContent extends Page implements HasTable
                 TextColumn::make('updated_at')
                     ->dateTime()
                     ->sortable(),
-            ])
-            ->filters([
-                Filter::make('user_chosen_image')
-                    ->label('User-chosen image')
-                    ->query(fn (Builder $query): Builder => $query->where(function (Builder $inner): void {
-                        $inner->whereHas('profile', fn (Builder $profile): Builder => $profile
-                            ->whereNotNull('avatar_source')
-                            ->where('avatar_source', '!=', AvatarSource::Generated->value))
-                            ->orWhereHas('media', fn (Builder $media): Builder => $media
-                                ->where('collection_name', 'avatar'));
-                    }))
-                    ->toggle(),
             ])
             ->recordActions([
                 $this->removeProfilePictureAction(),
@@ -205,12 +199,6 @@ class ModerateContent extends Page implements HasTable
                 TextColumn::make('updated_at')
                     ->dateTime()
                     ->sortable(),
-            ])
-            ->filters([
-                Filter::make('user_chosen_image')
-                    ->label('User-chosen image')
-                    ->query(fn (Builder $query): Builder => $query->whereNotNull('logo_source'))
-                    ->toggle(),
             ])
             ->recordActions([
                 $this->removeActivityPictureAction(),
@@ -249,12 +237,6 @@ class ModerateContent extends Page implements HasTable
                 TextColumn::make('updated_at')
                     ->dateTime()
                     ->sortable(),
-            ])
-            ->filters([
-                Filter::make('user_chosen_image')
-                    ->label('User-chosen image')
-                    ->query(fn (Builder $query): Builder => $query->whereNotNull('logo_source'))
-                    ->toggle(),
             ])
             ->recordActions([
                 $this->removeEventPictureAction(),

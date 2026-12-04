@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\Ui\ActivityListingImageResolver;
 use App\Support\Ui\EventListingImageResolver;
 use App\Support\Ui\ListingCardPicture;
+use Illuminate\Database\Eloquent\Builder;
 
 final class ContentModerationService
 {
@@ -88,6 +89,49 @@ final class ContentModerationService
     public function hasUserChosenEventImage(Event $event): bool
     {
         return $event->logo_source !== null;
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function constrainUsersWithChosenImage(Builder $query): Builder
+    {
+        return $query->where(function (Builder $inner): void {
+            $inner
+                ->whereHas('profile', fn (Builder $profile): Builder => $profile
+                    ->whereNotNull('avatar_source')
+                    ->where('avatar_source', '!=', AvatarSource::Generated->value))
+                ->orWhere(function (Builder $legacy): void {
+                    $legacy
+                        ->where(function (Builder $missingSource): void {
+                            $missingSource
+                                ->whereDoesntHave('profile')
+                                ->orWhereHas('profile', fn (Builder $profile): Builder => $profile
+                                    ->whereNull('avatar_source'));
+                        })
+                        ->whereHas('media', fn (Builder $media): Builder => $media
+                            ->where('collection_name', 'avatar'));
+                });
+        });
+    }
+
+    /**
+     * @param  Builder<Activity>  $query
+     * @return Builder<Activity>
+     */
+    public function constrainActivitiesWithChosenImage(Builder $query): Builder
+    {
+        return $query->whereNotNull('logo_source');
+    }
+
+    /**
+     * @param  Builder<Event>  $query
+     * @return Builder<Event>
+     */
+    public function constrainEventsWithChosenImage(Builder $query): Builder
+    {
+        return $query->whereNotNull('logo_source');
     }
 
     public function removeProfilePicture(User $user): void
