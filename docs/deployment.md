@@ -350,7 +350,7 @@ make deploy
 ## Environment
 
 1. Copy [`.env.production.example`](../.env.production.example) to `.env` on production (or [`.env.staging.example`](../.env.staging.example) on staging).
-2. Set `APP_KEY` in the server `.env` before deploy (see **First-time setup**). Do not run `key:generate` inside the app container without `--show` — it has no `.env` file to write.
+2. Set `APP_KEY` in the server `.env` before deploy (see **First-time setup**). Do not run `key:generate` inside the app container without `--show` — it has no `.env` file to write. Same for VAPID: `make artisan webpush:vapid` (or `webpush:vapid --show`) prints keys to paste into the host `.env`, then `make reload-env`.
 3. Set `APP_URL`, DB credentials, mail, OAuth/reCAPTCHA, Reverb keys, and `GITHUB_OWNER`. Set `NERDIK_IMAGE` to a CI-published SHA, or deploy with `IMAGE_TAG=<sha>` (recommended).
 4. Set `TRUSTED_PROXIES` when TLS terminates at a reverse proxy (`*` or specific proxy IPs).
 5. Keep `APP_DEBUG=false` and `TELESCOPE_ENABLED=false`. Enable Pulse in production (`PULSE_ENABLED=true`; admins only via `viewPulse` gate) and set `SENTRY_LARAVEL_DSN` plus UptimeRobot heartbeat URLs (see **Monitoring** below).
