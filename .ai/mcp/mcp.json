@@ -1,12 +1,12 @@
 {
   "mcpServers": {
     "laravel-boost": {
-      "command": "wsl",
+      "command": "C:\\Windows\\System32\\wsl.exe",
       "args": [
+        "-d",
+        "Ubuntu-26.04",
         "-e",
-        "bash",
-        "-lc",
-        "exec \"$(wslpath -u '${workspaceFolder}')/.cursor/wsl-boost-mcp.sh\""
+        "/home/shaigan/projects/nerdik/.cursor/wsl-boost-mcp.sh"
       ]
     }
   }
