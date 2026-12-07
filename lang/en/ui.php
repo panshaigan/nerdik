@@ -1510,6 +1510,16 @@ return [
         'show_past' => 'Show past',
         'hide_past' => 'Hide past',
     ],
+    'pagination' => [
+        'navigation' => 'Pagination Navigation',
+        'showing' => 'Showing',
+        'to' => 'to',
+        'of' => 'of',
+        'results' => 'results',
+        'previous' => '&laquo; Previous',
+        'next' => 'Next &raquo;',
+        'go_to_page' => 'Go to page :page',
+    ],
     'editor' => [
         'block_formats' => 'Paragraph=p; Heading 2=h2; Heading 3=h3',
         'image_class_none' => 'None',

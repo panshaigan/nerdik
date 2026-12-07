@@ -1510,6 +1510,16 @@ return [
         'show_past' => 'Pokaż przeszłe',
         'hide_past' => 'Ukryj przeszłe',
     ],
+    'pagination' => [
+        'navigation' => 'Nawigacja paginacji',
+        'showing' => 'Wyświetlanie',
+        'to' => '–',
+        'of' => 'z',
+        'results' => 'wyników',
+        'previous' => '&laquo; Poprzednia',
+        'next' => 'Następna &raquo;',
+        'go_to_page' => 'Przejdź do strony :page',
+    ],
     'editor' => [
         'block_formats' => 'Akapit=p; Nagłówek 2=h2; Nagłówek 3=h3',
         'image_class_none' => 'Brak',
