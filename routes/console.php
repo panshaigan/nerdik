@@ -18,6 +18,12 @@ Schedule::command('telescope:prune')
     ->daily()
     ->when(fn (): bool => class_exists(Telescope::class)
         && (bool) config('telescope.enabled', false));
+
+Schedule::command('pulse:restart')
+    ->hourly()
+    ->when(fn (): bool => (bool) config('pulse.enabled', false))
+    ->withoutOverlapping();
+
 Schedule::job(new SendScheduledPeriodicDigestJob)->hourly()->withoutOverlapping();
 Schedule::job(new ExpireUserRequestsJob)->hourly()->withoutOverlapping();
 Schedule::job(new ResolveActivityLotteriesJob)->everyMinute()->withoutOverlapping();
