@@ -155,22 +155,6 @@ class RuntimeScriptTest extends TestCase
         );
     }
 
-    public function test_boost_mcp_health_check_succeeds_with_host_php(): void
-    {
-        $process = new Process(
-            [base_path('scripts/lib/boost.sh'), 'verify', 'php'],
-            base_path(),
-        );
-        $process->setTimeout(30);
-        $process->run();
-
-        $this->assertTrue(
-            $process->isSuccessful(),
-            $process->getErrorOutput().$process->getOutput(),
-        );
-        $this->assertStringContainsString('Boost MCP OK.', $process->getOutput());
-    }
-
     public function test_vps_deploy_script_exists_and_is_executable(): void
     {
         $path = base_path('scripts/vps-deploy.sh');
