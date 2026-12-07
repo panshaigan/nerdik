@@ -85,6 +85,19 @@ new class extends Component
         });
     }
 
+    public function enableAllPushPreferences(): void
+    {
+        $this->reportProfileTabValidation('notifications', function (): void {
+            foreach (array_keys(NotificationPreferenceKey::defaultMatrix()) as $key) {
+                $this->preferences[$key]['push'] = true;
+            }
+
+            $this->validate($this->preferenceValidationRules());
+            $this->persistPreferences();
+            $this->dispatch('profile-notifications-updated');
+        });
+    }
+
     public function replaceEmailWithPush(): void
     {
         $this->reportProfileTabValidation('notifications', function (): void {
@@ -147,6 +160,7 @@ new class extends Component
                 try {
                     await window.__nerdikWebPush.enable();
                     await this.refresh();
+                    await $wire.enableAllPushPreferences();
                 } catch {
                     this.error = @js(__('ui.profile.notifications.push_enable_failed'));
                 } finally {

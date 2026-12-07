@@ -147,6 +147,33 @@ class ProfileNotificationPreferencesTest extends TestCase
         $this->assertTrue($user->resolvedNotificationPreferences()['waitlist_promoted']['push']);
     }
 
+    public function test_enable_all_push_preferences_checks_every_phone_checkbox(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $preferences = $user->resolvedNotificationPreferences();
+        $preferences['waitlist_promoted']['email'] = false;
+        $preferences['proposals']['email'] = true;
+
+        Volt::test('profile.notification-settings-form')
+            ->set('preferences', $preferences)
+            ->call('enableAllPushPreferences')
+            ->assertHasNoErrors()
+            ->assertSet('preferences.waitlist_promoted.push', true)
+            ->assertSet('preferences.proposals.push', true);
+
+        $user->refresh();
+        $resolved = $user->resolvedNotificationPreferences();
+
+        foreach ($resolved as $prefs) {
+            $this->assertTrue($prefs['push']);
+        }
+
+        $this->assertFalse($resolved['waitlist_promoted']['email']);
+        $this->assertTrue($resolved['proposals']['email']);
+    }
+
     public function test_replace_email_with_push_requires_registered_device(): void
     {
         $user = User::factory()->create();
