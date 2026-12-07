@@ -98,8 +98,8 @@ class ProfileFormUiTest extends TestCase
             ->html();
 
         $this->assertStringNotContainsString(__('ui.organizations.empty'), $html);
-        $this->assertMatchesRegularExpression('/<select[^>]*wire:model="organization_id"[^>]*>/', $html);
-        $this->assertDoesNotMatchRegularExpression('/<select[^>]*wire:model="organization_id"[^>]*disabled[^>]*>/', $html);
+        $this->assertMatchesRegularExpression('/<select[^>]*wire:model(?:\.[a-z]+)*="organization_id"[^>]*>/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<select[^>]*wire:model(?:\.[a-z]+)*="organization_id"[^>]*disabled[^>]*>/', $html);
     }
 
     public function test_successful_identity_update_clears_tab_validation_state(): void

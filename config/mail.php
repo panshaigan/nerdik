@@ -154,4 +154,21 @@ return [
 
     'brevo_dashboard_url' => env('BREVO_DASHBOARD_URL'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Markdown Mail Settings
+    |--------------------------------------------------------------------------
+    |
+    | Custom header and footer components live in resources/views/vendor/mail.
+    | These paths are prepended to the framework mail views.
+    |
+    */
+
+    'markdown' => [
+        'theme' => 'default',
+        'paths' => [
+            resource_path('views/vendor/mail'),
+        ],
+    ],
+
 ];
