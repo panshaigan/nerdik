@@ -30,8 +30,11 @@ class ShowGroup extends Component
      */
     public array $mountedTabs = [];
 
+    public ?int $post = null;
+
     protected array $queryString = [
         'tab' => ['except' => 'calendar'],
+        'post' => ['except' => null],
     ];
 
     public function hydrate(): void
@@ -220,7 +223,7 @@ class ShowGroup extends Component
 
     private function normalizeTab(?string $value): string
     {
-        return in_array($value, ['calendar', 'members', 'discover', 'location', 'tags'], true)
+        return in_array($value, ['calendar', 'members', 'discover', 'location', 'tags', 'discussion'], true)
             ? $value
             : 'calendar';
     }

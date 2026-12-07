@@ -55,8 +55,11 @@ class ShowEvent extends Component
     public array $mountedTabs = [];
 
     /** Query string binding for {@see ShowEvent::$tab}. Nested tab Livewire children do not declare their own `tab` URL binding. */
+    public ?int $post = null;
+
     protected array $queryString = [
         'tab' => ['except' => 'plan'],
+        'post' => ['except' => null],
     ];
 
     /** Bumped when nested tabs mutate programme shell meta (e.g. proposals cleared). */
@@ -537,7 +540,7 @@ class ShowEvent extends Component
 
     private function normalizeTab(?string $value): string
     {
-        return in_array($value, ['plan', 'map', 'proposals'], true) ? $value : 'plan';
+        return in_array($value, ['plan', 'map', 'proposals', 'discussion'], true) ? $value : 'plan';
     }
 
     private function resolveDefaultTab(Event $event): string

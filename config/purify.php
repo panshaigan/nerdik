@@ -88,6 +88,29 @@ return [
             'AutoFormat.RemoveEmpty' => false,
         ],
 
+        /*
+         * Discussion posts: compact TinyMCE output with @mention spans.
+         */
+        'discussion' => [
+            'Core.Encoding' => 'utf-8',
+            'HTML.Doctype' => 'HTML 4.01 Transitional',
+            'HTML.Allowed' => implode(',', [
+                'p', 'br',
+                'b', 'strong', 'i', 'em', 'u', 's', 'del',
+                'blockquote',
+                'span[class]',
+                'a[href|title|target|rel]',
+                'ul', 'ol', 'li',
+            ]),
+            'HTML.ForbiddenElements' => '',
+            'CSS.AllowedProperties' => '',
+            'Attr.AllowedFrameTargets' => ['_blank', '_self'],
+            'HTML.TargetNoopener' => true,
+            'HTML.TargetNoreferrer' => true,
+            'AutoFormat.AutoParagraph' => false,
+            'AutoFormat.RemoveEmpty' => false,
+        ],
+
     ],
 
     /*

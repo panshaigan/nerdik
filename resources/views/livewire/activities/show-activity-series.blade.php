@@ -223,6 +223,16 @@
                         </div>
                     </div>
                 </x-tab>
+
+                <x-tab name="discussion" :label="__('ui.discussions.tab')" class="!p-0" data-ui="activity-series-tab-discussion" icon="o-chat-bubble-left-right">
+                    <livewire:discussions.discussion-panel
+                        discussable-type="activity_series"
+                        :discussable-id="$series->id"
+                        :active-tab="$tab"
+                        :focus-post-id="$post"
+                        wire:key="activity-series-discussion-{{ $series->id }}"
+                    />
+                </x-tab>
             </x-ui.tabs-with-toolbar>
         </div>
     </div>

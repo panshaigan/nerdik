@@ -14,7 +14,7 @@ final class RichText
      * Sanitize HTML from TinyMCE (or untrusted sources) before persisting.
      * Returns null when there is no meaningful content.
      */
-    public static function sanitize(?string $html): ?string
+    public static function sanitize(?string $html, string $profile = 'tinymce'): ?string
     {
         if ($html === null) {
             return null;
@@ -25,7 +25,7 @@ final class RichText
             return null;
         }
 
-        $clean = Purify::config('tinymce')->clean($html);
+        $clean = Purify::config($profile)->clean($html);
         $clean = is_string($clean) ? trim($clean) : '';
 
         if ($clean === '' || self::isEffectivelyEmptyHtml($clean)) {
@@ -38,13 +38,13 @@ final class RichText
     /**
      * Safe HTML for Blade: purify again on output, then wrap for unescaped rendering.
      */
-    public static function html(?string $stored, bool $prioritizeFirstImage = false): HtmlString
+    public static function html(?string $stored, bool $prioritizeFirstImage = false, string $profile = 'tinymce'): HtmlString
     {
         if ($stored === null || $stored === '') {
             return new HtmlString('');
         }
 
-        $clean = Purify::config('tinymce')->clean($stored);
+        $clean = Purify::config($profile)->clean($stored);
         $clean = is_string($clean) ? $clean : '';
 
         return new HtmlString(self::enhanceImages($clean, $prioritizeFirstImage));
@@ -53,13 +53,13 @@ final class RichText
     /**
      * Plain-text excerpt (e.g. cards). HTML is stripped after purification.
      */
-    public static function excerpt(?string $stored, int $limit = 120): string
+    public static function excerpt(?string $stored, int $limit = 120, string $profile = 'tinymce'): string
     {
         if ($stored === null || $stored === '') {
             return '';
         }
 
-        $clean = Purify::config('tinymce')->clean($stored);
+        $clean = Purify::config($profile)->clean($stored);
         $plain = trim(strip_tags(is_string($clean) ? $clean : ''));
 
         return Str::limit($plain, $limit);

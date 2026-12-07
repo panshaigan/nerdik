@@ -56,8 +56,11 @@ class ShowEventSeries extends Component
 
     public ?string $editSeriesDescription = null;
 
+    public ?int $post = null;
+
     protected array $queryString = [
         'tab' => ['except' => 'events'],
+        'post' => ['except' => null],
     ];
 
     public function hydrate(): void
@@ -492,7 +495,7 @@ class ShowEventSeries extends Component
 
     private function normalizeTab(?string $value): string
     {
-        return in_array($value, ['events', 'hosts', 'activities', 'stats'], true)
+        return in_array($value, ['events', 'hosts', 'activities', 'stats', 'discussion'], true)
             ? $value
             : 'events';
     }

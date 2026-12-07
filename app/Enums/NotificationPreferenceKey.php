@@ -33,6 +33,7 @@ enum NotificationPreferenceKey: string
     case ScheduledHostMarkAbsences = 'scheduled_host_mark_absences';
     case ScheduledSeriesNextEdition = 'scheduled_series_next_edition';
     case UserRequests = 'user_requests';
+    case Discussions = 'discussions';
 
     /**
      * @return array<string, array{in_app: bool, email: bool, push: bool, every_join?: bool}>
@@ -119,6 +120,12 @@ enum NotificationPreferenceKey: string
                 'group_key' => 'requests_group',
                 'keys' => [
                     self::UserRequests,
+                ],
+            ],
+            [
+                'group_key' => 'discussions_group',
+                'keys' => [
+                    self::Discussions,
                 ],
             ],
             [

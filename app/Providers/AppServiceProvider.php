@@ -8,6 +8,8 @@ use App\Models\ActivityProposal;
 use App\Models\ActivitySeries;
 use App\Models\ActivityType;
 use App\Models\ActivityUser;
+use App\Models\Discussion;
+use App\Models\DiscussionPost;
 use App\Models\EntityLink;
 use App\Models\Event;
 use App\Models\EventSeries;
@@ -150,6 +152,8 @@ class AppServiceProvider extends ServiceProvider
             'user_request' => UserRequest::class,
             'feedback' => Feedback::class,
             'entity_link' => EntityLink::class,
+            'discussion' => Discussion::class,
+            'discussion_post' => DiscussionPost::class,
         ]);
 
         // Ensure Carbon uses the current app locale for translated month/day names.

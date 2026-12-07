@@ -170,7 +170,7 @@ class UiTranslationParityTest extends TestCase
                 }
 
                 if (str_contains($contents, "profile.notifications.'.$")) {
-                    foreach (['activity_group', 'event_group', 'requests_group', 'scheduled_group'] as $groupKey) {
+                    foreach (['activity_group', 'event_group', 'requests_group', 'discussions_group', 'scheduled_group'] as $groupKey) {
                         $static["profile.notifications.{$groupKey}"] = true;
                     }
                 }

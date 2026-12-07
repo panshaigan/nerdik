@@ -51,8 +51,11 @@ class ShowActivity extends Component
 
     public string $startChangeMessage = '';
 
+    public ?int $post = null;
+
     protected array $queryString = [
         'tab' => ['except' => 'info'],
+        'post' => ['except' => null],
     ];
 
     public function hydrate(): void
@@ -565,7 +568,7 @@ class ShowActivity extends Component
 
     private function normalizeTab(?string $value): string
     {
-        return in_array($value, ['info', 'participation'], true) ? $value : 'info';
+        return in_array($value, ['info', 'participation', 'discussion'], true) ? $value : 'info';
     }
 
     private function assertParticipantBelongsToActivity(ActivityUser $participant): void

@@ -1,0 +1,154 @@
+<div class="flex min-h-0 flex-col gap-4 p-4 sm:p-6" data-ui="discussion-panel">
+    @if (! $canRead)
+        <p class="text-sm text-base-content/70">{{ __('ui.discussions.cannot_read') }}</p>
+    @else
+        @if ($canManage)
+            <div class="flex flex-wrap items-center gap-2 border-b border-base-300 pb-3" data-ui="discussion-toolbar">
+                <x-button
+                    size="sm"
+                    class="btn-ghost"
+                    :label="$showSettings ? __('ui.common.close') : __('ui.discussions.settings')"
+                    wire:click="$toggle('showSettings')"
+                    data-ui="discussion-settings-toggle"
+                />
+                <x-button
+                    size="sm"
+                    class="btn-ghost"
+                    :label="$discussion->fresh()->isLocked() ? __('ui.discussions.unlock') : __('ui.discussions.lock')"
+                    wire:click="toggleLock"
+                    data-ui="discussion-lock-toggle"
+                />
+            </div>
+
+            @if ($showSettings)
+                <form wire:submit="saveSettings" class="card card-border bg-base-200/40 p-4" data-ui="discussion-settings">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        @php
+                            $audienceOptions = collect([
+                                ['id' => 'everyone', 'name' => __('ui.discussions.audience_everyone')],
+                                ['id' => 'context', 'name' => __('ui.discussions.audience_context')],
+                            ])
+                                ->when(! $canOfferEveryoneRead, fn ($c) => $c->where('id', '!=', 'everyone'))
+                                ->when(! $supportsContext, fn ($c) => $c->where('id', '!=', 'context'))
+                                ->values()
+                                ->all();
+                        @endphp
+                        <x-select
+                            wire:model="readAudience"
+                            :label="__('ui.discussions.read_audience')"
+                            :options="$audienceOptions"
+                            option-value="id"
+                            option-label="name"
+                        />
+                        <x-select
+                            wire:model="writeAudience"
+                            :label="__('ui.discussions.write_audience')"
+                            :options="$audienceOptions"
+                            option-value="id"
+                            option-label="name"
+                        />
+                    </div>
+                    <div class="mt-3">
+                        <x-button type="submit" class="btn-primary btn-sm" :label="__('ui.common.save')" spinner="saveSettings" />
+                    </div>
+                </form>
+            @endif
+        @endif
+
+        @if ($discussion->isLocked() && ! $canManage)
+            <x-alert icon="o-lock-closed" class="alert-warning text-sm">
+                {{ __('ui.discussions.locked_read_only') }}
+            </x-alert>
+        @endif
+
+        @if ($hasMoreOlder)
+            <div class="flex justify-center">
+                <x-button
+                    size="sm"
+                    class="btn-ghost"
+                    :label="__('ui.discussions.load_older')"
+                    wire:click="loadOlder"
+                    spinner="loadOlder"
+                    data-ui="discussion-load-older"
+                />
+            </div>
+        @endif
+
+        <div class="space-y-4 overflow-visible" data-ui="discussion-posts">
+            @forelse ($posts as $post)
+                @include('livewire.discussions.partials.post', ['post' => $post, 'canWrite' => $canWrite])
+            @empty
+                <p class="text-sm text-base-content/60">{{ __('ui.discussions.empty') }}</p>
+            @endforelse
+        </div>
+
+        @auth
+            @if ($canWrite)
+                <script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js" referrerpolicy="origin"></script>
+                <div class="border-t border-base-300 pt-4" data-ui="discussion-composer">
+                    @if ($replyToId)
+                        <div class="mb-2 flex items-center justify-between text-xs text-base-content/70">
+                            <span>{{ __('ui.discussions.replying') }}</span>
+                            <button type="button" class="link" wire:click="cancelReply">{{ __('ui.common.cancel') }}</button>
+                        </div>
+                    @endif
+
+                    @if ($editingPostId)
+                        <div class="mb-2 text-xs font-semibold text-base-content/70">{{ __('ui.discussions.editing_post') }}</div>
+                        <x-editor
+                            id="discussion-edit-editor-{{ $editingPostId }}"
+                            wire:model="editBody"
+                            :gpl-license="true"
+                            :config="$discussionEditorConfig"
+                            data-ui="discussion-edit-editor"
+                        />
+                        <div class="mt-2 flex gap-2">
+                            <x-button type="button" class="btn-primary btn-sm" :label="__('ui.common.save')" wire:click="saveEdit" spinner="saveEdit" />
+                            <x-button type="button" class="btn-ghost btn-sm" :label="__('ui.common.cancel')" wire:click="cancelEdit" />
+                        </div>
+                    @else
+                        <x-editor
+                            id="discussion-composer-editor"
+                            wire:model="composerBody"
+                            :gpl-license="true"
+                            :config="$discussionEditorConfig"
+                            data-ui="discussion-composer-editor"
+                        />
+                        <div class="mt-2">
+                            <x-button
+                                type="button"
+                                class="btn-primary"
+                                :label="__('ui.discussions.post_submit')"
+                                wire:click="submitPost"
+                                spinner="submitPost"
+                                data-ui="discussion-submit"
+                            />
+                        </div>
+                    @endif
+                </div>
+
+                @include('livewire.discussions.partials.mention-autocomplete-script')
+            @elseif ($discussion->isLocked())
+                <p class="text-sm text-base-content/60">{{ __('ui.discussions.locked_cannot_post') }}</p>
+            @else
+                <p class="text-sm text-base-content/60">{{ __('ui.discussions.cannot_post') }}</p>
+            @endif
+        @else
+            <p class="text-sm text-base-content/60">{{ __('ui.discussions.login_to_post') }}</p>
+        @endauth
+    @endif
+
+    @if ($focusPostId)
+        <script>
+            document.getElementById('discussion-post-{{ $focusPostId }}')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        </script>
+    @endif
+
+    <x-modal wire:model="showReportModal" :title="__('ui.discussions.report_title')" class="backdrop-blur">
+        <x-textarea wire:model="reportNote" :label="__('ui.discussions.report_note')" rows="3" />
+        <x-slot:actions>
+            <x-button :label="__('ui.common.cancel')" wire:click="closeReport" />
+            <x-button class="btn-primary" :label="__('ui.discussions.report_submit')" wire:click="reportPost" spinner="reportPost" />
+        </x-slot:actions>
+    </x-modal>
+</div>

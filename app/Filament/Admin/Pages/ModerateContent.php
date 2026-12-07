@@ -10,9 +10,11 @@ use App\Filament\Admin\Resources\Events\EventResource;
 use App\Filament\Admin\Resources\Users\UserResource;
 use App\Filament\Tables\Columns\IdColumn;
 use App\Models\Activity;
+use App\Models\DiscussionPost;
 use App\Models\Event;
 use App\Models\User;
 use App\Services\ContentModerationService;
+use App\Services\Discussions\DiscussionPostService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -86,6 +88,7 @@ class ModerateContent extends Page implements HasTable
             'profiles' => Tab::make('Profiles'),
             'activities' => Tab::make('Activities'),
             'events' => Tab::make('Events'),
+            'discussions' => Tab::make('Discussions'),
         ];
     }
 
@@ -103,6 +106,7 @@ class ModerateContent extends Page implements HasTable
         return match ($this->resolveModerationTab()) {
             'activities' => $this->configureActivitiesTable($table),
             'events' => $this->configureEventsTable($table),
+            'discussions' => $this->configureDiscussionsTable($table),
             default => $this->configureProfilesTable($table),
         };
     }
@@ -128,6 +132,13 @@ class ModerateContent extends Page implements HasTable
                     ->with(['listingMedia', 'galleryMedia', 'creator', 'media'])
                     ->whereNull('deleted_at'),
             ),
+            'discussions' => DiscussionPost::query()
+                ->with(['user', 'discussion.discussable'])
+                ->withCount('reports')
+                ->where(function (Builder $query): void {
+                    $query->whereNotNull('hidden_at')
+                        ->orWhereHas('reports');
+                }),
             default => $moderation->constrainUsersWithChosenImage(
                 User::query()
                     ->with('profile')
@@ -407,6 +418,62 @@ class ModerateContent extends Page implements HasTable
                     ->success()
                     ->send();
             });
+    }
+
+    private function configureDiscussionsTable(Table $table): Table
+    {
+        return $table
+            ->defaultSort('updated_at', 'desc')
+            ->columns([
+                IdColumn::make(),
+                TextColumn::make('user.nickname')
+                    ->label('Author')
+                    ->searchable(),
+                TextColumn::make('discussion.discussable_type')
+                    ->label('Subject type'),
+                TextColumn::make('reports_count')
+                    ->label('Reports')
+                    ->sortable(),
+                TextColumn::make('hidden_at')
+                    ->dateTime()
+                    ->label('Hidden at')
+                    ->placeholder('—'),
+                TextColumn::make('updated_at')
+                    ->dateTime()
+                    ->sortable(),
+            ])
+            ->recordActions([
+                Action::make('hide')
+                    ->label('Hide')
+                    ->icon(Heroicon::OutlinedEyeSlash)
+                    ->visible(fn (DiscussionPost $record): bool => $record->hidden_at === null)
+                    ->action(function (DiscussionPost $record): void {
+                        $admin = auth()->user();
+                        abort_unless($admin instanceof User, 403);
+
+                        app(DiscussionPostService::class)->hide($record, $admin);
+
+                        Notification::make()
+                            ->title('Message hidden')
+                            ->success()
+                            ->send();
+                    }),
+                Action::make('restore')
+                    ->label('Restore')
+                    ->icon(Heroicon::OutlinedEye)
+                    ->visible(fn (DiscussionPost $record): bool => $record->hidden_at !== null)
+                    ->action(function (DiscussionPost $record): void {
+                        $admin = auth()->user();
+                        abort_unless($admin instanceof User, 403);
+
+                        app(DiscussionPostService::class)->restore($record, $admin);
+
+                        Notification::make()
+                            ->title('Message restored')
+                            ->success()
+                            ->send();
+                    }),
+            ]);
     }
 
     private function editEventTextAction(): Action
