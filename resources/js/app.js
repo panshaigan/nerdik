@@ -337,12 +337,27 @@ function bootFeatureModules() {
     bootBrowseDateRangePickersOnDemand();
     bootSlotForms();
     bootScopedRealtimeModules();
+    bootWebPushModules();
 }
 
 let realtimeReady = null;
 
 function echoIsConfigured() {
     return Boolean(window.__nerdikEchoConfig?.key || import.meta.env.VITE_REVERB_APP_KEY);
+}
+
+function webPushIsConfigured() {
+    return Boolean(
+        window.__nerdikWebPushConfig?.public_key || import.meta.env.VITE_VAPID_PUBLIC_KEY,
+    );
+}
+
+function bootWebPushModules() {
+    if (! document.body?.dataset?.userId || ! webPushIsConfigured()) {
+        return Promise.resolve();
+    }
+
+    return import('./web-push').then(({ bootWebPushApi }) => bootWebPushApi());
 }
 
 function bootRealtimeModules() {

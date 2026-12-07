@@ -4,6 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
 
         <x-theme-script />
         @vite(['resources/js/app.js'])
@@ -21,6 +22,7 @@
         @stack('head')
 
         <x-echo-config />
+        <x-webpush-config />
         <x-spa-navigate-config />
         <x-sentry-config />
         <x-umami-analytics />

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\UserRequest;
 use App\Notifications\Concerns\BroadcastsWithDatabasePayload;
 use App\Notifications\Concerns\LogsSentEmailContext;
+use App\Notifications\Concerns\SendsWebPushFromDatabasePayload;
 use App\Services\Notifications\NotificationDispatchThrottle;
 use App\Services\UserRequests\UserRequestSubjectLabelResolver;
 use Illuminate\Bus\Queueable;
@@ -20,12 +21,14 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use NotificationChannels\WebPush\WebPushChannel;
 
 class UserRequestResolvedNotification extends Notification implements ShouldQueue, ShouldQueueAfterCommit
 {
     use BroadcastsWithDatabasePayload;
     use LogsSentEmailContext;
     use Queueable;
+    use SendsWebPushFromDatabasePayload;
 
     public function __construct(
         public UserRequest $request,
@@ -66,6 +69,10 @@ class UserRequestResolvedNotification extends Notification implements ShouldQueu
 
         if ($notifiable->wantsNotificationChannel($this->notificationPreferenceKey(), 'email')) {
             $channels[] = 'mail';
+        }
+
+        if ($notifiable->wantsNotificationChannel($this->notificationPreferenceKey(), 'push')) {
+            $channels[] = WebPushChannel::class;
         }
 
         return $channels;

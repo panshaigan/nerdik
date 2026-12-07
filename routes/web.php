@@ -20,6 +20,7 @@ use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\PageAliasRedirectController;
 use App\Http\Controllers\ParticipationController;
 use App\Http\Controllers\PlaceController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\RobotsTxtController;
 use App\Http\Controllers\ShareRedirectController;
 use App\Http\Controllers\SitemapController;
@@ -181,6 +182,11 @@ Route::middleware(['auth'])->group(function () {
 
     Route::view('requests', 'requests.index')->name('requests.index');
     Route::view('notifications', 'notifications.index')->name('notifications.index');
+
+    Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])
+        ->name('push-subscriptions.store');
+    Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy'])
+        ->name('push-subscriptions.destroy');
 });
 
 // Public event detail route.

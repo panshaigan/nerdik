@@ -8,6 +8,7 @@ use App\Enums\NotificationPreferenceKey;
 use App\Models\Event;
 use App\Notifications\Concerns\BroadcastsWithDatabasePayload;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Notifications\Concerns\SendsWebPushFromDatabasePayload;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
@@ -19,6 +20,7 @@ class EventPlacesLowNotification extends Notification implements ShouldQueue, Sh
     use BroadcastsWithDatabasePayload;
     use Queueable;
     use RespectsNotificationPreferences;
+    use SendsWebPushFromDatabasePayload;
 
     public function __construct(
         public Event $event,

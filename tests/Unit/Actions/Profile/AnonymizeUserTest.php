@@ -71,6 +71,8 @@ final class AnonymizeUserTest extends TestCase
             ->preservingOriginal()
             ->toMediaCollection('avatar');
 
+        $user->updatePushSubscription('https://push.example.test/anonymize', 'pub', 'auth', 'aes128gcm');
+
         $this->assertSame(1, $user->getMedia('avatar')->count());
 
         app(AnonymizeUser::class)($user);
@@ -117,6 +119,7 @@ final class AnonymizeUserTest extends TestCase
         $this->assertFalse($profile->show_contact_discord);
 
         $this->assertSame(0, $fresh->getMedia('avatar')->count());
+        $this->assertFalse($fresh->pushSubscriptions()->exists());
         $this->assertSame(0, $fresh->getMedia('source')->count());
         $this->assertSame(0, $fresh->getMedia('gallery')->count());
     }

@@ -30,12 +30,13 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use NotificationChannels\WebPush\HasPushSubscriptions;
 use Spatie\MediaLibrary\HasMedia;
 
 class User extends Authenticatable implements FilamentUser, HasLocalePreference, HasMedia, HasName, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, InteractsWithAvatarImage, Notifiable;
+    use HasFactory, HasPushSubscriptions, InteractsWithAvatarImage, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -457,7 +458,7 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference,
     /**
      * Resolved matrix: every known key is present; missing storage keys use {@see NotificationPreferenceKey::defaultMatrix()}.
      *
-     * @return array<string, array{in_app: bool, email: bool, every_join?: bool}>
+     * @return array<string, array{in_app: bool, email: bool, push: bool, every_join?: bool}>
      */
     public function resolvedNotificationPreferences(): array
     {
@@ -480,6 +481,9 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference,
             if (array_key_exists('email', $block)) {
                 $matrix[$key]['email'] = (bool) $block['email'];
             }
+            if (array_key_exists('push', $block)) {
+                $matrix[$key]['push'] = (bool) $block['push'];
+            }
             if ($case === NotificationPreferenceKey::ActivityParticipantJoined && array_key_exists('every_join', $block)) {
                 $matrix[$key]['every_join'] = (bool) $block['every_join'];
             }
@@ -490,15 +494,20 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference,
 
     public function wantsNotificationChannel(NotificationPreferenceKey $key, string $channel): bool
     {
-        if ($channel !== 'in_app' && $channel !== 'email') {
-            throw new \InvalidArgumentException('Channel must be in_app or email.');
+        if ($channel !== 'in_app' && $channel !== 'email' && $channel !== 'push') {
+            throw new \InvalidArgumentException('Channel must be in_app, email, or push.');
         }
 
         return $this->resolvedNotificationPreferences()[$key->value][$channel];
     }
 
+    public function hasAnyPushSubscription(): bool
+    {
+        return $this->pushSubscriptions()->exists();
+    }
+
     /**
-     * @param  array<string, array{in_app: bool, email: bool}>  $preferences
+     * @param  array<string, array{in_app: bool, email: bool, push: bool, every_join?: bool}>  $preferences
      */
     public function setNotificationPreferencesPayload(array $preferences): void
     {
@@ -520,7 +529,8 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference,
         }
 
         return $this->wantsNotificationChannel($key, 'in_app')
-            || $this->wantsNotificationChannel($key, 'email');
+            || $this->wantsNotificationChannel($key, 'email')
+            || $this->wantsNotificationChannel($key, 'push');
     }
 
     protected function getTimezoneAttribute(): ?string

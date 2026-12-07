@@ -62,7 +62,8 @@ class ScheduledNotificationCollector
     private function wantsScheduledCategory(User $user, NotificationPreferenceKey $key): bool
     {
         return $user->wantsNotificationChannel($key, 'in_app')
-            || $user->wantsNotificationChannel($key, 'email');
+            || $user->wantsNotificationChannel($key, 'email')
+            || $user->wantsNotificationChannel($key, 'push');
     }
 
     /**

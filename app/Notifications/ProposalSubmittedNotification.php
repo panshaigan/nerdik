@@ -6,6 +6,7 @@ use App\Enums\NotificationPreferenceKey;
 use App\Models\ActivityProposal;
 use App\Notifications\Concerns\BroadcastsWithDatabasePayload;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Notifications\Concerns\SendsWebPushFromDatabasePayload;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
@@ -17,6 +18,7 @@ class ProposalSubmittedNotification extends Notification implements ShouldQueue,
     use BroadcastsWithDatabasePayload;
     use Queueable;
     use RespectsNotificationPreferences;
+    use SendsWebPushFromDatabasePayload;
 
     /**
      * Discriminator echoed in broadcasts for JS listeners ({@see lw_event_refresh} is not overwritten by Laravel merges).

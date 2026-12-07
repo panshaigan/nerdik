@@ -173,7 +173,9 @@ class ScheduledPeriodicDigestSender
                 continue;
             }
 
-            if ($user->wantsNotificationChannel($key, 'in_app') || $user->wantsNotificationChannel($key, 'email')) {
+            if ($user->wantsNotificationChannel($key, 'in_app')
+                || $user->wantsNotificationChannel($key, 'email')
+                || $user->wantsNotificationChannel($key, 'push')) {
                 return true;
             }
         }

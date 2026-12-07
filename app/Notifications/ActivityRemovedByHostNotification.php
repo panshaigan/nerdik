@@ -6,6 +6,7 @@ use App\Enums\NotificationPreferenceKey;
 use App\Models\Activity;
 use App\Notifications\Concerns\BroadcastsWithDatabasePayload;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Notifications\Concerns\SendsWebPushFromDatabasePayload;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
@@ -18,6 +19,7 @@ class ActivityRemovedByHostNotification extends Notification implements ShouldQu
     use BroadcastsWithDatabasePayload;
     use Queueable;
     use RespectsNotificationPreferences;
+    use SendsWebPushFromDatabasePayload;
 
     public const string MODE_REMOVED = 'removed';
 

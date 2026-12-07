@@ -7,6 +7,7 @@ use App\Models\ActivityProposal;
 use App\Notifications\Concerns\AttachesCalendarIcs;
 use App\Notifications\Concerns\BroadcastsWithDatabasePayload;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
+use App\Notifications\Concerns\SendsWebPushFromDatabasePayload;
 use App\Support\Calendar\CalendarLinks;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -20,6 +21,7 @@ class ProposalAcceptedNotification extends Notification implements ShouldQueue, 
     use BroadcastsWithDatabasePayload;
     use Queueable;
     use RespectsNotificationPreferences;
+    use SendsWebPushFromDatabasePayload;
 
     public function __construct(
         public ActivityProposal $proposal

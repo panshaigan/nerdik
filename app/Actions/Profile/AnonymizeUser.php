@@ -54,6 +54,8 @@ final class AnonymizeUser
                 ])->save();
             }
 
+            $user->pushSubscriptions()->delete();
+
             $user->clearMediaCollection('avatar');
             $user->clearMediaCollection('source');
             $user->clearMediaCollection('gallery');

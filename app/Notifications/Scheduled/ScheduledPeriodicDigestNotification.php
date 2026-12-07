@@ -10,6 +10,7 @@ use App\Enums\SentEmailKind;
 use App\Models\EventEnrollmentWindow;
 use App\Models\User;
 use App\Notifications\Concerns\AttachesCalendarIcs;
+use App\Notifications\Concerns\SendsWebPushFromDatabasePayload;
 use App\Support\Calendar\CalendarLinks;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,11 +18,13 @@ use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use NotificationChannels\WebPush\WebPushChannel;
 
 class ScheduledPeriodicDigestNotification extends Notification implements ProvidesSentEmailContext, ShouldQueue, ShouldQueueAfterCommit
 {
     use AttachesCalendarIcs;
     use Queueable;
+    use SendsWebPushFromDatabasePayload;
 
     /**
      * @param  list<array{category: string, title: string, lines: list<string>, url: string, dedupe_key: string, enrollment_window_id?: int}>  $items
@@ -56,6 +59,9 @@ class ScheduledPeriodicDigestNotification extends Notification implements Provid
         }
         if ($this->filteredItems($notifiable, 'email') !== []) {
             $channels[] = 'mail';
+        }
+        if ($this->filteredItems($notifiable, 'push') !== []) {
+            $channels[] = WebPushChannel::class;
         }
 
         return $channels;
@@ -166,7 +172,7 @@ class ScheduledPeriodicDigestNotification extends Notification implements Provid
     }
 
     /**
-     * @param  'in_app'|'email'  $preferenceChannel
+     * @param  'in_app'|'email'|'push'  $preferenceChannel
      * @return list<array{category: string, title: string, lines: list<string>, url: string, dedupe_key: string}>
      */
     private function filteredItems(User $user, string $preferenceChannel): array

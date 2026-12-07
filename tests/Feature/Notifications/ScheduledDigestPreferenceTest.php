@@ -8,6 +8,7 @@ use App\Notifications\Scheduled\ScheduledPeriodicDigestNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use NotificationChannels\WebPush\WebPushChannel;
 use Tests\TestCase;
 
 class ScheduledDigestPreferenceTest extends TestCase
@@ -70,7 +71,7 @@ class ScheduledDigestPreferenceTest extends TestCase
         );
     }
 
-    public function test_digest_returns_empty_via_when_user_disables_both_channels_for_all_items(): void
+    public function test_digest_via_includes_web_push_when_push_enabled_for_items(): void
     {
         $user = User::factory()->create();
         $user->profile()->update([
@@ -78,6 +79,25 @@ class ScheduledDigestPreferenceTest extends TestCase
                 'scheduled_interested_enrollment_window' => [
                     'in_app' => false,
                     'email' => false,
+                    'push' => true,
+                ],
+            ],
+        ]);
+
+        $notification = new ScheduledPeriodicDigestNotification([$this->sampleInterestedEnrollmentItem()], '2026-06-01');
+
+        $this->assertSame([WebPushChannel::class], $notification->via($user));
+    }
+
+    public function test_digest_returns_empty_via_when_user_disables_all_channels_for_all_items(): void
+    {
+        $user = User::factory()->create();
+        $user->profile()->update([
+            'notification_preferences' => [
+                'scheduled_interested_enrollment_window' => [
+                    'in_app' => false,
+                    'email' => false,
+                    'push' => false,
                 ],
             ],
         ]);

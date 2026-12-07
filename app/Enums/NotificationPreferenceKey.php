@@ -6,6 +6,7 @@ namespace App\Enums;
 
 use App\Models\User;
 use App\Models\UserProfile;
+use NotificationChannels\WebPush\WebPushChannel;
 
 /**
  * Notification preference keys stored in {@see UserProfile::$notification_preferences}.
@@ -34,7 +35,7 @@ enum NotificationPreferenceKey: string
     case UserRequests = 'user_requests';
 
     /**
-     * @return array<string, array{in_app: bool, email: bool, every_join?: bool}>
+     * @return array<string, array{in_app: bool, email: bool, push: bool, every_join?: bool}>
      */
     public static function defaultMatrix(): array
     {
@@ -43,12 +44,14 @@ enum NotificationPreferenceKey: string
             $matrix[$case->value] = [
                 'in_app' => true,
                 'email' => true,
+                'push' => false,
             ];
         }
 
         $matrix[self::ActivityParticipantJoined->value] = [
             'in_app' => true,
             'email' => false,
+            'push' => false,
             'every_join' => false,
         ];
 
@@ -146,6 +149,9 @@ enum NotificationPreferenceKey: string
         }
         if ($user->wantsNotificationChannel($this, 'email')) {
             $channels[] = 'mail';
+        }
+        if ($user->wantsNotificationChannel($this, 'push')) {
+            $channels[] = WebPushChannel::class;
         }
 
         return $channels;

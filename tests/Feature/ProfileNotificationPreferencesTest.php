@@ -19,7 +19,8 @@ class ProfileNotificationPreferencesTest extends TestCase
         Volt::test('profile.notification-settings-form')
             ->assertDontSeeHtml('wire:model="preferences.activity_participant_joined.every_join"')
             ->assertSee(__('ui.profile.notifications.in_app_short'))
-            ->assertSee(__('ui.profile.notifications.email_short'));
+            ->assertSee(__('ui.profile.notifications.email_short'))
+            ->assertSee(__('ui.profile.notifications.push_short'));
     }
 
     public function test_join_notification_defaults_to_milestones_only(): void
@@ -111,5 +112,67 @@ class ProfileNotificationPreferencesTest extends TestCase
         ]);
 
         $this->assertFalse($userDrops->retainsScheduledDigestItem($item));
+
+        $userPushOnly = User::factory()->create([
+            'name' => 'PushOnly',
+        ]);
+        $userPushOnly->profile()->update([
+            'notification_preferences' => [
+                'scheduled_interested_enrollment_window' => [
+                    'in_app' => false,
+                    'email' => false,
+                    'push' => true,
+                ],
+            ],
+        ]);
+
+        $this->assertTrue($userPushOnly->retainsScheduledDigestItem($item));
+    }
+
+    public function test_push_preference_can_be_saved(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $preferences = $user->resolvedNotificationPreferences();
+        $preferences['waitlist_promoted']['push'] = true;
+
+        Volt::test('profile.notification-settings-form')
+            ->set('preferences', $preferences)
+            ->call('updateNotificationSettings')
+            ->assertHasNoErrors();
+
+        $user->refresh();
+
+        $this->assertTrue($user->resolvedNotificationPreferences()['waitlist_promoted']['push']);
+    }
+
+    public function test_replace_email_with_push_requires_registered_device(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        Volt::test('profile.notification-settings-form')
+            ->call('replaceEmailWithPush')
+            ->assertHasErrors(['push_device']);
+    }
+
+    public function test_replace_email_with_push_updates_preferences(): void
+    {
+        $user = User::factory()->create();
+        $user->updatePushSubscription('https://push.example.test/subscription-1', 'pub', 'auth', 'aes128gcm');
+        $this->actingAs($user);
+
+        Volt::test('profile.notification-settings-form')
+            ->call('replaceEmailWithPush')
+            ->assertHasNoErrors();
+
+        $user->refresh();
+        $resolved = $user->resolvedNotificationPreferences();
+
+        foreach ($resolved as $prefs) {
+            $this->assertFalse($prefs['email']);
+            $this->assertTrue($prefs['push']);
+        }
     }
 }
