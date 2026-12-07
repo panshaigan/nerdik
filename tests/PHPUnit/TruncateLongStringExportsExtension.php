@@ -19,7 +19,7 @@ final class TruncateLongStringExportsExtension implements Extension
         AssertionHaystackTruncation::configure(
             $parameters->has('maxLength')
                 ? (int) $parameters->get('maxLength')
-                : 800,
+                : 120,
         );
     }
 }

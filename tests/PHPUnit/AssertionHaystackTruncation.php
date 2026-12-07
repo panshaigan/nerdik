@@ -11,7 +11,7 @@ use PHPUnit\Util\Exporter;
  */
 final class AssertionHaystackTruncation
 {
-    private const int DEFAULT_MAX_LENGTH = 800;
+    private const int DEFAULT_MAX_LENGTH = 120;
 
     private static int $maxLength = self::DEFAULT_MAX_LENGTH;
 

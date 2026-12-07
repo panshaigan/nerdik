@@ -15,7 +15,7 @@
     </testsuites>
     <extensions>
         <bootstrap class="Tests\PHPUnit\TruncateLongStringExportsExtension">
-            <parameter name="maxLength" value="800"/>
+            <parameter name="maxLength" value="120"/>
         </bootstrap>
     </extensions>
     <source>

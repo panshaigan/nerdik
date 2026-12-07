@@ -57,4 +57,23 @@ final class TruncateLongStringExportsTest extends TestCase
             $this->assertLessThan(400, strlen($message));
         }
     }
+
+    #[Test]
+    public function regular_expression_failure_message_does_not_dump_entire_haystack(): void
+    {
+        $pattern = '/<select[^>]*wire:model="organization_id"[^>]*>/';
+        $haystack = '<!DOCTYPE html><html><body>'.str_repeat('page-body-', 200).'</body></html>';
+
+        try {
+            $this->assertMatchesRegularExpression($pattern, $haystack);
+            $this->fail('Expected assertion to fail.');
+        } catch (ExpectationFailedException $exception) {
+            $message = $exception->getMessage();
+
+            $this->assertStringContainsString($pattern, $message);
+            $this->assertStringContainsString('(length: '.strlen($haystack).')', $message);
+            $this->assertLessThan(strlen($haystack), strlen($message));
+            $this->assertLessThan(400, strlen($message));
+        }
+    }
 }

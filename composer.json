@@ -60,7 +60,8 @@
             "tests/Overrides/"
         ],
         "exclude-from-classmap": [
-            "vendor/phpunit/phpunit/src/Framework/Constraint/String/StringContains.php"
+            "vendor/phpunit/phpunit/src/Framework/Constraint/String/StringContains.php",
+            "vendor/phpunit/phpunit/src/Framework/Constraint/String/RegularExpression.php"
         ]
     },
     "scripts": {
