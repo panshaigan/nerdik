@@ -1,10 +1,12 @@
 {
   "mcpServers": {
     "laravel-boost": {
-      "command": "vendor/bin/sail",
+      "command": "wsl",
       "args": [
-        "artisan",
-        "boost:mcp"
+        "-e",
+        "bash",
+        "-lc",
+        "exec \"$(wslpath -u '${workspaceFolder}')/.cursor/wsl-boost-mcp.sh\""
       ]
     }
   }
