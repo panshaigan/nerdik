@@ -19,6 +19,8 @@ use App\Services\ActivitySuggestedBringService;
 use App\Services\UserInterestService;
 use App\Services\UserRequests\ActivityStartChangeRequestService;
 use App\Support\Calendar\CalendarLinks;
+use App\Support\Discussions\DiscussionPostCount;
+use App\Support\Discussions\DiscussionTabLabel;
 use App\Support\Sharing\ShareLinks;
 use App\Support\Ui\ActivityListingImageResolver;
 use App\Support\Ui\ActivityShowSchedulePresenter;
@@ -521,6 +523,7 @@ class ShowActivity extends Component
                 ? format_in_user_tz($activity->slot->ends_at, datetime_local_input_format())
                 : null,
             'datetimeMinuteStepSeconds' => max(1, (int) config('ui-datetime.minute_step', 5)) * 60,
+            'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($activity)),
         ]);
     }
 

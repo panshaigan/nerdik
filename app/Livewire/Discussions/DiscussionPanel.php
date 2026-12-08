@@ -17,9 +17,10 @@ use App\Services\Discussions\DiscussionProvisionerService;
 use App\Services\Discussions\DiscussionSettingsService;
 use App\Services\Discussions\DiscussionSubjectResolver;
 use App\Support\Discussions\DiscussionContextRegistry;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Mary\Traits\Toast;
@@ -46,9 +47,7 @@ class DiscussionPanel extends Component
 
     public string $editBody = '';
 
-    public int $postsLimit = 0;
-
-    public bool $hasMoreOlder = false;
+    public int $discussionPage = 0;
 
     public string $readAudience = '';
 
@@ -61,11 +60,6 @@ class DiscussionPanel extends Component
     public ?int $reportingPostId = null;
 
     public bool $showReportModal = false;
-
-    /** @var list<int> */
-    public array $loadedPostIds = [];
-
-    protected $listeners = [];
 
     public function mount(
         string $discussableType,
@@ -82,14 +76,19 @@ class DiscussionPanel extends Component
         $this->readAudience = $discussion->read_audience->value;
         $this->writeAudience = $discussion->write_audience->value;
 
-        $this->postsLimit = (int) config('discussions.posts_page_size', 25);
-        $this->refreshPostWindow();
+        $this->resolveInitialPage($discussion);
+    }
+
+    public function setDiscussionPage(int $page): void
+    {
+        $this->discussionPage = max(1, $page);
     }
 
     public function loadOlder(): void
     {
-        $this->postsLimit += (int) config('discussions.posts_page_size', 25);
-        $this->refreshPostWindow();
+        if ($this->discussionPage > 1) {
+            $this->discussionPage--;
+        }
     }
 
     public function startReply(int $postId): void
@@ -124,14 +123,23 @@ class DiscussionPanel extends Component
         $user = Auth::user();
         abort_unless($user instanceof User, 403);
 
-        $subject = $this->subject();
-        $discussion = $this->discussion();
+        try {
+            $posts->create(
+                $this->discussion(),
+                $this->subject(),
+                $user,
+                $this->composerBody,
+                $this->replyToId,
+            );
+        } catch (ValidationException $exception) {
+            $this->error((string) collect($exception->errors())->flatten()->first());
 
-        $posts->create($discussion, $subject, $user, $this->composerBody, $this->replyToId);
+            return;
+        }
 
         $this->composerBody = '';
         $this->replyToId = null;
-        $this->refreshPostWindow();
+        $this->goToLastPage();
         $this->success(__('ui.discussions.post_created'));
     }
 
@@ -141,11 +149,16 @@ class DiscussionPanel extends Component
         abort_unless($user instanceof User, 403);
         abort_unless($this->editingPostId !== null, 404);
 
-        $post = $this->findPost($this->editingPostId);
-        $posts->update($post, $this->subject(), $user, $this->editBody);
+        try {
+            $post = $this->findPost($this->editingPostId);
+            $posts->update($post, $this->subject(), $user, $this->editBody);
+        } catch (ValidationException $exception) {
+            $this->error((string) collect($exception->errors())->flatten()->first());
+
+            return;
+        }
 
         $this->cancelEdit();
-        $this->refreshPostWindow();
         $this->success(__('ui.discussions.post_updated'));
     }
 
@@ -155,7 +168,6 @@ class DiscussionPanel extends Component
         abort_unless($user instanceof User, 403);
 
         $posts->delete($this->findPost($postId), $user);
-        $this->refreshPostWindow();
         $this->success(__('ui.discussions.post_deleted'));
     }
 
@@ -165,8 +177,16 @@ class DiscussionPanel extends Component
         abort_unless($user instanceof User, 403);
 
         $posts->hide($this->findPost($postId), $user);
-        $this->refreshPostWindow();
         $this->info(__('ui.discussions.post_hidden'));
+    }
+
+    public function unhidePost(int $postId, DiscussionPostService $posts): void
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User, 403);
+
+        $posts->restore($this->findPost($postId), $user);
+        $this->success(__('ui.discussions.post_unhidden'));
     }
 
     public function reportPost(DiscussionPostService $posts): void
@@ -215,10 +235,11 @@ class DiscussionPanel extends Component
         abort_unless($user instanceof User, 403);
 
         $discussion = $this->discussion();
-        $settings->setLocked($discussion, $this->subject(), $user, ! $discussion->isLocked());
-        $this->success($discussion->fresh()->isLocked()
-            ? __('ui.discussions.locked')
-            : __('ui.discussions.unlocked'));
+        $wasLocked = $discussion->isLocked();
+        $settings->setLocked($discussion, $this->subject(), $user, ! $wasLocked);
+        $this->success($wasLocked
+            ? __('ui.discussions.unlocked')
+            : __('ui.discussions.locked'));
     }
 
     /**
@@ -243,18 +264,52 @@ class DiscussionPanel extends Component
         $viewer = Auth::user();
         $access = app(DiscussionAccessService::class);
         $defaults = app(DiscussionDefaultAudienceService::class);
+        $registry = app(DiscussionContextRegistry::class);
+        $postQuery = app(DiscussionPostQueryService::class);
+
+        $page = $this->resolvedPage($discussion, $postQuery);
+        $this->discussionPage = $page;
+
+        /** @var LengthAwarePaginator<int, DiscussionPost> $posts */
+        $posts = $postQuery->paginatedPosts($discussion, $viewer, $page);
 
         return view('livewire.discussions.discussion-panel', [
             'subject' => $subject,
             'discussion' => $discussion,
-            'posts' => $this->visiblePosts(),
+            'posts' => $posts,
             'canRead' => $access->canReadDiscussion($discussion, $viewer),
             'canWrite' => $access->canWriteDiscussion($discussion, $viewer),
             'canManage' => $access->canManageSettings($subject, $viewer),
+            'canShowAudienceSettings' => $registry->supportsContext($subject),
             'canOfferEveryoneRead' => $defaults->canOfferEveryoneRead($subject),
-            'supportsContext' => app(DiscussionContextRegistry::class)->supportsContext($subject),
+            'supportsContext' => $registry->supportsContext($subject),
             'discussionEditorConfig' => $this->discussionEditorConfig(),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function discussionEditorConfig(): array
+    {
+        return [
+            'height' => 220,
+            'menubar' => false,
+            'statusbar' => false,
+            'toolbar' => 'bold italic underline | bullist numlist | link blockquote removeformat',
+            'toolbar_mode' => 'wrap',
+            'quickbars_selection_toolbar' => false,
+            'plugins' => 'lists link autolink',
+            'mobile' => [
+                'height' => 360,
+                'menubar' => false,
+                'statusbar' => false,
+                'toolbar' => 'bold italic underline | bullist numlist',
+                'toolbar_mode' => 'wrap',
+                'quickbars_selection_toolbar' => false,
+                'plugins' => 'lists autolink',
+            ],
+        ];
     }
 
     private function discussion(): Discussion
@@ -275,41 +330,35 @@ class DiscussionPanel extends Component
             ->firstOrFail();
     }
 
-    /**
-     * @return Collection<int, DiscussionPost>
-     */
-    private function visiblePosts()
+    private function resolveInitialPage(Discussion $discussion): void
     {
-        return app(DiscussionPostQueryService::class)->visiblePostsForViewer(
+        $postQuery = app(DiscussionPostQueryService::class);
+
+        if ($this->focusPostId !== null) {
+            $this->discussionPage = $postQuery->pageForPostId($discussion, Auth::user(), $this->focusPostId);
+
+            return;
+        }
+
+        $this->discussionPage = $postQuery->lastPageNumber($discussion, Auth::user());
+    }
+
+    private function resolvedPage(Discussion $discussion, DiscussionPostQueryService $postQuery): int
+    {
+        if ($this->discussionPage > 0) {
+            $last = $postQuery->lastPageNumber($discussion, Auth::user());
+
+            return min($this->discussionPage, $last);
+        }
+
+        return $postQuery->lastPageNumber($discussion, Auth::user());
+    }
+
+    private function goToLastPage(): void
+    {
+        $this->discussionPage = app(DiscussionPostQueryService::class)->lastPageNumber(
             $this->discussion(),
             Auth::user(),
-            $this->postsLimit,
         );
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function discussionEditorConfig(): array
-    {
-        return [
-            'height' => 220,
-            'menubar' => false,
-            'statusbar' => false,
-            'toolbar' => 'bold italic underline | bullist numlist | link blockquote removeformat',
-            'toolbar_mode' => 'wrap',
-            'quickbars_selection_toolbar' => false,
-            'plugins' => 'lists link autolink',
-        ];
-    }
-
-    private function refreshPostWindow(): void
-    {
-        $posts = $this->visiblePosts();
-        $this->loadedPostIds = $posts->map(static fn (DiscussionPost $post): int => (int) $post->id)->all();
-
-        $query = app(DiscussionPostQueryService::class);
-        $this->hasMoreOlder = $query->totalPostCount($this->discussion()) > $posts->count()
-            && $posts->count() >= $this->postsLimit;
     }
 }

@@ -167,7 +167,7 @@
 
                     <x-tab
                         name="discussion"
-                        :label="__('ui.discussions.tab')"
+                        :label="$discussionTabLabel"
                         class="!p-0"
                         data-ui="group-show-tab-discussion"
                         icon="o-chat-bubble-left-right"

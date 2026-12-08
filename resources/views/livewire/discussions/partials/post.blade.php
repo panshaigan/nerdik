@@ -10,81 +10,120 @@
     $canReport = $access->canReportPost($post, $viewer);
     $canReply = $canWrite;
     $replyTarget = $post->replyTo;
+    $isOwnPost = (int) $post->user_id === (int) $viewer?->id;
 @endphp
 
 <article
     id="discussion-post-{{ $post->id }}"
     wire:key="discussion-post-{{ $post->id }}"
-    class="rounded-xl border border-base-300 bg-base-100/80 p-4 shadow-sm"
+    @class([
+        'overflow-visible rounded-2xl border shadow-sm transition-colors',
+        'border-warning/40 bg-warning/5' => $post->isHidden(),
+        'border-base-300/80 bg-base-100/90' => ! $post->isHidden(),
+    ])
     data-ui="discussion-post"
 >
-    <div class="flex items-start gap-3">
-        <x-user-badge :user="$post->user" size="sm" class="shrink-0" :contact-popover="false" />
-
-        <div class="min-w-0 flex-1 space-y-2">
-            <div class="flex flex-wrap items-center gap-2 text-sm">
-                <span class="font-semibold">{{ $post->user?->displayName() }}</span>
-                <time class="text-base-content/50" datetime="{{ $post->created_at?->toIso8601String() }}">
-                    {{ $post->created_at?->diffForHumans() }}
-                </time>
-                @if ($post->edited_at)
-                    <span class="text-xs text-base-content/50">{{ __('ui.discussions.edited') }}</span>
-                @endif
-                @if ($post->isHidden())
-                    <span class="badge badge-ghost badge-sm">{{ __('ui.discussions.hidden_badge') }}</span>
-                @endif
-            </div>
-
-            @if ($replyTarget)
-                <a
-                    href="#discussion-post-{{ $replyTarget->id }}"
-                    class="block rounded-lg border border-base-300/80 bg-base-200/50 px-3 py-2 text-xs text-base-content/70 hover:border-primary/40"
-                    data-ui="discussion-reply-quote"
-                >
-                    @if ($replyTarget->trashed() || $replyTarget->isHidden())
-                        {{ __('ui.discussions.reply_target_removed') }}
-                    @else
-                        {{ RichText::excerpt($replyTarget->body, 120, 'discussion') }}
-                    @endif
-                </a>
+    <div class="overflow-visible border-b border-base-300/60 px-4 py-3">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <x-user-badge
+                :user="$post->user"
+                size="sm"
+                avatar-only
+                :contact-popover="false"
+                class="shrink-0"
+            />
+            <span class="text-sm font-semibold text-base-content">{{ $post->user?->displayName() }}</span>
+            <span class="text-base-content/30" aria-hidden="true">·</span>
+            <time class="text-xs text-base-content/55" datetime="{{ $post->created_at?->toIso8601String() }}">
+                {{ $post->created_at?->diffForHumans() }}
+            </time>
+            @if ($post->edited_at)
+                <span class="text-xs text-base-content/45">{{ __('ui.discussions.edited') }}</span>
             @endif
+            @if ($post->isHidden())
+                <span class="badge badge-ghost badge-sm">{{ __('ui.discussions.hidden_badge') }}</span>
+            @endif
+        </div>
+    </div>
 
-            <div class="prose prose-sm max-w-none text-base-content discussion-post-body">
-                {!! RichText::html($post->body, false, 'discussion') !!}
-            </div>
+    <div class="space-y-3 px-4 py-3">
+        @if ($replyTarget)
+            <a
+                href="#discussion-post-{{ $replyTarget->id }}"
+                class="block rounded-xl border border-primary/15 bg-base-200/60 px-3 py-2 text-xs text-base-content/70 hover:border-primary/35"
+                data-ui="discussion-reply-quote"
+            >
+                @if ($replyTarget->trashed() || $replyTarget->isHidden())
+                    {{ __('ui.discussions.reply_target_removed') }}
+                @else
+                    {{ RichText::excerpt($replyTarget->body, 120, 'discussion') }}
+                @endif
+            </a>
+        @endif
 
-            <div class="flex flex-wrap gap-2 pt-1">
-                @if ($canReply)
-                    <button type="button" class="btn btn-ghost btn-xs" wire:click="startReply({{ $post->id }})">
-                        {{ __('ui.discussions.reply') }}
-                    </button>
-                @endif
-                @if ($canEdit)
-                    <button type="button" class="btn btn-ghost btn-xs" wire:click="startEdit({{ $post->id }})">
-                        {{ __('ui.common.edit') }}
-                    </button>
-                @endif
-                @if ($canDelete && (int) $post->user_id === (int) $viewer?->id)
-                    <button
-                        type="button"
-                        class="btn btn-ghost btn-xs text-error"
-                        wire:click="deletePost({{ $post->id }})"
-                        wire:confirm="{{ __('ui.discussions.delete_confirm') }}"
-                    >
-                        {{ __('ui.common.delete') }}
-                    </button>
-                @endif
-                @if ($canModerate && ! $post->isHidden())
-                    <button type="button" class="btn btn-ghost btn-xs" wire:click="hidePost({{ $post->id }})">
-                        {{ __('ui.discussions.hide') }}
-                    </button>
-                @endif
-                @if ($canReport)
-                    <button type="button" class="btn btn-ghost btn-xs" wire:click="openReport({{ $post->id }})">
-                        {{ __('ui.discussions.report') }}
-                    </button>
-                @endif
-            </div>
+        <div @class([
+            'prose prose-sm max-w-none text-base-content discussion-post-body',
+            'opacity-60' => $post->isHidden(),
+        ])>
+            {!! RichText::html($post->body, false, 'discussion') !!}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1 overflow-visible pt-1" data-ui="discussion-post-actions">
+            @if ($canReply)
+                <x-button
+                    icon="o-arrow-uturn-left"
+                    class="btn-ghost btn-xs btn-square"
+                    :tooltip-top="__('ui.discussions.reply')"
+                    :aria-label="__('ui.discussions.reply')"
+                    wire:click="startReply({{ $post->id }})"
+                />
+            @endif
+            @if ($canEdit)
+                <x-button
+                    icon="o-pencil"
+                    class="btn-ghost btn-xs btn-square"
+                    :tooltip-top="__('ui.common.edit')"
+                    :aria-label="__('ui.common.edit')"
+                    wire:click="startEdit({{ $post->id }})"
+                />
+            @endif
+            @if ($canDelete && $isOwnPost)
+                <x-button
+                    icon="o-trash"
+                    class="btn-ghost btn-xs btn-square text-error"
+                    :tooltip-top="__('ui.common.delete')"
+                    :aria-label="__('ui.common.delete')"
+                    wire:click="deletePost({{ $post->id }})"
+                    wire:confirm="{{ __('ui.discussions.delete_confirm') }}"
+                />
+            @endif
+            @if ($canModerate && ! $post->isHidden())
+                <x-button
+                    icon="o-eye-slash"
+                    class="btn-ghost btn-xs btn-square"
+                    :tooltip-top="__('ui.discussions.hide')"
+                    :aria-label="__('ui.discussions.hide')"
+                    wire:click="hidePost({{ $post->id }})"
+                />
+            @endif
+            @if ($canModerate && $post->isHidden())
+                <x-button
+                    icon="o-eye"
+                    class="btn-ghost btn-xs btn-square"
+                    :tooltip-top="__('ui.discussions.unhide')"
+                    :aria-label="__('ui.discussions.unhide')"
+                    wire:click="unhidePost({{ $post->id }})"
+                />
+            @endif
+            @if ($canReport)
+                <x-button
+                    icon="o-flag"
+                    class="btn-ghost btn-xs btn-square"
+                    :tooltip-top="__('ui.discussions.report')"
+                    :aria-label="__('ui.discussions.report')"
+                    wire:click="openReport({{ $post->id }})"
+                />
+            @endif
         </div>
     </div>
 </article>

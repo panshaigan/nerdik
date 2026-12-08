@@ -329,7 +329,7 @@
                     </div>
                 </x-tab>
 
-                <x-tab name="discussion" :label="__('ui.discussions.tab')" class="!p-0" data-ui="activity-show-tab-discussion" icon="o-chat-bubble-left-right">
+                <x-tab name="discussion" :label="$discussionTabLabel" class="!p-0" data-ui="activity-show-tab-discussion" icon="o-chat-bubble-left-right">
                     <livewire:discussions.discussion-panel
                         discussable-type="activity"
                         :discussable-id="$activity->id"

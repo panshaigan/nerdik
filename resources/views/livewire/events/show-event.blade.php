@@ -316,7 +316,7 @@
                 </x-tab>
             @endif
 
-            <x-tab name="discussion" :label="__('ui.discussions.tab')" class="!p-0" data-ui="event-show-tab-discussion" icon="o-chat-bubble-left-right">
+            <x-tab name="discussion" :label="$discussionTabLabel" class="!p-0" data-ui="event-show-tab-discussion" icon="o-chat-bubble-left-right">
                 @if (in_array('discussion', $mountedTabs, true))
                     <livewire:discussions.discussion-panel
                         discussable-type="event"

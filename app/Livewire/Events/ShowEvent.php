@@ -13,6 +13,8 @@ use App\Services\EventShowReadCache;
 use App\Services\LifecycleMutationRateLimiter;
 use App\Services\UserInterestService;
 use App\Support\Calendar\CalendarLinks;
+use App\Support\Discussions\DiscussionPostCount;
+use App\Support\Discussions\DiscussionTabLabel;
 use App\Support\Events\EventProposalTypeCopy;
 use App\Support\Sharing\ShareLinks;
 use App\Support\Ui\EventListingImageResolver;
@@ -504,6 +506,7 @@ class ShowEvent extends Component
             'slotMassRoomsByVenueId' => $slotMassRoomsByVenueId,
             'slotBaseNameSuggestions' => $slotBaseNameSuggestions,
             'slotCreateModalReady' => $this->slotCreateModalReady,
+            'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($event)),
         ]);
     }
 

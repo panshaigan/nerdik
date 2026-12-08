@@ -21,6 +21,8 @@ use App\Services\EventShowReadCache;
 use App\Services\UserInterestService;
 use App\Support\Browse\BrowseSearchUrl;
 use App\Support\Calendar\CalendarLinks;
+use App\Support\Discussions\DiscussionPostCount;
+use App\Support\Discussions\DiscussionTabLabel;
 use App\Support\Sharing\ShareLinks;
 use App\Support\Ui\BrowseListingCardPresenter;
 use App\Support\Ui\EventListingImageResolver;
@@ -370,6 +372,7 @@ class ShowEventSeries extends Component
             ...$this->resolveActivityPreviewViewData($participationView, $badgeGroupBuilder, $signupService),
             ...$this->resolveEventPreviewViewData($listingCardPresenter),
             'includeEventPreviewModal' => true,
+            'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($series)),
         ]);
     }
 

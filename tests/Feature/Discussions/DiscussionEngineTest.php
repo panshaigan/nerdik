@@ -11,6 +11,7 @@ use App\Livewire\Discussions\DiscussionPanel;
 use App\Models\Activity;
 use App\Models\ActivityUser;
 use App\Models\Discussion;
+use App\Models\DiscussionPost;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\User;
@@ -19,9 +20,13 @@ use App\Services\Discussions\DiscussionAccessService;
 use App\Services\Discussions\DiscussionDefaultAudienceService;
 use App\Services\Discussions\DiscussionPostService;
 use App\Services\Discussions\DiscussionProvisionerService;
+use App\Services\Discussions\DiscussionSettingsService;
+use App\Support\Discussions\DiscussionPostCount;
+use App\Support\Discussions\DiscussionTabLabel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -176,5 +181,121 @@ class DiscussionEngineTest extends TestCase
         Livewire::test(ShowActivity::class, ['activity' => $activity])
             ->set('tab', 'discussion')
             ->assertSet('tab', 'discussion');
+    }
+
+    public function test_rate_limit_rejects_eleventh_post_within_a_minute(): void
+    {
+        Config::set('discussions.posts_per_minute', 10);
+
+        $user = User::factory()->create();
+        $activity = Activity::factory()->selfHosted()->create(['created_by' => $user->id]);
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($activity);
+        $discussion->update(['write_audience' => DiscussionAudience::Everyone]);
+
+        $service = app(DiscussionPostService::class);
+
+        for ($i = 0; $i < 10; $i++) {
+            $service->create($discussion, $activity, $user, '<p>Post '.$i.'</p>');
+        }
+
+        $this->expectException(ValidationException::class);
+
+        try {
+            $service->create($discussion, $activity, $user, '<p>One too many</p>');
+        } finally {
+            RateLimiter::clear('discussion-post:'.$user->id);
+        }
+    }
+
+    public function test_public_group_owner_can_save_everyone_audiences(): void
+    {
+        $owner = User::factory()->create();
+        $group = Group::factory()->public()->create(['created_by' => $owner->id]);
+
+        $defaults = app(DiscussionDefaultAudienceService::class);
+        $this->assertTrue($defaults->canOfferEveryoneRead($group));
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($group);
+
+        $updated = app(DiscussionSettingsService::class)->updateAudiences(
+            $discussion,
+            $group,
+            $owner,
+            DiscussionAudience::Everyone,
+            DiscussionAudience::Everyone,
+        );
+
+        $this->assertSame(DiscussionAudience::Everyone, $updated->fresh()->read_audience);
+        $this->assertSame(DiscussionAudience::Everyone, $updated->fresh()->write_audience);
+    }
+
+    public function test_event_discussion_panel_hides_audience_settings(): void
+    {
+        $event = Event::factory()->public()->create();
+
+        Livewire::test(DiscussionPanel::class, [
+            'discussableType' => 'event',
+            'discussableId' => $event->id,
+        ])
+            ->assertOk()
+            ->assertViewHas('canShowAudienceSettings', false);
+    }
+
+    public function test_moderator_can_unhide_post(): void
+    {
+        $host = User::factory()->create();
+        $activity = Activity::factory()->selfHosted()->create(['created_by' => $host->id]);
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($activity);
+        $discussion->update(['write_audience' => DiscussionAudience::Everyone]);
+
+        $post = app(DiscussionPostService::class)->create(
+            $discussion,
+            $activity,
+            $host,
+            '<p>Hidden soon</p>',
+        );
+
+        app(DiscussionPostService::class)->hide($post, $host);
+        $this->assertNotNull($post->fresh()->hidden_at);
+
+        app(DiscussionPostService::class)->restore($post->fresh(), $host);
+        $this->assertNull($post->fresh()->hidden_at);
+    }
+
+    public function test_discussion_panel_opens_on_last_page_when_thread_spans_pages(): void
+    {
+        Config::set('discussions.posts_page_size', 2);
+
+        $user = User::factory()->create();
+        $activity = Activity::factory()->selfHosted()->create(['created_by' => $user->id]);
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($activity);
+        $discussion->update(['write_audience' => DiscussionAudience::Everyone]);
+
+        DiscussionPost::factory()->count(4)->create([
+            'discussion_id' => $discussion->id,
+            'user_id' => $user->id,
+        ]);
+
+        Livewire::actingAs($user)
+            ->test(DiscussionPanel::class, [
+                'discussableType' => 'activity',
+                'discussableId' => $activity->id,
+            ])
+            ->assertSet('discussionPage', 2);
+    }
+
+    public function test_discussion_tab_label_shows_count_when_posts_exist(): void
+    {
+        $user = User::factory()->create();
+        $activity = Activity::factory()->selfHosted()->create(['created_by' => $user->id]);
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($activity);
+
+        DiscussionPost::factory()->count(3)->create([
+            'discussion_id' => $discussion->id,
+            'user_id' => $user->id,
+        ]);
+
+        $this->assertSame(3, DiscussionPostCount::forSubject($activity));
+        $this->assertStringContainsString('3', DiscussionTabLabel::forCount(3));
     }
 }

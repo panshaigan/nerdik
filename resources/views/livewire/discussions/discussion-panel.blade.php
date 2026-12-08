@@ -1,26 +1,32 @@
-<div class="flex min-h-0 flex-col gap-4 p-4 sm:p-6" data-ui="discussion-panel">
+<div class="flex min-h-0 flex-col gap-4 overflow-visible p-4 sm:p-6" data-ui="discussion-panel">
     @if (! $canRead)
         <p class="text-sm text-base-content/70">{{ __('ui.discussions.cannot_read') }}</p>
     @else
         @if ($canManage)
-            <div class="flex flex-wrap items-center gap-2 border-b border-base-300 pb-3" data-ui="discussion-toolbar">
+            <div class="flex flex-wrap items-center gap-2 overflow-visible border-b border-base-300 pb-3" data-ui="discussion-toolbar">
+                @if ($canShowAudienceSettings)
+                    <x-button
+                        size="sm"
+                        class="btn-ghost"
+                        icon="o-cog-6-tooth"
+                        :tooltip-top="$showSettings ? __('ui.common.close') : __('ui.discussions.settings')"
+                        :aria-label="$showSettings ? __('ui.common.close') : __('ui.discussions.settings')"
+                        wire:click="$toggle('showSettings')"
+                        data-ui="discussion-settings-toggle"
+                    />
+                @endif
                 <x-button
                     size="sm"
                     class="btn-ghost"
-                    :label="$showSettings ? __('ui.common.close') : __('ui.discussions.settings')"
-                    wire:click="$toggle('showSettings')"
-                    data-ui="discussion-settings-toggle"
-                />
-                <x-button
-                    size="sm"
-                    class="btn-ghost"
-                    :label="$discussion->fresh()->isLocked() ? __('ui.discussions.unlock') : __('ui.discussions.lock')"
+                    :icon="$discussion->isLocked() ? 'o-lock-open' : 'o-lock-closed'"
+                    :tooltip-top="$discussion->isLocked() ? __('ui.discussions.unlock') : __('ui.discussions.lock')"
+                    :aria-label="$discussion->isLocked() ? __('ui.discussions.unlock') : __('ui.discussions.lock')"
                     wire:click="toggleLock"
                     data-ui="discussion-lock-toggle"
                 />
             </div>
 
-            @if ($showSettings)
+            @if ($canShowAudienceSettings && $showSettings)
                 <form wire:submit="saveSettings" class="card card-border bg-base-200/40 p-4" data-ui="discussion-settings">
                     <div class="grid gap-4 sm:grid-cols-2">
                         @php
@@ -61,7 +67,7 @@
             </x-alert>
         @endif
 
-        @if ($hasMoreOlder)
+        @if ($posts->currentPage() > 1)
             <div class="flex justify-center">
                 <x-button
                     size="sm"
@@ -82,10 +88,38 @@
             @endforelse
         </div>
 
+        @if ($posts->lastPage() > 1)
+            <div class="flex flex-wrap items-center justify-center gap-2 overflow-visible" data-ui="discussion-pagination">
+                @if ($posts->onFirstPage())
+                    <span class="btn btn-ghost btn-sm btn-disabled">{{ __('ui.discussions.page_prev') }}</span>
+                @else
+                    <x-button
+                        size="sm"
+                        class="btn-ghost"
+                        :label="__('ui.discussions.page_prev')"
+                        wire:click="setDiscussionPage({{ $posts->currentPage() - 1 }})"
+                    />
+                @endif
+                <span class="text-xs text-base-content/60">
+                    {{ __('ui.discussions.page_indicator', ['current' => $posts->currentPage(), 'last' => $posts->lastPage()]) }}
+                </span>
+                @if ($posts->hasMorePages())
+                    <x-button
+                        size="sm"
+                        class="btn-ghost"
+                        :label="__('ui.discussions.page_next')"
+                        wire:click="setDiscussionPage({{ $posts->currentPage() + 1 }})"
+                    />
+                @else
+                    <span class="btn btn-ghost btn-sm btn-disabled">{{ __('ui.discussions.page_next') }}</span>
+                @endif
+            </div>
+        @endif
+
         @auth
             @if ($canWrite)
                 <script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js" referrerpolicy="origin"></script>
-                <div class="border-t border-base-300 pt-4" data-ui="discussion-composer">
+                <div class="overflow-visible border-t border-base-300 pt-4" data-ui="discussion-composer">
                     @if ($replyToId)
                         <div class="mb-2 flex items-center justify-between text-xs text-base-content/70">
                             <span>{{ __('ui.discussions.replying') }}</span>
@@ -114,7 +148,7 @@
                             :config="$discussionEditorConfig"
                             data-ui="discussion-composer-editor"
                         />
-                        <div class="mt-2">
+                        <div class="mt-2 flex justify-end">
                             <x-button
                                 type="button"
                                 class="btn-primary"
@@ -130,8 +164,6 @@
                 @include('livewire.discussions.partials.mention-autocomplete-script')
             @elseif ($discussion->isLocked())
                 <p class="text-sm text-base-content/60">{{ __('ui.discussions.locked_cannot_post') }}</p>
-            @else
-                <p class="text-sm text-base-content/60">{{ __('ui.discussions.cannot_post') }}</p>
             @endif
         @else
             <p class="text-sm text-base-content/60">{{ __('ui.discussions.login_to_post') }}</p>

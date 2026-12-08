@@ -17,6 +17,8 @@ use App\Services\ActivityPeopleStats;
 use App\Services\EventActivitySignupService;
 use App\Services\UserInterestService;
 use App\Support\Calendar\CalendarLinks;
+use App\Support\Discussions\DiscussionPostCount;
+use App\Support\Discussions\DiscussionTabLabel;
 use App\Support\Sharing\ShareLinks;
 use App\Traits\AuthorizesOwnership;
 use Illuminate\Contracts\View\View;
@@ -280,6 +282,7 @@ class ShowActivitySeries extends Component
             'hasPast' => $hasPast,
             ...$this->resolveActivityPreviewViewData($participationView, $badgeGroupBuilder, $signupService),
             'includeEventPreviewModal' => false,
+            'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($series)),
         ]);
     }
 

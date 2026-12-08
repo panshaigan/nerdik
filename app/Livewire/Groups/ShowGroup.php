@@ -8,6 +8,8 @@ use App\Enums\GroupVisibility;
 use App\Models\Group;
 use App\Models\Tag;
 use App\Services\GroupMembershipService;
+use App\Support\Discussions\DiscussionPostCount;
+use App\Support\Discussions\DiscussionTabLabel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -210,6 +212,7 @@ class ShowGroup extends Component
                     'hint' => $case->hint(),
                 ])
                 ->all(),
+            'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($group)),
         ]);
     }
 

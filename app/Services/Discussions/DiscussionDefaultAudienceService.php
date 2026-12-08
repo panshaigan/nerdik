@@ -49,6 +49,14 @@ final class DiscussionDefaultAudienceService
         DiscussionAudience $read,
         DiscussionAudience $write,
     ): array {
+        if ($subject instanceof Group && $subject->isPublic()) {
+            if ($write === DiscussionAudience::Everyone && $read === DiscussionAudience::Context) {
+                $write = DiscussionAudience::Context;
+            }
+
+            return ['read' => $read, 'write' => $write];
+        }
+
         if (! DiscussionSubject::isVisibleTo($subject, null)) {
             $read = DiscussionAudience::Context;
             $write = DiscussionAudience::Context;
@@ -63,6 +71,10 @@ final class DiscussionDefaultAudienceService
 
     public function canOfferEveryoneRead(Model $subject): bool
     {
+        if ($subject instanceof Group) {
+            return $subject->isPublic();
+        }
+
         return DiscussionSubject::isVisibleTo($subject, null);
     }
 }
