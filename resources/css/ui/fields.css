@@ -61,6 +61,12 @@
         overflow: visible;
     }
 
+    /*
+     * The `.select` label already draws DaisyUI's caret. The inner <select>
+     * inherits that background (`background: inherit`) so a second pair of
+     * triangles appears. Do not change `appearance` — that drops the themed
+     * ::picker(select) list and falls back to the OS dropdown.
+     */
     [data-ui='event-show-proposal-slot-select'] .select {
         min-width: 0;
         max-width: 100%;
@@ -68,8 +74,13 @@
 
     [data-ui='event-show-proposal-slot-select'] .select > select {
         min-width: 0;
-        padding-inline-end: 2.5rem;
-        background-position: right 0.5rem center;
+        background-image: none;
+    }
+
+    [data-ui='event-show-proposal-slot-select'] .select::picker-icon,
+    [data-ui='event-show-proposal-slot-select'] .select > select::picker-icon {
+        display: none;
+        content: none;
     }
 
     [data-ui='event-show-proposal-actions'] {
