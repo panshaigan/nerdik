@@ -7,8 +7,10 @@ use App\Domain\ActivityBadges\ActivityBadgeGroupConfig;
 use App\Enums\ActivityProposalStatus;
 use App\Models\ActivityProposal;
 use App\Models\Event;
+use App\Models\Place;
 use App\Models\Slot;
 use App\Services\ActivityProposalDecisionService;
+use App\Services\SlotFormService;
 use App\Services\SlotScheduleSyncService;
 use App\Traits\AuthorizesOwnership;
 use Illuminate\Contracts\View\View;
@@ -59,6 +61,10 @@ class EventShowProposalsTab extends Component
     public string $acceptCreateSlotName = '';
 
     public string $acceptCreateSlotStartsAt = '';
+
+    public ?int $acceptCreateSlotVenuePlaceId = null;
+
+    public string $acceptCreateSlotNewRoomName = '';
 
     public function placeholder(): string
     {
@@ -194,8 +200,35 @@ class EventShowProposalsTab extends Component
         $this->acceptCreateSlotStartsAt = $event->starts_at !== null
             ? format_datetime_local_input($event->starts_at)
             : '';
+        $this->acceptCreateSlotVenuePlaceId = null;
+        $this->acceptCreateSlotNewRoomName = '';
+        $event->loadMissing('places');
+        $venues = $event->places->filter(fn ($place) => $place->type === 'venue')->values();
+        if ($venues->count() === 1) {
+            $this->acceptCreateSlotVenuePlaceId = (int) $venues->first()->id;
+        }
         $this->acceptCreateSlotModalOpen = true;
         $this->resetValidation();
+
+        $this->js(<<<'JS'
+            queueMicrotask(() => {
+                requestAnimationFrame(async () => {
+                    await (window.ensureScheduleActivityFormReady?.() ?? Promise.resolve());
+                    const form = document.getElementById('event-proposal-accept-create-slot-form');
+                    if (!form) {
+                        return;
+                    }
+                    delete form.dataset.slotMassFormInitialized;
+                    window.initSlotMassForm?.(form);
+                    await window.refreshScheduleActivityForm?.(form);
+                });
+            });
+        JS);
+    }
+
+    public function updatedAcceptCreateSlotVenuePlaceId(): void
+    {
+        $this->acceptCreateSlotNewRoomName = '';
     }
 
     public function closeAcceptCreateSlotModal(): void
@@ -204,10 +237,12 @@ class EventShowProposalsTab extends Component
         $this->acceptCreateSlotProposalId = null;
         $this->acceptCreateSlotName = '';
         $this->acceptCreateSlotStartsAt = '';
+        $this->acceptCreateSlotVenuePlaceId = null;
+        $this->acceptCreateSlotNewRoomName = '';
         $this->resetValidation();
     }
 
-    public function saveAcceptCreateSlot(ActivityProposalDecisionService $decisions): void
+    public function saveAcceptCreateSlot(ActivityProposalDecisionService $decisions, SlotFormService $slotForms): void
     {
         $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
@@ -230,12 +265,37 @@ class EventShowProposalsTab extends Component
             return;
         }
 
+        $eventRequiresVenue = $slotForms->venuesForEventMassForm($event)->isNotEmpty();
+
+        $this->validate(
+            [
+                'acceptCreateSlotName' => ['required', 'string', 'max:255'],
+                'acceptCreateSlotStartsAt' => ['required', 'date'],
+                'acceptCreateSlotVenuePlaceId' => [
+                    Rule::requiredIf($eventRequiresVenue),
+                    'nullable',
+                    'integer',
+                    'exists:places,id',
+                ],
+                'acceptCreateSlotNewRoomName' => ['nullable', 'string', 'max:255'],
+            ],
+            [],
+            [
+                'acceptCreateSlotName' => __('ui.events.accept_proposal_create_slot_name'),
+                'acceptCreateSlotStartsAt' => __('ui.slots.starts_at_optional'),
+                'acceptCreateSlotVenuePlaceId' => __('ui.slots.venue_optional'),
+                'acceptCreateSlotNewRoomName' => __('ui.slots.room_optional'),
+            ],
+        );
+
         try {
             $decisions->acceptByCreatingSlot(
                 $proposal,
                 $user,
                 $this->acceptCreateSlotName,
                 $this->acceptCreateSlotStartsAt,
+                $this->acceptCreateSlotVenuePlaceId,
+                $this->acceptCreateSlotNewRoomName,
             );
         } catch (ValidationException $e) {
             foreach ($e->errors() as $field => $messages) {
@@ -351,7 +411,24 @@ class EventShowProposalsTab extends Component
 
     public function render(ActivityBadgeGroupBuilder $badgeGroupBuilder): View
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::query()->visibleTo(auth()->user())->with('places')->whereKey($this->eventId)->firstOrFail();
+
+        $slotMassVenues = $event->places->filter(fn ($place) => $place->type === 'venue')->values();
+        $slotMassRoomsByVenueId = [];
+        if ($slotMassVenues->isNotEmpty()) {
+            $children = Place::query()
+                ->whereIn('parent_id', $slotMassVenues->pluck('id'))
+                ->where('type', 'room')
+                ->orderBy('name')
+                ->get()
+                ->groupBy('parent_id');
+            foreach ($slotMassVenues as $venue) {
+                $slotMassRoomsByVenueId[$venue->id] = ($children[$venue->id] ?? collect())
+                    ->map(fn ($room) => ['id' => $room->id, 'name' => $room->name])
+                    ->values()
+                    ->all();
+            }
+        }
 
         $event->load([
             'slots' => fn ($q) => $q->with([
@@ -424,6 +501,10 @@ class EventShowProposalsTab extends Component
             ],
             'acceptCreateSlotEndsAtPreview' => $acceptCreateSlotEndsAtPreview,
             'acceptCreateSlotDurationMinutes' => $acceptCreateSlotDurationMinutes,
+            'slotMassVenues' => $slotMassVenues,
+            'slotMassRoomsByVenueId' => $slotMassRoomsByVenueId,
+            'singleVenueLocked' => $slotMassVenues->count() === 1,
+            'datetimeMinuteStepSeconds' => max(1, (int) config('ui-datetime.minute_step', 5)) * 60,
         ]);
     }
 }

@@ -102,6 +102,8 @@ class ActivityProposalDecisionService
         User $actor,
         string $slotName,
         string $startsAtLocal,
+        ?int $venuePlaceId = null,
+        ?string $newRoomName = null,
     ): void {
         $proposal->loadMissing('activity');
         $event = $proposal->event;
@@ -134,7 +136,7 @@ class ActivityProposalDecisionService
 
         $this->assertNewSlotTimesWithinEvent($event, $startUtc, $endUtc);
 
-        $placeId = $this->resolvePlaceIdForNewProposalSlot($event, $activity);
+        $placeId = $this->resolvePlaceIdForNewProposalSlot($event, $activity, $venuePlaceId, $newRoomName);
 
         DB::transaction(function () use (
             $proposal,
@@ -264,8 +266,20 @@ class ActivityProposalDecisionService
         return $candidates->random();
     }
 
-    private function resolvePlaceIdForNewProposalSlot(Event $event, Activity $activity): ?int
-    {
+    private function resolvePlaceIdForNewProposalSlot(
+        Event $event,
+        Activity $activity,
+        ?int $venuePlaceId,
+        ?string $newRoomName,
+    ): ?int {
+        $venues = $this->slotForms->venuesForEventMassForm($event);
+        if ($venues->isNotEmpty()) {
+            $resolvedVenueId = ($venuePlaceId !== null && $venuePlaceId > 0) ? $venuePlaceId : null;
+            $this->slotForms->assertVenuePresentWhenEventHasPlaces($event, $resolvedVenueId);
+
+            return $this->slotForms->resolveSlotPlaceId($event, $resolvedVenueId, $newRoomName);
+        }
+
         $event->loadMissing('places');
         $activityPlaceId = $activity->place_id;
         if ($activityPlaceId !== null) {
@@ -275,15 +289,7 @@ class ActivityProposalDecisionService
             }
         }
 
-        $venues = $this->slotForms->venuesForEventMassForm($event);
-        if ($venues->isEmpty()) {
-            return null;
-        }
-
-        $firstVenueId = (int) $venues->first()->id;
-        $this->slotForms->assertVenuePresentWhenEventHasPlaces($event, $firstVenueId);
-
-        return $firstVenueId;
+        return null;
     }
 
     private function assertNewSlotTimesWithinEvent(Event $event, CarbonInterface $startUtc, CarbonInterface $endUtc): void

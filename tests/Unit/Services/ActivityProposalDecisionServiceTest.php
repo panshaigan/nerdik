@@ -7,6 +7,7 @@ use App\Models\Activity;
 use App\Models\ActivityProposal;
 use App\Models\ActivityType;
 use App\Models\Event;
+use App\Models\Place;
 use App\Models\Slot;
 use App\Models\User;
 use App\Notifications\ProposalRejectedNotification;
@@ -338,5 +339,45 @@ class ActivityProposalDecisionServiceTest extends TestCase
 
         $this->assertSame(ActivityProposalStatus::Pending, $proposal->fresh()->status);
         $this->assertSame(1, Slot::query()->where('event_id', $event->id)->count());
+    }
+
+    #[Test]
+    public function accept_by_creating_slot_uses_selected_venue_and_room(): void
+    {
+        $owner = User::factory()->create();
+        $proposer = User::factory()->create();
+        $eventStart = now()->addDays(3)->startOfHour();
+        $event = Event::factory()->create([
+            'created_by' => $owner->id,
+            'starts_at' => $eventStart,
+            'ends_at' => $eventStart->copy()->addHours(8),
+        ]);
+        $venue = Place::factory()->create(['type' => 'venue', 'name' => 'Main Hall']);
+        $event->places()->attach($venue->id);
+        $activity = Activity::factory()->create(array_merge(
+            $this->fittingActivityAttributes($proposer),
+            ['duration_in_minutes' => 60, 'max_participants' => null],
+        ));
+        $proposal = ActivityProposal::factory()->create([
+            'activity_id' => $activity->id,
+            'event_id' => $event->id,
+            'created_by' => $proposer->id,
+            'status' => ActivityProposalStatus::Pending,
+        ]);
+
+        app(ActivityProposalDecisionService::class)->acceptByCreatingSlot(
+            $proposal,
+            $owner,
+            'Room slot',
+            format_datetime_local_input($eventStart->copy()->addHours(2)),
+            (int) $venue->id,
+            'Table 3',
+        );
+
+        $slot = Slot::query()->where('event_id', $event->id)->where('name', 'Room slot')->first();
+        $this->assertNotNull($slot);
+        $slot->load('place.parent');
+        $this->assertSame('Table 3', $slot->place?->name);
+        $this->assertSame((int) $venue->id, (int) $slot->place?->parent_id);
     }
 }
