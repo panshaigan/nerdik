@@ -177,6 +177,21 @@ class DiscussionEngineTest extends TestCase
         ])->assertOk();
     }
 
+    public function test_event_discussion_submit_accepts_editor_body_argument(): void
+    {
+        $user = User::factory()->create();
+        $event = Event::factory()->public()->create(['created_by' => $user->id]);
+
+        Livewire::actingAs($user)
+            ->test(DiscussionPanel::class, [
+                'discussableType' => 'event',
+                'discussableId' => $event->id,
+            ])
+            ->call('submitPost', '<p>Hello from the event</p>')
+            ->assertSet('composerBody', '')
+            ->assertSee('Hello from the event');
+    }
+
     public function test_show_activity_accepts_discussion_tab(): void
     {
         $activity = Activity::factory()->selfHosted()->create();

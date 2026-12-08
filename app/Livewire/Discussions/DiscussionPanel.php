@@ -120,10 +120,14 @@ class DiscussionPanel extends Component
         $this->editBody = '';
     }
 
-    public function submitPost(DiscussionPostService $posts): void
+    public function submitPost(DiscussionPostService $posts, string $body = ''): void
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 403);
+
+        if ($body !== '') {
+            $this->composerBody = $body;
+        }
 
         try {
             $posts->create(
@@ -145,11 +149,15 @@ class DiscussionPanel extends Component
         $this->success(__('ui.discussions.post_created'));
     }
 
-    public function saveEdit(DiscussionPostService $posts): void
+    public function saveEdit(DiscussionPostService $posts, string $body = ''): void
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 403);
         abort_unless($this->editingPostId !== null, 404);
+
+        if ($body !== '') {
+            $this->editBody = $body;
+        }
 
         try {
             $post = $this->findPost($this->editingPostId);

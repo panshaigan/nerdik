@@ -118,35 +118,7 @@
 
         @auth
             @if ($canWrite)
-                <div
-                    class="overflow-visible border-t border-base-300 pt-4"
-                    data-ui="discussion-composer"
-                    x-data="{
-                        syncComposerBody(wire) {
-                            const el = document.getElementById(@js('discussion-composer-editor-'.$discussableType.'-'.$discussableId));
-                            if (!el?.id || typeof tinymce === 'undefined') {
-                                return;
-                            }
-
-                            const editor = tinymce.get(el.id);
-                            if (editor) {
-                                wire.set('composerBody', editor.getContent());
-                            }
-                        },
-                        syncEditBody(wire) {
-                            const host = document.querySelector('[data-ui=discussion-edit-editor]');
-                            const el = host?.querySelector('[id^=discussion-edit-editor]');
-                            if (!el?.id || typeof tinymce === 'undefined') {
-                                return;
-                            }
-
-                            const editor = tinymce.get(el.id);
-                            if (editor) {
-                                wire.set('editBody', editor.getContent());
-                            }
-                        },
-                    }"
-                >
+                <div class="overflow-visible border-t border-base-300 pt-4" data-ui="discussion-composer">
                     @if ($replyToId)
                         <div class="mb-2 flex items-start justify-between gap-2 text-xs text-base-content/70">
                             <div class="min-w-0">
@@ -174,9 +146,8 @@
                                     type="button"
                                     class="btn-primary btn-sm"
                                     :label="__('ui.common.save')"
-                                    x-on:click="syncEditBody($wire)"
-                                    wire:click="saveEdit"
                                     spinner="saveEdit"
+                                    x-on:click="$wire.saveEdit(tinymce.get(@js('discussion-edit-editor-'.$discussableType.'-'.$discussableId.'-'.$editingPostId))?.getContent() ?? '')"
                                 />
                                 <x-button type="button" class="btn-ghost btn-sm" :label="__('ui.common.cancel')" wire:click="cancelEdit" />
                             </div>
@@ -195,10 +166,9 @@
                                     type="button"
                                     class="btn-primary"
                                     :label="__('ui.discussions.post_submit')"
-                                    x-on:click="syncComposerBody($wire)"
-                                    wire:click="submitPost"
                                     spinner="submitPost"
                                     data-ui="discussion-submit"
+                                    x-on:click="$wire.submitPost(tinymce.get(@js('discussion-composer-editor-'.$discussableType.'-'.$discussableId))?.getContent() ?? '')"
                                 />
                             </div>
                         </div>
