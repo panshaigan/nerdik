@@ -64,12 +64,15 @@ Without `bin` on `PATH`, use either `./bin/make artisan …` or `make artisan AR
 
 ## Testing
 
-- Run selected tests:
-  - `vendor/bin/sail artisan test --compact --filter testName`
-- Run one test file:
-  - `vendor/bin/sail artisan test --compact tests/Feature/ExampleTest.php`
+- Run one test file (preferred for agents and narrow checks):
+  - `make -- test tests/Feature/ExampleTest.php`
+  - `./scripts/run-tests.sh tests/Feature/ExampleTest.php` (errors if you omit scope)
+- Run selected tests by name:
+  - `make -- test --filter=SomeTest`
+  - `make -- test --filter='FooTest|BarTest'`
 - Run all tests (CI parity; includes `@group slow`):
-  - `make test` or `vendor/bin/sail artisan test --compact`
+  - `make test` or `./scripts/run-tests.sh --all`
+  - Legacy: `vendor/bin/sail artisan test --compact` (use Make instead)
   - CI uses `php artisan test --compact --parallel` (see `.github/workflows/ci.yml`)
 - Faster local loop (excludes `@group slow`):
   - `make test-fast`

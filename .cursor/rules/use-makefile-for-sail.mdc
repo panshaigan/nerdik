@@ -36,9 +36,25 @@ GNU Make can eat `--flags` and unquoted `|`. Pass args after `make --`:
 ```bash
 make -- test --filter=HasAutoSlugTest
 make -- test --filter='FooTest|BarTest'
+make -- test tests/Feature/Discussions/DiscussionPostStreamTest.php
 make -- artisan route:list --path=api
-# also fine: make test ARGS='--filter=HasAutoSlugTest'
 ```
+
+From a normal WSL/Linux shell in the repo, `make test ARGS='--filter=HasAutoSlugTest'` also works. Do **not** rely on `ARGS=` when the command is wrapped (PowerShell → `wsl -e bash -lc '…'`, remote agents, nested quotes): `ARGS` often never reaches Make and PHPUnit runs the **entire** suite.
+
+## Scoped tests from agents and nested shells
+
+When invoking tests from Cursor agents, Windows hosts, or any nested `bash -lc '…'`:
+
+1. **Prefer explicit test paths** (safest):
+   - `make -- test tests/Feature/SomeTest.php`
+   - Or `./scripts/run-tests.sh tests/Feature/SomeTest.php` (refuses accidental full suite)
+2. **Or** `make -- test --filter=SomeTest` with quoting owned by a single WSL/bash layer.
+3. **Never** use bare `make test` unless the user asked for the full suite.
+4. **Do not** use `wsl … make test ARGS='--filter=…'` — use one double-quoted `wsl … bash -lc "cd … && ./scripts/run-tests.sh tests/…"` or `make -- test tests/…` instead.
+5. For several classes without `|`, pass multiple files: `make -- test tests/A.php tests/B.php`.
+
+Full suite only when requested: `make test` or `./scripts/run-tests.sh --all`.
 
 ## Exceptions
 

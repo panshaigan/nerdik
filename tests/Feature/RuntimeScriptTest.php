@@ -17,6 +17,33 @@ class RuntimeScriptTest extends TestCase
         $this->assertTrue(is_executable($path));
     }
 
+    public function test_run_tests_script_requires_explicit_scope(): void
+    {
+        $path = base_path('scripts/run-tests.sh');
+
+        $this->assertFileExists($path);
+        $this->assertTrue(is_executable($path));
+
+        $process = new Process([$path], base_path());
+        $process->run();
+
+        $this->assertSame(2, $process->getExitCode());
+        $this->assertStringContainsString('Usage', $process->getErrorOutput());
+    }
+
+    public function test_run_tests_script_forwards_file_path_to_passthrough(): void
+    {
+        $process = new Process(
+            [base_path('scripts/run-tests.sh'), 'tests/Feature/RuntimeScriptTest.php'],
+            base_path(),
+            ['NERDIK_PASSTHROUGH_DRY_RUN' => '1'],
+        );
+        $process->run();
+
+        $this->assertTrue($process->isSuccessful(), $process->getErrorOutput().$process->getOutput());
+        $this->assertStringContainsString('test tests/Feature/RuntimeScriptTest.php', $process->getOutput());
+    }
+
     public function test_runtime_print_maps_local_to_sail(): void
     {
         $root = $this->makeTempCheckout('local');

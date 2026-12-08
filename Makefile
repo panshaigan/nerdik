@@ -130,9 +130,11 @@ cache:
 
 # Run tests — pass args through as-is (prefer ./bin/make on PATH for --flags).
 # Examples:
-#   make test
-#   make test --filter=ActivityBadgeGroupBuilderTest
-#   make test --parallel
+#   make test                                    # full suite
+#   make -- test --filter=ActivityBadgeGroupBuilderTest
+#   make -- test tests/Feature/FooTest.php
+#   ./scripts/run-tests.sh tests/Feature/FooTest.php   # agent-safe (no accidental full suite)
+# Agents: avoid make test ARGS='…' through PowerShell/wsl -lc quoting — use paths above.
 test:
 	@$(PASSTHROUGH) test $(passthrough_args)
 

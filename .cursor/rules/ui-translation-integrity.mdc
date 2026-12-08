@@ -18,7 +18,7 @@ This has failed in CI many times when agents changed English only, left orphan k
 4. **Run the gate** after any such change:
 
 ```bash
-make test ARGS='--filter=UiTranslationParityTest'
+make -- test --filter=UiTranslationParityTest
 ```
 
 Do not consider the task done until that test passes.
