@@ -84,6 +84,12 @@ Open these files first. Do not grep the whole app when one of these owns the fea
 - Handlers: `app/Services/UserRequests/Handlers/`
 - UI: `app/Livewire/UserRequests/`
 
+## Discussions
+
+- Panel: `app/Livewire/Discussions/DiscussionPanel.php`
+- Posts: `app/Services/Discussions/DiscussionPostService.php`
+- Display masking: `app/Services/Discussions/DiscussionCensor.php` (words in `discussion_blocked_terms`, Filament `DiscussionBlockedTermResource`)
+
 ## Lottery
 
 - `app/Services/ActivityLotteryService.php` (enum `app/Enums/LotteryDrawTrigger.php`)

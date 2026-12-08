@@ -30,16 +30,40 @@ boost_artisan() {
 
 boost_assert_mcp_config() {
     local config="${1:-.cursor/mcp.json}"
+    local repo_root="${2:-.}"
+    local script_path
 
     if [[ ! -f "$config" ]]; then
         echo "Missing ${config}; Boost MCP is not configured for Cursor." >&2
         return 1
     fi
 
-    if ! grep -q 'boost:mcp' "$config"; then
-        echo "${config} does not reference boost:mcp." >&2
-        return 1
+    if grep -q 'boost:mcp' "$config"; then
+        return 0
     fi
+
+    # Cursor on Windows often points WSL at .cursor/wsl-boost-mcp.sh instead of
+    # inlining artisan boost:mcp (workspaceFolder may not expand on the host).
+    if grep -q 'wsl-boost-mcp\.sh' "$config"; then
+        local wrapper="${repo_root}/.cursor/wsl-boost-mcp.sh"
+        if [[ -f "$wrapper" ]] && grep -q 'boost:mcp' "$wrapper"; then
+            return 0
+        fi
+    fi
+
+    while IFS= read -r script_path; do
+        if [[ "$script_path" != /* ]]; then
+            script_path="${repo_root}/${script_path}"
+        elif [[ ! -f "$script_path" && "$script_path" == *'/.cursor/'* ]]; then
+            script_path="${repo_root}/.cursor/$(basename "$script_path")"
+        fi
+        if [[ -f "$script_path" ]] && grep -q 'boost:mcp' "$script_path"; then
+            return 0
+        fi
+    done < <(grep -oE '/[^"]+\.sh|\.cursor/[^"]+\.sh' "$config" 2>/dev/null | sort -u || true)
+
+    echo "${config} does not reference boost:mcp." >&2
+    return 1
 }
 
 boost_verify_mcp() {
@@ -49,7 +73,7 @@ boost_verify_mcp() {
 
     echo "==> Verifying Laravel Boost MCP..."
 
-    boost_assert_mcp_config "$config" || return 1
+    boost_assert_mcp_config "$config" "$(pwd)" || return 1
 
     init_payload='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"nerdik-make-up","version":"1.0.0"}}}'
 

@@ -1,0 +1,13 @@
+{
+    "mcpServers": {
+        "laravel-boost": {
+            "command": "C:\\Windows\\System32\\wsl.exe",
+            "args": [
+                "-d",
+                "Ubuntu-26.04",
+                "-e",
+                "/home/USER/projects/nerdik/.cursor/wsl-boost-mcp.sh"
+            ]
+        }
+    }
+}

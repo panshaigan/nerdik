@@ -182,6 +182,28 @@ class RuntimeScriptTest extends TestCase
         );
     }
 
+    public function test_boost_verify_accepts_cursor_wsl_wrapper_mcp_config(): void
+    {
+        $config = base_path('.cursor/mcp.json');
+
+        $this->assertFileExists($config);
+
+        $process = new Process(
+            [
+                'bash',
+                '-c',
+                'set -euo pipefail; source scripts/lib/boost.sh; boost_assert_mcp_config '.escapeshellarg($config).' '.escapeshellarg(base_path()),
+            ],
+            base_path(),
+        );
+        $process->run();
+
+        $this->assertTrue(
+            $process->isSuccessful(),
+            $process->getErrorOutput().$process->getOutput(),
+        );
+    }
+
     public function test_vps_deploy_script_exists_and_is_executable(): void
     {
         $path = base_path('scripts/vps-deploy.sh');
