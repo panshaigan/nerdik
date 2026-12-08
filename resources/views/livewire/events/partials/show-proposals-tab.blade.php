@@ -4,29 +4,30 @@
     class="ui-event-show-pending-proposals p-4 sm:p-6"
     data-ui="event-show-pending-proposals"
 >
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3" data-ui="event-show-proposals-header">
-        <h3 class="text-lg font-semibold text-base-content">{{ __('ui.events.pending_proposals') }}</h3>
-        @if ($ignoredProposals->isNotEmpty())
-            <x-button
-                type="button"
-                class="btn-ghost btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
-                :tooltip="$showIgnoredProposals ? __('ui.events.hide_ignored_proposals') : __('ui.events.show_ignored_proposals')"
-                :aria-label="$showIgnoredProposals ? __('ui.events.hide_ignored_proposals') : __('ui.events.show_ignored_proposals')"
-                wire:click="toggleIgnoredProposals"
-                data-ui="event-show-proposals-toggle-ignored"
-            >
-                @if ($showIgnoredProposals)
-                    <x-icon name="o-eye" class="h-5 w-5" />
-                    <span>{{ __('ui.events.hide_ignored_proposals') }}</span>
-                @else
-                    <x-icon name="o-eye-slash" class="h-5 w-5" />
-                    <span>{{ __('ui.events.show_ignored_proposals') }}</span>
-                @endif
-            </x-button>
-        @endif
-    </div>
-    <ul class="divide-y divide-primary/15">
-        @foreach ($pendingProposals as $proposal)
+    @if ($pendingProposals->isNotEmpty())
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3" data-ui="event-show-proposals-header">
+            <h3 class="text-lg font-semibold text-base-content">{{ __('ui.events.pending_proposals') }}</h3>
+            @if ($ignoredProposals->isNotEmpty())
+                <x-button
+                    type="button"
+                    class="btn-ghost btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
+                    :tooltip="$showIgnoredProposals ? __('ui.events.hide_ignored_proposals') : __('ui.events.show_ignored_proposals')"
+                    :aria-label="$showIgnoredProposals ? __('ui.events.hide_ignored_proposals') : __('ui.events.show_ignored_proposals')"
+                    wire:click="toggleIgnoredProposals"
+                    data-ui="event-show-proposals-toggle-ignored"
+                >
+                    @if ($showIgnoredProposals)
+                        <x-icon name="o-eye" class="h-5 w-5" />
+                        <span>{{ __('ui.events.hide_ignored_proposals') }}</span>
+                    @else
+                        <x-icon name="o-eye-slash" class="h-5 w-5" />
+                        <span>{{ __('ui.events.show_ignored_proposals') }}</span>
+                    @endif
+                </x-button>
+            @endif
+        </div>
+        <ul class="divide-y divide-primary/15">
+            @foreach ($pendingProposals as $proposal)
             @php
                 $pa = $proposal->activity;
                 $proposalBadgeItems = $proposalBadgeItemsByProposalId[(int) $proposal->id] ?? [];
@@ -139,11 +140,49 @@
                     'pa' => $pa,
                 ])
             </li>
-        @endforeach
-    </ul>
+            @endforeach
+        </ul>
+    @endif
+
+    @if ($pendingProposals->isEmpty() && $ignoredProposals->isNotEmpty() && ! $showIgnoredProposals)
+        <div class="mb-4 flex flex-wrap items-center justify-end gap-3" data-ui="event-show-proposals-header">
+            <x-button
+                type="button"
+                class="btn-ghost btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
+                :tooltip="__('ui.events.show_ignored_proposals')"
+                :aria-label="__('ui.events.show_ignored_proposals')"
+                wire:click="toggleIgnoredProposals"
+                data-ui="event-show-proposals-toggle-ignored"
+            >
+                <x-icon name="o-eye-slash" class="h-5 w-5" />
+                <span>{{ __('ui.events.show_ignored_proposals') }}</span>
+            </x-button>
+        </div>
+    @endif
 
     @if ($showIgnoredProposals && $ignoredProposals->isNotEmpty())
-        <h3 class="mb-4 mt-8 text-lg font-semibold text-base-content">{{ __('ui.events.ignored_proposals') }}</h3>
+        <div
+            @class([
+                'mb-4 flex flex-wrap items-center justify-between gap-3',
+                'mt-8' => $pendingProposals->isNotEmpty(),
+            ])
+            data-ui="event-show-proposals-header"
+        >
+            <h3 class="text-lg font-semibold text-base-content">{{ __('ui.events.ignored_proposals') }}</h3>
+            @if ($pendingProposals->isEmpty())
+                <x-button
+                    type="button"
+                    class="btn-ghost btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
+                    :tooltip="__('ui.events.hide_ignored_proposals')"
+                    :aria-label="__('ui.events.hide_ignored_proposals')"
+                    wire:click="toggleIgnoredProposals"
+                    data-ui="event-show-proposals-toggle-ignored"
+                >
+                    <x-icon name="o-eye" class="h-5 w-5" />
+                    <span>{{ __('ui.events.hide_ignored_proposals') }}</span>
+                </x-button>
+            @endif
+        </div>
         <ul class="divide-y divide-primary/15" data-ui="event-show-ignored-proposals">
             @foreach ($ignoredProposals as $proposal)
                 @php
