@@ -17,10 +17,12 @@ use App\Models\DiscussionPost;
 use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Group;
+use App\Models\Slot;
 use App\Models\User;
 use App\Notifications\DiscussionNotification;
 use App\Services\Discussions\DiscussionAccessService;
 use App\Services\Discussions\DiscussionDefaultAudienceService;
+use App\Services\Discussions\DiscussionMentionSuggestionService;
 use App\Services\Discussions\DiscussionPostService;
 use App\Services\Discussions\DiscussionProvisionerService;
 use App\Services\Discussions\DiscussionSettingsService;
@@ -181,6 +183,10 @@ class DiscussionEngineTest extends TestCase
     {
         $user = User::factory()->create();
         $event = Event::factory()->public()->create(['created_by' => $user->id]);
+        Slot::factory()->create([
+            'event_id' => $event->id,
+            'created_by' => $user->id,
+        ]);
 
         Livewire::actingAs($user)
             ->test(DiscussionPanel::class, [
@@ -190,6 +196,37 @@ class DiscussionEngineTest extends TestCase
             ->call('submitPost', '<p>Hello from the event</p>')
             ->assertSet('composerBody', '')
             ->assertSee('Hello from the event');
+    }
+
+    public function test_event_discussion_mentions_do_not_include_slot_activity_participants(): void
+    {
+        $owner = User::factory()->create();
+        $maintainer = User::factory()->create();
+        $participant = User::factory()->create();
+        $event = Event::factory()->public()->create(['created_by' => $owner->id]);
+        $event->maintainers()->attach($maintainer->id);
+        $activity = Activity::factory()->selfHosted()->create();
+        Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $activity->id,
+            'created_by' => $owner->id,
+        ]);
+        ActivityUser::query()->create([
+            'activity_id' => $activity->id,
+            'user_id' => $participant->id,
+        ]);
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($event);
+        $ids = app(DiscussionMentionSuggestionService::class)
+            ->mentionableUserIds($event, $discussion)
+            ->sort()
+            ->values()
+            ->all();
+
+        $this->assertSame(
+            collect([$owner->id, $maintainer->id])->sort()->values()->all(),
+            $ids,
+        );
     }
 
     public function test_show_activity_accepts_discussion_tab(): void

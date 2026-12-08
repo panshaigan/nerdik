@@ -81,18 +81,11 @@ final class DiscussionMentionSuggestionService
     private function broadSubjectUserIds(Model $subject): Collection
     {
         if ($subject instanceof Event) {
-            $ids = collect([(int) ($subject->created_by ?? 0)])
-                ->merge($subject->maintainers()->pluck('users.id'));
-
-            $subject->loadMissing('slots.activities.participants');
-            foreach ($subject->slots as $slot) {
-                foreach ($slot->activities as $activity) {
-                    $ids->push((int) ($activity->created_by ?? 0));
-                    $ids = $ids->merge($activity->participants()->pluck('user_id'));
-                }
-            }
-
-            return $ids->filter(static fn (int $id): bool => $id > 0)->unique()->values();
+            return collect([(int) ($subject->created_by ?? 0)])
+                ->merge($subject->maintainers()->pluck('users.id'))
+                ->filter(static fn (int $id): bool => $id > 0)
+                ->unique()
+                ->values();
         }
 
         if ($subject instanceof EventSeries) {
