@@ -3,6 +3,7 @@
 use App\Jobs\ExpireUserRequestsJob;
 use App\Jobs\RecalculateAllTagPopularityJob;
 use App\Jobs\ResolveActivityLotteriesJob;
+use App\Jobs\SendDiscussionDigestJob;
 use App\Jobs\SendScheduledPeriodicDigestJob;
 use App\Jobs\SendWorkerMonitoringHeartbeatJob;
 use Illuminate\Foundation\Inspiring;
@@ -25,6 +26,7 @@ Schedule::command('pulse:restart')
     ->withoutOverlapping();
 
 Schedule::job(new SendScheduledPeriodicDigestJob)->hourly()->withoutOverlapping();
+Schedule::job(new SendDiscussionDigestJob)->hourly()->withoutOverlapping();
 Schedule::job(new ExpireUserRequestsJob)->hourly()->withoutOverlapping();
 Schedule::job(new ResolveActivityLotteriesJob)->everyMinute()->withoutOverlapping();
 Schedule::job(new RecalculateAllTagPopularityJob)->everySixHours()->withoutOverlapping();

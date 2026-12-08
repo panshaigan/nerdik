@@ -15,4 +15,11 @@ return [
      | e.g. 3 = three days before the deadline, 1 = the day before (tomorrow).
      */
     'host_low_participation_deadline_offsets' => [3, 1],
+    /*
+     | Local hours (24h) when discussion digests email. Scheduler runs hourly.
+     */
+    'discussion_digest_hours' => array_map(
+        intval(...),
+        explode(',', (string) env('SCHEDULED_NOTIFICATIONS_DISCUSSION_DIGEST_HOURS', '8,14,20'))
+    ),
 ];

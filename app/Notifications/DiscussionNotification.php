@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\Concerns\BroadcastsWithDatabasePayload;
 use App\Notifications\Concerns\RespectsNotificationPreferences;
 use App\Notifications\Concerns\SendsWebPushFromDatabasePayload;
+use App\Services\Notifications\NotificationDispatchThrottle;
 use App\Support\Discussions\DiscussionSubjectUrl;
 use App\Support\RichText;
 use Illuminate\Bus\Queueable;
@@ -35,6 +36,27 @@ class DiscussionNotification extends Notification implements ShouldQueue, Should
     protected function notificationPreferenceKey(): NotificationPreferenceKey
     {
         return NotificationPreferenceKey::Discussions;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function via(object $notifiable): array
+    {
+        if (! $notifiable instanceof User) {
+            return ['database', 'broadcast'];
+        }
+
+        if (app(NotificationDispatchThrottle::class)->shouldSuppress($this, $notifiable)) {
+            return [];
+        }
+
+        $channels = $this->notificationPreferenceKey()->channelsFor($notifiable);
+
+        return array_values(array_filter(
+            $channels,
+            static fn (string $channel): bool => $channel !== 'mail'
+        ));
     }
 
     public function toMail(object $notifiable): MailMessage

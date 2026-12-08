@@ -12,6 +12,7 @@ use App\Notifications\ActivityPlacesLowNotification;
 use App\Notifications\ActivityRemovedByHostNotification;
 use App\Notifications\ActivityReopenedNotification;
 use App\Notifications\AdminCustomEmailNotification;
+use App\Notifications\DiscussionNotification;
 use App\Notifications\EventCancelledNotification;
 use App\Notifications\EventPlacesLowNotification;
 use App\Notifications\EventReopenedNotification;
@@ -20,6 +21,7 @@ use App\Notifications\ProposalAcceptedNotification;
 use App\Notifications\ProposalRejectedNotification;
 use App\Notifications\ProposalSubmittedNotification;
 use App\Notifications\ResetPasswordNotification;
+use App\Notifications\Scheduled\DiscussionDigestNotification;
 use App\Notifications\Scheduled\ScheduledPeriodicDigestNotification;
 use App\Notifications\UserRequestReceivedNotification;
 use App\Notifications\UserRequestResolvedNotification;
@@ -50,6 +52,7 @@ enum SentEmailKind: string
     case ScheduledHostMarkAbsences = 'scheduled_host_mark_absences';
     case ScheduledSeriesNextEdition = 'scheduled_series_next_edition';
     case ScheduledDigest = 'scheduled_digest';
+    case Discussions = 'discussions';
     case UserRequests = 'user_requests';
     case FeedbackReply = 'feedback_reply';
     case VerifyEmail = 'verify_email';
@@ -87,6 +90,8 @@ enum SentEmailKind: string
             EventPlacesLowNotification::class => self::EventPlacesLow,
             UserRequestReceivedNotification::class,
             UserRequestResolvedNotification::class => self::UserRequests,
+            DiscussionDigestNotification::class,
+            DiscussionNotification::class => self::Discussions,
             FeedbackRepliedNotification::class => self::FeedbackReply,
             ScheduledPeriodicDigestNotification::class => self::ScheduledDigest,
             VerifyPendingEmailNotification::class => self::VerifyPendingEmail,
