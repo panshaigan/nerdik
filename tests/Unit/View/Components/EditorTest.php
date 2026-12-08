@@ -72,5 +72,11 @@ final class EditorTest extends TestCase
         $this->assertStringContainsString('reconcileAfterMorph', $contents);
         $this->assertStringContainsString("Livewire.hook('morphed'", $contents);
         $this->assertStringContainsString('wire:key="tinymce-host-', $contents);
+
+        $reconcileOffset = strpos($contents, 'reconcileAfterMorph()');
+        $this->assertNotFalse($reconcileOffset);
+        $reconcileSnippet = substr($contents, $reconcileOffset, 900);
+        $this->assertStringContainsString('this.loadTinyMceScript()', $reconcileSnippet);
+        $this->assertStringContainsString("if (typeof tinymce === 'undefined')", $reconcileSnippet);
     }
 }

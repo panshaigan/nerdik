@@ -121,7 +121,7 @@
                                     class="btn-primary btn-sm"
                                     :label="__('ui.common.save')"
                                     spinner="saveEdit"
-                                    x-on:click="$wire.saveEdit(tinymce.get(editEditorId)?.getContent() ?? '')"
+                                    x-on:click="$wire.saveEdit(window.tinymce?.get(editEditorId)?.getContent() ?? '')"
                                 />
                                 <x-button type="button" class="btn-ghost btn-sm" :label="__('ui.common.cancel')" wire:click="cancelEdit" />
                             </div>
@@ -143,7 +143,7 @@
                                     :label="__('ui.discussions.post_submit')"
                                     spinner="submitPost"
                                     data-ui="discussion-submit"
-                                    x-on:click="$wire.submitPost(tinymce.get(composerEditorId)?.getContent() ?? '')"
+                                    x-on:click="$wire.submitPost(window.tinymce?.get(composerEditorId)?.getContent() ?? '')"
                                 />
                             </div>
                         </div>

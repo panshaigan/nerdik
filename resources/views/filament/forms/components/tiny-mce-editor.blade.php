@@ -64,6 +64,10 @@
                 });
             },
             destroyEditor() {
+                if (typeof tinymce === 'undefined') {
+                    return;
+                }
+
                 const editor = tinymce.get(this.$refs.editor?.id);
                 if (editor) {
                     try {

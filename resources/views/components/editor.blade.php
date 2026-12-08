@@ -86,17 +86,29 @@
 
                     if (! window.__nerdikTinyMceLoading) {
                         window.__nerdikTinyMceLoading = new Promise((resolve, reject) => {
+                            if (typeof tinymce !== 'undefined') {
+                                resolve();
+
+                                return;
+                            }
+
                             const existing = [...document.scripts].find((script) => script.src === src);
                             const script = existing ?? document.createElement('script');
+
+                            script.addEventListener('load', () => resolve(), { once: true });
+                            script.addEventListener('error', () => reject(new Error('TinyMCE failed to load')), { once: true });
 
                             if (! existing) {
                                 script.src = src;
                                 script.referrerPolicy = 'origin';
                                 document.head.appendChild(script);
+
+                                return;
                             }
 
-                            script.addEventListener('load', () => resolve(), { once: true });
-                            script.addEventListener('error', () => reject(new Error('TinyMCE failed to load')), { once: true });
+                            if (script.readyState === 'complete' || script.readyState === 'loaded') {
+                                resolve();
+                            }
                         });
                     }
 
@@ -256,12 +268,18 @@
                         return;
                     }
 
-                    const editor = tinymce.get(this.editorId);
-                    if (!editor || editor.targetElm !== this.$refs.tinymce || !editor.getContainer()?.isConnected) {
-                        this.loadTinyMceScript()
-                            .then(() => this.mountTinyMce())
-                            .catch((error) => console.warn('TinyMCE reconcile load', error));
-                    }
+                    this.loadTinyMceScript()
+                        .then(() => {
+                            if (typeof tinymce === 'undefined') {
+                                return;
+                            }
+
+                            const editor = tinymce.get(this.editorId);
+                            if (!editor || editor.targetElm !== this.$refs.tinymce || !editor.getContainer()?.isConnected) {
+                                this.mountTinyMce();
+                            }
+                        })
+                        .catch((error) => console.warn('TinyMCE reconcile load', error));
                 },
                 onVisibilityChanged(isVisible) {
                     if (isVisible) {
