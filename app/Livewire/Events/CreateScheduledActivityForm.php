@@ -8,8 +8,10 @@ use App\Enums\ParticipationMode;
 use App\Models\ActivityType;
 use App\Models\Event;
 use App\Models\Place;
+use App\Models\Tag;
 use App\Models\User;
 use App\Services\OrganizerScheduledActivityService;
+use App\Services\PlayerProposalService;
 use App\Services\SlotFormService;
 use App\Traits\AuthorizesOwnership;
 use Illuminate\Contracts\View\View;
@@ -66,6 +68,8 @@ class CreateScheduledActivityForm extends Component
 
     public int $formBootKey = 0;
 
+    public ?int $playerProposalTagId = null;
+
     public function hydrate(): void
     {
         Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
@@ -78,12 +82,13 @@ class CreateScheduledActivityForm extends Component
     }
 
     #[On('open-schedule-activity')]
-    public function handleOpen(int $eventId = 0): void
+    public function handleOpen(int $eventId = 0, int $playerProposalTagId = 0): void
     {
         if ($eventId !== 0 && $eventId !== $this->eventId) {
             return;
         }
 
+        $this->playerProposalTagId = $playerProposalTagId > 0 ? $playerProposalTagId : null;
         $this->openModal();
     }
 
@@ -95,6 +100,7 @@ class CreateScheduledActivityForm extends Component
         $this->modalOpen = true;
         $this->resetForm();
         $this->applyVenueDefaults($event);
+        $this->applyPlayerProposalTagPrefill();
 
         $this->js(<<<'JS'
             queueMicrotask(() => {
@@ -122,7 +128,7 @@ class CreateScheduledActivityForm extends Component
         $this->new_room_name = '';
     }
 
-    public function save(OrganizerScheduledActivityService $scheduledActivities): void
+    public function save(OrganizerScheduledActivityService $scheduledActivities, PlayerProposalService $playerProposals): void
     {
         $event = $this->resolveEventForOrganizer();
         abort_if($event->isCancelled(), 403);
@@ -173,10 +179,17 @@ class CreateScheduledActivityForm extends Component
             ],
         );
 
-        $scheduledActivities->create($event, $this->actingUser(), $validated);
+        $result = $scheduledActivities->create($event, $this->actingUser(), $validated);
+
+        $fulfillTagId = $this->playerProposalTagId;
+        if ($fulfillTagId !== null && $fulfillTagId > 0) {
+            $playerProposals->fulfill($event, $this->actingUser(), $fulfillTagId, $result['activity'], $result['slot']);
+            $this->dispatch('event-show-shell-refresh');
+        }
 
         $this->success(__('ui.events.schedule_activity_success'));
         $this->dispatch('slot-mutations-refresh');
+        $this->playerProposalTagId = null;
         $this->resetForm();
         $this->modalOpen = false;
     }
@@ -262,5 +275,20 @@ class CreateScheduledActivityForm extends Component
         if ($venues->count() === 1) {
             $this->venue_place_id = (int) $venues->first()->id;
         }
+    }
+
+    private function applyPlayerProposalTagPrefill(): void
+    {
+        $tagId = $this->playerProposalTagId;
+        if ($tagId === null || $tagId <= 0) {
+            return;
+        }
+
+        $tag = Tag::query()->with('translations')->whereKey($tagId)->first();
+        if ($tag === null) {
+            return;
+        }
+
+        $this->name = $tag->displayLabel();
     }
 }

@@ -105,7 +105,7 @@ class ShowEvent extends Component
 
         $this->mountedTabs = [$this->tab];
         $user = auth()->user();
-        if ($this->tab === 'proposals' && ($user === null || ! $user->canModifyEntity($event))) {
+        if (in_array($this->tab, ['proposals', 'player-proposals'], true) && ($user === null || ! $user->canModifyEntity($event))) {
             $this->tab = 'plan';
             $this->mountedTabs = [$this->tab];
         }
@@ -121,22 +121,6 @@ class ShowEvent extends Component
         }
 
         $this->skipRender();
-    }
-
-    public function focusPlanProposeHero(): void
-    {
-        $this->tab = 'plan';
-        if (! in_array('plan', $this->mountedTabs, true)) {
-            $this->mountedTabs[] = 'plan';
-        }
-
-        $this->js(<<<'JS'
-            const scrollToHero = () => document.getElementById('ui-event-show-plan-propose-hero')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            scrollToHero();
-            if (! document.getElementById('ui-event-show-plan-propose-hero')) {
-                setTimeout(scrollToHero, 200);
-            }
-        JS);
     }
 
     #[On('event-show-shell-refresh')]
@@ -455,7 +439,21 @@ class ShowEvent extends Component
         $hasOrganizerProposalInbox = $canManageEvent
             && $eventShowReadCache->hasOrganizerProposalInbox((int) $event->id);
 
+        $hasOrganizerPlayerProposalInbox = $canManageEvent
+            && $eventShowReadCache->hasOrganizerPlayerProposalInbox((int) $event->id);
+        $pendingPlayerProposalGroupsCount = $canManageEvent
+            ? $eventShowReadCache->pendingPlayerProposalGroupsCount((int) $event->id)
+            : 0;
+        $hasPendingPlayerProposals = $canManageEvent && $pendingPlayerProposalGroupsCount > 0;
+
         if ($this->tab === 'proposals' && (! $canManageEvent || ! $hasOrganizerProposalInbox)) {
+            $this->tab = 'plan';
+            if (! in_array('plan', $this->mountedTabs, true)) {
+                $this->mountedTabs[] = 'plan';
+            }
+        }
+
+        if ($this->tab === 'player-proposals' && (! $canManageEvent || ! $hasOrganizerPlayerProposalInbox)) {
             $this->tab = 'plan';
             if (! in_array('plan', $this->mountedTabs, true)) {
                 $this->mountedTabs[] = 'plan';
@@ -509,6 +507,9 @@ class ShowEvent extends Component
             'interestedPeopleCount' => $interestedPeopleCount,
             'canShowPlanActivityProposalUi' => $canShowPlanActivityProposalUi,
             'proposalTypesPhrase' => $proposalTypesPhrase,
+            'hasOrganizerPlayerProposalInbox' => $hasOrganizerPlayerProposalInbox,
+            'hasPendingPlayerProposals' => $hasPendingPlayerProposals,
+            'pendingPlayerProposalGroupsCount' => $pendingPlayerProposalGroupsCount,
             'previousInSeries' => $previousInSeries,
             'nextInSeries' => $nextInSeries,
             'slotNameSuggestions' => $slotNameSuggestions,
@@ -553,7 +554,7 @@ class ShowEvent extends Component
 
     private function normalizeTab(?string $value): string
     {
-        return in_array($value, ['plan', 'map', 'proposals', 'discussion'], true) ? $value : 'plan';
+        return in_array($value, ['plan', 'map', 'proposals', 'player-proposals', 'discussion'], true) ? $value : 'plan';
     }
 
     private function resolveDefaultTab(Event $event): string
@@ -561,10 +562,14 @@ class ShowEvent extends Component
         $user = auth()->user();
         $eventShowReadCache = app(EventShowReadCache::class);
 
-        if ($user !== null
-            && $user->canModifyEntity($event)
-            && $eventShowReadCache->hasPendingProposals((int) $event->id)) {
-            return 'proposals';
+        if ($user !== null && $user->canModifyEntity($event)) {
+            if ($eventShowReadCache->hasPendingProposals((int) $event->id)) {
+                return 'proposals';
+            }
+
+            if ($eventShowReadCache->hasPendingPlayerProposals((int) $event->id)) {
+                return 'player-proposals';
+            }
         }
 
         return 'plan';

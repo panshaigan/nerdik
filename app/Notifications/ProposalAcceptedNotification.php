@@ -34,18 +34,30 @@ class ProposalAcceptedNotification extends Notification implements ShouldQueue, 
 
     public function toMail(object $notifiable): MailMessage
     {
-        $this->proposal->loadMissing(['activity.slot', 'event']);
+        $this->proposal->loadMissing(['activity.slot', 'event', 'tag.translations']);
         $activity = $this->proposal->activity;
         $eventName = $this->proposal->event->name ?? __('ui.proposals.event');
+        $subjectName = $this->proposal->displaySubjectName();
 
         $message = (new MailMessage)
-            ->subject(__('ui.notifications.proposal_accepted_subject', ['activity' => $activity->name]))
-            ->line(__('ui.notifications.proposal_accepted_line_1'))
-            ->line(__('ui.notifications.activity_label', ['name' => $activity->name]))
+            ->subject(__('ui.notifications.proposal_accepted_subject', ['activity' => $subjectName]))
+            ->line($this->proposal->isPlayerKind()
+                ? __('ui.notifications.player_proposal_accepted_line_1')
+                : __('ui.notifications.proposal_accepted_line_1'));
+
+        if ($activity !== null) {
+            $message->line(__('ui.notifications.activity_label', ['name' => $activity->name]));
+        }
+
+        $message
             ->line(__('ui.notifications.event_label', ['name' => $eventName]))
             ->action(__('ui.notifications.view_event'), route('events.show', $this->proposal->event));
 
-        return $this->attachCalendarIcs($message, app(CalendarLinks::class)->forActivity($activity));
+        if ($activity !== null) {
+            return $this->attachCalendarIcs($message, app(CalendarLinks::class)->forActivity($activity));
+        }
+
+        return $message;
     }
 
     /**
@@ -55,15 +67,18 @@ class ProposalAcceptedNotification extends Notification implements ShouldQueue, 
     {
         $event = $this->proposal->event;
 
+        $subjectName = $this->proposal->displaySubjectName();
+        $activityName = $this->proposal->activity?->name ?? $subjectName;
+
         return [
             'type' => 'proposal_accepted',
             'proposal_id' => $this->proposal->id,
-            'activity_name' => $this->proposal->activity->name,
+            'activity_name' => $activityName,
             'event_name' => $event->name ?? null,
             'event_id' => $this->proposal->event_id,
             'url' => route('events.show', ['event' => $event, 'tab' => 'plan'], false),
-            'toast_title' => __('Proposal accepted'),
-            'toast_description' => __('ui.notifications.activity_label', ['name' => $this->proposal->activity->name]),
+            'toast_title' => __('ui.notifications.proposal_accepted_toast'),
+            'toast_description' => __('ui.notifications.activity_label', ['name' => $activityName]),
         ];
     }
 }

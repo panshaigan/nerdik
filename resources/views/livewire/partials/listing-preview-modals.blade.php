@@ -27,4 +27,6 @@
         'previewEventCanProposeActivity' => $previewEventCanProposeActivity ?? false,
         'previewEventProposalTypesPhrase' => $previewEventProposalTypesPhrase ?? (string) __('ui.activities.propose_noun_fallback'),
     ])
+
+    <livewire:activity-proposals.create-player-proposal-form wire:key="listing-player-proposal-form" />
 @endif

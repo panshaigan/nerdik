@@ -356,6 +356,7 @@ class EventShowProposalsTab extends Component
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
 
         $proposal = ActivityProposal::query()
+            ->host()
             ->whereKey($proposalId)
             ->where('event_id', $this->eventId)
             ->firstOrFail();
@@ -380,11 +381,13 @@ class EventShowProposalsTab extends Component
     {
         $hasPendingReview = ActivityProposal::query()
             ->where('event_id', $this->eventId)
+            ->host()
             ->pendingReview()
             ->exists();
 
         $hasIgnored = ActivityProposal::query()
             ->where('event_id', $this->eventId)
+            ->host()
             ->ignoredByOrganizer()
             ->exists();
 
@@ -396,6 +399,7 @@ class EventShowProposalsTab extends Component
     private function pendingReviewProposalOrFail(int $proposalId): ?ActivityProposal
     {
         $proposal = ActivityProposal::query()
+            ->host()
             ->whereKey($proposalId)
             ->where('event_id', $this->eventId)
             ->firstOrFail();
@@ -445,12 +449,14 @@ class EventShowProposalsTab extends Component
         $freeSlotsAllForProposals = $event->slots->whereNull('activity_id')->values();
 
         $pendingProposals = $event->proposals()
+            ->host()
             ->with(['activity.tags.translations', 'activity.tags.tagCategory', 'activity.activityType', 'creator', 'proposedSlots'])
             ->pendingReview()
             ->orderBy('created_at')
             ->get();
 
         $ignoredProposals = $event->proposals()
+            ->host()
             ->with(['activity.tags.translations', 'activity.tags.tagCategory', 'activity.activityType', 'creator', 'proposedSlots'])
             ->ignoredByOrganizer()
             ->orderByDesc('ignored_at')
@@ -472,6 +478,7 @@ class EventShowProposalsTab extends Component
         if ($this->acceptCreateSlotModalOpen && $this->acceptCreateSlotProposalId !== null) {
             $modalProposal = $pendingProposals->firstWhere('id', $this->acceptCreateSlotProposalId)
                 ?? ActivityProposal::query()
+                    ->host()
                     ->whereKey($this->acceptCreateSlotProposalId)
                     ->where('event_id', $this->eventId)
                     ->with('activity')

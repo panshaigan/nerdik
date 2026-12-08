@@ -36,16 +36,28 @@ class ProposalSubmittedNotification extends Notification implements ShouldQueue,
 
     public function toMail(object $notifiable): MailMessage
     {
-        $activity = $this->proposal->activity;
         $event = $this->proposal->event;
         $proposer = $this->proposal->creator;
+        $subjectName = $this->proposal->displaySubjectName();
 
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject(__('ui.notifications.proposal_submitted_subject', ['event' => $event->name]))
-            ->line(__('ui.notifications.proposal_submitted_line_1'))
-            ->line(__('ui.notifications.activity_label', ['name' => $activity->name]))
+            ->line($this->proposal->isPlayerKind()
+                ? __('ui.notifications.player_proposal_submitted_line_1')
+                : __('ui.notifications.proposal_submitted_line_1'));
+
+        if ($this->proposal->isPlayerKind()) {
+            $mail->line(__('ui.notifications.game_label', ['name' => $subjectName]));
+        } else {
+            $mail->line(__('ui.notifications.activity_label', ['name' => $subjectName]));
+        }
+
+        return $mail
             ->line(__('ui.notifications.proposal_submitted_line_2', ['name' => $proposer?->displayName() ?? __('ui.common.unknown_user')]))
-            ->action(__('ui.notifications.review_proposal'), route('events.show', $event));
+            ->action(__('ui.notifications.review_proposal'), route('events.show', [
+                'event' => $event,
+                'tab' => $this->proposal->organizerReviewTab(),
+            ]));
     }
 
     /**
@@ -55,16 +67,22 @@ class ProposalSubmittedNotification extends Notification implements ShouldQueue,
     {
         $event = $this->proposal->event;
 
+        $subjectName = $this->proposal->displaySubjectName();
+
         return [
             'type' => 'proposal_submitted',
             'proposal_id' => $this->proposal->id,
             'lw_event_refresh' => self::LIVEWIRE_REFRESH_PROPOSAL_SUBMITTED_FOR_EVENT,
             'event_id' => $this->proposal->event_id ?? $event?->getKey(),
-            'activity_name' => $this->proposal->activity->name,
+            'activity_name' => $subjectName,
             'event_name' => $event->name ?? null,
-            'url' => route('events.show', ['event' => $event, 'tab' => 'proposals'], false),
-            'toast_title' => __('ui.notifications.proposal_submitted_list'),
-            'toast_description' => __('ui.notifications.activity_label', ['name' => $this->proposal->activity->name]),
+            'url' => route('events.show', ['event' => $event, 'tab' => $this->proposal->organizerReviewTab()], false),
+            'toast_title' => $this->proposal->isPlayerKind()
+                ? __('ui.notifications.player_proposal_submitted_list')
+                : __('ui.notifications.proposal_submitted_list'),
+            'toast_description' => $this->proposal->isPlayerKind()
+                ? __('ui.notifications.game_label', ['name' => $subjectName])
+                : __('ui.notifications.activity_label', ['name' => $subjectName]),
         ];
     }
 }

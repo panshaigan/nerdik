@@ -18,7 +18,7 @@ class ProposalIndex extends Component
                 $query->where('created_by', $userId)
                     ->orWhereHas('event', fn ($eventQuery) => $eventQuery->managedByUser($userId));
             })
-            ->with(['activity', 'event', 'creator', 'acceptedSlot'])
+            ->with(['activity', 'event', 'creator', 'acceptedSlot', 'tag.translations'])
             ->orderBy('created_at', 'desc')
             ->get();
 

@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Services;
+
+use App\Enums\ActivityProposalKind;
+use App\Enums\ActivityProposalStatus;
+use App\Models\Activity;
+use App\Models\ActivityProposal;
+use App\Models\ActivityType;
+use App\Models\Event;
+use App\Models\Slot;
+use App\Models\Tag;
+use App\Models\TagCategory;
+use App\Models\TagRelation;
+use App\Models\TagTranslation;
+use App\Models\User;
+use App\Notifications\ProposalAcceptedNotification;
+use App\Notifications\ProposalSubmittedNotification;
+use App\Services\EventShowReadCache;
+use App\Services\PlayerProposalService;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class PlayerProposalServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function gameTag(string $label = 'Catan'): Tag
+    {
+        $category = TagCategory::factory()->create(['key' => TagCategory::KEY_GAME]);
+        $tag = Tag::factory()->for($category, 'tagCategory')->create();
+        TagTranslation::query()->create([
+            'tag_id' => $tag->id,
+            'locale' => 'en',
+            'label' => $label,
+        ]);
+
+        return $tag->fresh(['translations', 'tagCategory']);
+    }
+
+    public function test_submit_creates_player_proposal_and_notifies_organizer(): void
+    {
+        Notification::fake();
+        Carbon::setTestNow(Carbon::parse('2026-05-01 12:00:00', 'UTC'));
+
+        $owner = User::factory()->create();
+        $player = User::factory()->create();
+        $event = Event::factory()->public()->create([
+            'created_by' => $owner->id,
+            'starts_at' => Carbon::parse('2026-05-10 12:00:00', 'UTC'),
+            'ends_at' => Carbon::parse('2026-05-10 20:00:00', 'UTC'),
+        ]);
+        $tag = $this->gameTag();
+
+        $proposal = app(PlayerProposalService::class)->submit($event, $player, (int) $tag->id, null);
+
+        $this->assertSame(ActivityProposalKind::Player, $proposal->kind);
+        $this->assertSame(ActivityProposalStatus::Pending, $proposal->status);
+        $this->assertNull($proposal->activity_id);
+        $this->assertSame((int) $tag->id, (int) $proposal->tag_id);
+
+        Notification::assertSentTo($owner, ProposalSubmittedNotification::class);
+    }
+
+    public function test_duplicate_pending_player_proposal_is_rejected(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-05-01 12:00:00', 'UTC'));
+
+        $owner = User::factory()->create();
+        $player = User::factory()->create();
+        $event = Event::factory()->public()->create([
+            'created_by' => $owner->id,
+            'starts_at' => Carbon::parse('2026-05-10 12:00:00', 'UTC'),
+        ]);
+        $tag = $this->gameTag();
+
+        app(PlayerProposalService::class)->submit($event, $player, (int) $tag->id, null);
+
+        $this->expectException(ValidationException::class);
+        app(PlayerProposalService::class)->submit($event, $player, (int) $tag->id, null);
+    }
+
+    public function test_host_inbox_counts_exclude_player_proposals(): void
+    {
+        config(['cache.default' => 'array']);
+        Carbon::setTestNow(Carbon::parse('2026-05-01 12:00:00', 'UTC'));
+
+        $owner = User::factory()->create();
+        $player = User::factory()->create();
+        $event = Event::factory()->public()->create([
+            'created_by' => $owner->id,
+            'starts_at' => Carbon::parse('2026-05-10 12:00:00', 'UTC'),
+        ]);
+        $tag = $this->gameTag();
+        $activity = Activity::factory()->create(['created_by' => $player->id]);
+
+        ActivityProposal::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $activity->id,
+            'created_by' => $player->id,
+            'kind' => ActivityProposalKind::Host,
+        ]);
+
+        ActivityProposal::factory()->player()->create([
+            'event_id' => $event->id,
+            'tag_id' => $tag->id,
+            'created_by' => $player->id,
+        ]);
+
+        $cache = app(EventShowReadCache::class);
+
+        $this->assertSame(1, $cache->pendingProposalsCount((int) $event->id));
+        $this->assertSame(1, $cache->pendingPlayerProposalGroupsCount((int) $event->id));
+    }
+
+    public function test_fulfill_accepts_group_enrolls_players_and_syncs_related_tags(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->create();
+        $playerA = User::factory()->create();
+        $playerB = User::factory()->create();
+        $event = Event::factory()->public()->create(['created_by' => $owner->id]);
+        $gameTag = $this->gameTag('Root Game');
+        $relatedCategory = TagCategory::factory()->create(['key' => TagCategory::KEY_GENRE]);
+        $relatedTag = Tag::factory()->for($relatedCategory, 'tagCategory')->create();
+        TagRelation::query()->create([
+            'tag_id' => $gameTag->id,
+            'related_tag_id' => $relatedTag->id,
+        ]);
+
+        foreach ([$playerA, $playerB] as $player) {
+            ActivityProposal::factory()->player()->create([
+                'event_id' => $event->id,
+                'tag_id' => $gameTag->id,
+                'created_by' => $player->id,
+            ]);
+        }
+
+        $rpg = ActivityType::query()->where('slug', ActivityType::SLUG_RPG)->first()
+            ?? ActivityType::factory()->create(['slug' => ActivityType::SLUG_RPG]);
+
+        $activity = Activity::factory()->create([
+            'activity_type_id' => $rpg->id,
+            'created_by' => $owner->id,
+            'hosting_mode' => Activity::HOSTING_MODE_SCHEDULED_ON_EVENT,
+            'max_participants' => 10,
+        ]);
+        $slot = Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $activity->id,
+            'created_by' => $owner->id,
+        ]);
+
+        app(PlayerProposalService::class)->fulfill($event, $owner, (int) $gameTag->id, $activity, $slot);
+
+        $activity->refresh();
+        $syncedIds = $activity->tags()->pluck('tags.id')->map(fn ($id) => (int) $id)->sort()->values()->all();
+        $this->assertContains((int) $gameTag->id, $syncedIds);
+        $this->assertContains((int) $relatedTag->id, $syncedIds);
+
+        $this->assertSame(
+            0,
+            ActivityProposal::query()
+                ->where('event_id', $event->id)
+                ->where('tag_id', $gameTag->id)
+                ->player()
+                ->where('status', ActivityProposalStatus::Pending)
+                ->count(),
+        );
+
+        $this->assertTrue($activity->participants()->where('user_id', $playerA->id)->exists());
+        $this->assertTrue($activity->participants()->where('user_id', $playerB->id)->exists());
+
+        Notification::assertSentTo($playerA, ProposalAcceptedNotification::class);
+        Notification::assertSentTo($playerB, ProposalAcceptedNotification::class);
+    }
+}

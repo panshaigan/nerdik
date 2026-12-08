@@ -100,25 +100,15 @@
                     {{ __('ui.events.show_details') }}
                 </x-button>
                 @if ($previewEventCanProposeActivity ?? false)
-                    @auth
-                        <x-button
-                            :link="$previewEventProposeUrl"
-                            class="btn-primary btn-sm sm:btn-md ui-action ui-action-propose"
-                            wire:navigate
-                            data-ui="listing-event-preview-propose"
-                        >
-                            {{ __('ui.events.propose_activity', ['types' => $previewEventProposalTypesPhrase]) }}
-                        </x-button>
-                    @else
-                        <x-button
-                            :link="$previewEventGuestProposeUrl"
-                            :no-wire-navigate="true"
-                            class="btn-primary btn-sm sm:btn-md ui-action ui-action-propose"
-                            data-ui="listing-event-preview-propose-guest"
-                        >
-                            {{ __('ui.events.propose_activity', ['types' => $previewEventProposalTypesPhrase]) }}
-                        </x-button>
-                    @endauth
+                    <x-ui.propose-activity-menu
+                        :event-id="$previewEvent->id"
+                        :label="__('ui.events.propose_activity', ['types' => $previewEventProposalTypesPhrase])"
+                        :host-href="$previewEventProposeUrl"
+                        :guest-return-path="$previewEventProposeReturnPath"
+                        button-class="btn-primary btn-sm sm:btn-md ui-action ui-action-propose"
+                        open-upward
+                        data-ui="listing-event-preview-propose-menu"
+                    />
                 @endif
             </div>
         </x-slot:actions>

@@ -1,0 +1,145 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Livewire\ActivityProposals;
+
+use App\Models\Event;
+use App\Models\Tag;
+use App\Models\TagCategory;
+use App\Services\PlayerProposalService;
+use App\Services\TagSelectionService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
+use Livewire\Component;
+use Mary\Traits\Toast;
+
+class CreatePlayerProposalForm extends Component
+{
+    use Toast;
+
+    #[Locked]
+    public int $eventId = 0;
+
+    public bool $modalOpen = false;
+
+    /** @var list<int> */
+    public array $tag_ids = [];
+
+    /** @var list<array<string, mixed>> */
+    public array $new_tags = [];
+
+    public int $pickerBootKey = 0;
+
+    public function mount(int $eventId = 0): void
+    {
+        if ($eventId > 0) {
+            $this->eventId = $eventId;
+        }
+    }
+
+    #[On('open-player-proposal')]
+    public function handleOpen(int $eventId = 0): void
+    {
+        if ($eventId <= 0) {
+            return;
+        }
+
+        $this->eventId = $eventId;
+        $this->openModal();
+    }
+
+    public function openModal(): void
+    {
+        abort_unless(auth()->check(), 403);
+
+        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        abort_if($event->isCancelled(), 403);
+        abort_unless($event->allowsActivityProposalUi(), 403);
+
+        $this->resetForm();
+        $this->modalOpen = true;
+        $this->pickerBootKey++;
+    }
+
+    public function closeModal(): void
+    {
+        $this->modalOpen = false;
+    }
+
+    public function save(PlayerProposalService $playerProposals): void
+    {
+        $user = auth()->user();
+        abort_unless($user !== null, 403);
+
+        $event = Event::query()->visibleTo($user)->whereKey($this->eventId)->firstOrFail();
+
+        $tagId = $this->tag_ids !== [] ? (int) ($this->tag_ids[0] ?? 0) : null;
+        $newLabel = null;
+        if ($this->new_tags !== []) {
+            $first = $this->new_tags[0] ?? null;
+            if (is_array($first)) {
+                $newLabel = (string) ($first['label'] ?? '');
+            }
+        }
+
+        try {
+            $playerProposals->submit(
+                $event,
+                $user,
+                $tagId !== null && $tagId > 0 ? $tagId : null,
+                $newLabel !== '' ? $newLabel : null,
+            );
+        } catch (ValidationException $exception) {
+            $message = collect($exception->errors())->flatten()->first();
+            $this->error(is_string($message) ? $message : __('ui.player_proposals.game_required'));
+
+            return;
+        }
+
+        $this->closeModal();
+        $this->success(__('ui.player_proposals.submitted'));
+    }
+
+    public function render(TagSelectionService $tagSelection): View
+    {
+        $locale = app()->getLocale();
+        $gameCategory = TagCategory::query()->where('key', TagCategory::KEY_GAME)->first();
+
+        $activityTagPickerConfig = [
+            'locale' => $locale,
+            'semanticByTagCategory' => config('activity-badges.semantic_by_tag_category', []),
+            'defaultTaxonomySemantic' => config('activity-badges.semantic_by_kind.taxonomy_tag', 'neutral'),
+            'categories' => $gameCategory !== null
+                ? [[
+                    'id' => (int) $gameCategory->id,
+                    'key' => TagCategory::KEY_GAME,
+                    'name' => (string) $gameCategory->name($locale),
+                ]]
+                : [],
+            'tags' => $tagSelection->tagsPayloadForActivityPicker(
+                Tag::query()->games()->orderBy('id')->get(),
+                $locale,
+            ),
+            'initialSelectedIds' => $this->tag_ids,
+            'initialNewTags' => $this->new_tags,
+            'strings' => [
+                'createTag' => __('Create tag'),
+                'auto' => __('ui.tags.auto'),
+            ],
+        ];
+
+        return view('livewire.activity-proposals.create-player-proposal-form', [
+            'activityTagPickerConfig' => $activityTagPickerConfig,
+        ]);
+    }
+
+    private function resetForm(): void
+    {
+        $this->tag_ids = [];
+        $this->new_tags = [];
+        $this->resetValidation();
+    }
+}

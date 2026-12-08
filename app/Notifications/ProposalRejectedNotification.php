@@ -31,16 +31,29 @@ class ProposalRejectedNotification extends Notification implements ShouldQueue, 
 
     public function toMail(object $notifiable): MailMessage
     {
-        $activity = $this->proposal->activity;
         $eventName = $this->proposal->event->name ?? __('ui.proposals.event');
+        $subjectName = $this->proposal->displaySubjectName();
 
-        return (new MailMessage)
-            ->subject(__('ui.notifications.proposal_rejected_subject', ['activity' => $activity->name]))
-            ->line(__('ui.notifications.proposal_rejected_line_1'))
-            ->line(__('ui.notifications.activity_label', ['name' => $activity->name]))
-            ->line(__('ui.notifications.event_label', ['name' => $eventName]))
-            ->line(__('ui.notifications.proposal_rejected_line_2'))
-            ->action(__('ui.notifications.view_activity'), route('activities.show', $activity));
+        $mail = (new MailMessage)
+            ->subject(__('ui.notifications.proposal_rejected_subject', ['activity' => $subjectName]))
+            ->line(__('ui.notifications.proposal_rejected_line_1'));
+
+        if ($this->proposal->isPlayerKind()) {
+            $mail->line(__('ui.notifications.game_label', ['name' => $subjectName]));
+        } else {
+            $mail->line(__('ui.notifications.activity_label', ['name' => $subjectName]));
+        }
+
+        $mail
+            ->line(__('ui.notifications.event_label', ['name' => $eventName]));
+
+        if ($this->proposal->isHostKind() && $this->proposal->activity !== null) {
+            return $mail
+                ->line(__('ui.notifications.proposal_rejected_line_2'))
+                ->action(__('ui.notifications.view_activity'), route('activities.show', $this->proposal->activity));
+        }
+
+        return $mail->action(__('ui.notifications.view_event'), route('events.show', $this->proposal->event));
     }
 
     /**
@@ -48,14 +61,20 @@ class ProposalRejectedNotification extends Notification implements ShouldQueue, 
      */
     public function toArray(object $notifiable): array
     {
+        $subjectName = $this->proposal->displaySubjectName();
+
         return [
             'type' => 'proposal_rejected',
             'proposal_id' => $this->proposal->id,
-            'activity_name' => $this->proposal->activity->name,
+            'activity_name' => $subjectName,
             'event_name' => $this->proposal->event->name ?? null,
-            'url' => route('activities.show', $this->proposal->activity, false),
-            'toast_title' => __('Proposal rejected'),
-            'toast_description' => __('ui.notifications.activity_label', ['name' => $this->proposal->activity->name]),
+            'url' => $this->proposal->isPlayerKind()
+                ? route('events.show', $this->proposal->event, false)
+                : route('activities.show', $this->proposal->activity, false),
+            'toast_title' => __('ui.notifications.proposal_rejected_toast'),
+            'toast_description' => $this->proposal->isPlayerKind()
+                ? __('ui.notifications.game_label', ['name' => $subjectName])
+                : __('ui.notifications.activity_label', ['name' => $subjectName]),
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ActivityProposalKind;
 use App\Enums\ActivityProposalStatus;
 use App\Models\Concerns\PrunesExpiredSoftDeletes;
 use App\Traits\HasMetaColumns;
@@ -20,6 +21,8 @@ class ActivityProposal extends Model
     protected $fillable = [
         'activity_id',
         'event_id',
+        'kind',
+        'tag_id',
         'created_by',
         'updated_by',
         'preferred_start_time',
@@ -29,9 +32,14 @@ class ActivityProposal extends Model
     ];
 
     protected $casts = [
+        'kind' => ActivityProposalKind::class,
         'status' => ActivityProposalStatus::class,
         'preferred_start_time' => 'datetime',
         'ignored_at' => 'datetime',
+    ];
+
+    protected $attributes = [
+        'kind' => 'host',
     ];
 
     public function scopePendingReview(Builder $query): Builder
@@ -48,9 +56,52 @@ class ActivityProposal extends Model
             ->whereNotNull('ignored_at');
     }
 
+    public function scopeHost(Builder $query): Builder
+    {
+        return $query->where('kind', ActivityProposalKind::Host);
+    }
+
+    public function scopePlayer(Builder $query): Builder
+    {
+        return $query->where('kind', ActivityProposalKind::Player);
+    }
+
     public function activity(): BelongsTo
     {
         return $this->belongsTo(Activity::class);
+    }
+
+    public function tag(): BelongsTo
+    {
+        return $this->belongsTo(Tag::class);
+    }
+
+    public function isPlayerKind(): bool
+    {
+        return $this->kind === ActivityProposalKind::Player;
+    }
+
+    public function isHostKind(): bool
+    {
+        return $this->kind === ActivityProposalKind::Host;
+    }
+
+    public function displaySubjectName(?string $locale = null): string
+    {
+        if ($this->isPlayerKind()) {
+            $this->loadMissing('tag.translations');
+
+            return $this->tag?->displayLabel($locale) ?? (string) __('ui.player_proposals.game_request');
+        }
+
+        $this->loadMissing('activity');
+
+        return $this->activity?->name ?? (string) __('ui.activities.propose_noun_fallback');
+    }
+
+    public function organizerReviewTab(): string
+    {
+        return $this->isPlayerKind() ? 'player-proposals' : 'proposals';
     }
 
     public function event(): BelongsTo

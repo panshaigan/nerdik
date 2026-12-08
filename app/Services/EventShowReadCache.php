@@ -25,7 +25,7 @@ class EventShowReadCache
 
     private const INTERESTED_COUNT_VERSION = 'v1';
 
-    private const PENDING_PROPOSALS_VERSION = 'v3';
+    private const PENDING_PROPOSALS_VERSION = 'v4';
 
     private const TTL_SECONDS = 300;
 
@@ -183,7 +183,9 @@ class EventShowReadCache
                     ];
                 }
 
-                $baseQuery = ActivityProposal::query()->where('event_id', $eventId);
+                $baseQuery = ActivityProposal::query()
+                    ->where('event_id', $eventId)
+                    ->host();
 
                 $counts = [
                     'pending' => (clone $baseQuery)->pendingReview()->count(),
@@ -230,6 +232,85 @@ class EventShowReadCache
     public function forgetPendingProposalsFlag(int $eventId): void
     {
         Cache::forget($this->pendingProposalsKey($eventId));
+        Cache::forget($this->playerProposalsKey($eventId));
+    }
+
+    /**
+     * Organizer player-request inbox: pending game groups and ignored game groups.
+     *
+     * @return array{pending_groups: int, ignored_groups: int}
+     */
+    public function playerProposalInboxCounts(int $eventId): array
+    {
+        $key = $this->playerProposalsKey($eventId);
+
+        /** @var array{pending_groups: int, ignored_groups: int}|null $cached */
+        $cached = Cache::get($key);
+        if (is_array($cached) && array_key_exists('pending_groups', $cached) && array_key_exists('ignored_groups', $cached)) {
+            return [
+                'pending_groups' => max(0, (int) $cached['pending_groups']),
+                'ignored_groups' => max(0, (int) $cached['ignored_groups']),
+            ];
+        }
+
+        return Cache::lock($this->lockKey('player_proposals', $eventId), self::LOCK_SECONDS)
+            ->block(self::LOCK_WAIT_SECONDS, function () use ($eventId, $key): array {
+                /** @var array{pending_groups: int, ignored_groups: int}|null $cached */
+                $cached = Cache::get($key);
+                if (is_array($cached) && array_key_exists('pending_groups', $cached) && array_key_exists('ignored_groups', $cached)) {
+                    return [
+                        'pending_groups' => max(0, (int) $cached['pending_groups']),
+                        'ignored_groups' => max(0, (int) $cached['ignored_groups']),
+                    ];
+                }
+
+                $baseQuery = ActivityProposal::query()
+                    ->where('event_id', $eventId)
+                    ->player();
+
+                $pendingGroups = (clone $baseQuery)
+                    ->pendingReview()
+                    ->whereNotNull('tag_id')
+                    ->distinct()
+                    ->count('tag_id');
+
+                $ignoredGroups = (clone $baseQuery)
+                    ->ignoredByOrganizer()
+                    ->whereNotNull('tag_id')
+                    ->distinct()
+                    ->count('tag_id');
+
+                $counts = [
+                    'pending_groups' => $pendingGroups,
+                    'ignored_groups' => $ignoredGroups,
+                ];
+
+                Cache::put($key, $counts, now()->addSeconds(self::TTL_SECONDS));
+
+                return $counts;
+            });
+    }
+
+    public function pendingPlayerProposalGroupsCount(int $eventId): int
+    {
+        return $this->playerProposalInboxCounts($eventId)['pending_groups'];
+    }
+
+    public function ignoredPlayerProposalGroupsCount(int $eventId): int
+    {
+        return $this->playerProposalInboxCounts($eventId)['ignored_groups'];
+    }
+
+    public function hasPendingPlayerProposals(int $eventId): bool
+    {
+        return $this->pendingPlayerProposalGroupsCount($eventId) > 0;
+    }
+
+    public function hasOrganizerPlayerProposalInbox(int $eventId): bool
+    {
+        $counts = $this->playerProposalInboxCounts($eventId);
+
+        return $counts['pending_groups'] > 0 || $counts['ignored_groups'] > 0;
     }
 
     private function statsKey(int $eventId): string
@@ -245,6 +326,11 @@ class EventShowReadCache
     private function pendingProposalsKey(int $eventId): string
     {
         return 'event_show.pending_proposals.'.self::PENDING_PROPOSALS_VERSION.'.'.$eventId;
+    }
+
+    private function playerProposalsKey(int $eventId): string
+    {
+        return 'event_show.player_proposals.'.self::PENDING_PROPOSALS_VERSION.'.'.$eventId;
     }
 
     private function lockKey(string $segment, int $eventId): string

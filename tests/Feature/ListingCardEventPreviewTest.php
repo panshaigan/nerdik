@@ -144,9 +144,9 @@ class ListingCardEventPreviewTest extends TestCase
             ->assertViewHas('previewEventCanProposeActivity', true)
             ->assertViewHas('previewEventProposalTypesPhrase', $fallback)
             ->assertSee($proposeLabel)
-            ->assertSeeHtml('data-ui="listing-event-preview-propose"')
+            ->assertSeeHtml('data-ui="listing-event-preview-propose-menu"')
             ->assertSee('proposal_event_id='.$event->id, false)
-            ->assertDontSeeHtml('data-ui="listing-event-preview-propose-guest"');
+            ->assertSee(__('ui.proposals.propose_as_host'), false);
     }
 
     public function test_open_listing_event_preview_uses_typed_propose_nouns_from_slots(): void
@@ -200,9 +200,9 @@ class ListingCardEventPreviewTest extends TestCase
             ->call('openListingEventPreview', $event->id)
             ->assertViewHas('previewEventCanProposeActivity', true)
             ->assertSee($proposeLabel)
-            ->assertSeeHtml('data-ui="listing-event-preview-propose-guest"')
+            ->assertSeeHtml('data-ui="listing-event-preview-propose-menu"')
             ->assertSee($guestProposeUrl, false)
-            ->assertDontSeeHtml('data-ui="listing-event-preview-propose"');
+            ->assertSee(__('ui.proposals.propose_as_host'), false);
     }
 
     public function test_open_listing_event_preview_hides_propose_cta_after_event_has_started(): void
@@ -221,8 +221,7 @@ class ListingCardEventPreviewTest extends TestCase
             ->test(BrowseEvents::class)
             ->call('openListingEventPreview', $event->id)
             ->assertViewHas('previewEventCanProposeActivity', false)
-            ->assertDontSeeHtml('data-ui="listing-event-preview-propose"')
-            ->assertDontSeeHtml('data-ui="listing-event-preview-propose-guest"');
+            ->assertDontSeeHtml('data-ui="listing-event-preview-propose-menu"');
     }
 
     public function test_my_events_browse_opens_event_preview_modal(): void

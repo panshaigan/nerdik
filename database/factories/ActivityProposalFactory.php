@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\ActivityProposalKind;
 use App\Models\Activity;
 use App\Models\ActivityProposal;
 use App\Models\Event;
@@ -31,9 +32,19 @@ final class ActivityProposalFactory extends Factory
         return [
             'activity_id' => Activity::factory(),
             'event_id' => Event::factory(),
+            'kind' => ActivityProposalKind::Host,
             'status' => 'pending',
             'created_by' => User::factory(),
         ];
+    }
+
+    public function player(): self
+    {
+        return $this->state(fn (array $attributes) => [
+            'kind' => ActivityProposalKind::Player,
+            'activity_id' => null,
+            'tag_id' => $attributes['tag_id'] ?? null,
+        ]);
     }
 
     public function alignWithActivity(Activity $activity): self

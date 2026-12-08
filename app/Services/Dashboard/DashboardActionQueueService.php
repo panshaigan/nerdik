@@ -38,6 +38,7 @@ class DashboardActionQueueService
         $items = collect()
             ->concat($this->incomingRequests($user))
             ->concat($this->organizerPendingProposals($user))
+            ->concat($this->organizerPendingPlayerProposals($user))
             ->concat($this->myPendingProposals($user))
             ->concat($this->hostWaitlistApprovals($user))
             ->concat($this->userWaitlistEntries($user))
@@ -77,6 +78,7 @@ class DashboardActionQueueService
     private function organizerPendingProposals(User $user): Collection
     {
         return ActivityProposal::query()
+            ->host()
             ->pendingReview()
             ->whereHas('event', fn ($query) => $query->managedByUser($user->id))
             ->with(['activity', 'event'])
@@ -102,12 +104,42 @@ class DashboardActionQueueService
     /**
      * @return Collection<int, DashboardActionItem>
      */
+    private function organizerPendingPlayerProposals(User $user): Collection
+    {
+        return ActivityProposal::query()
+            ->player()
+            ->pendingReview()
+            ->whereHas('event', fn ($query) => $query->managedByUser($user->id))
+            ->with(['tag.translations', 'event'])
+            ->orderByDesc('created_at')
+            ->limit(self::SOURCE_LIMIT)
+            ->get()
+            ->unique(fn (ActivityProposal $proposal): string => (string) $proposal->event_id.'-'.(string) $proposal->tag_id)
+            ->values()
+            ->map(function (ActivityProposal $proposal): DashboardActionItem {
+                $event = $proposal->event;
+
+                return new DashboardActionItem(
+                    kind: 'player_proposal_to_review',
+                    title: __('ui.dashboard.actions.player_proposal_to_review'),
+                    url: $event !== null
+                        ? route('events.show', ['event' => $event, 'tab' => 'player-proposals'])
+                        : route('activity-proposals.index'),
+                    meta: $proposal->displaySubjectName(),
+                    icon: 'o-puzzle-piece',
+                );
+            });
+    }
+
+    /**
+     * @return Collection<int, DashboardActionItem>
+     */
     private function myPendingProposals(User $user): Collection
     {
         return ActivityProposal::query()
             ->where('created_by', $user->id)
             ->where('status', ActivityProposalStatus::Pending)
-            ->with(['activity', 'event'])
+            ->with(['activity', 'event', 'tag.translations'])
             ->orderByDesc('created_at')
             ->limit(self::SOURCE_LIMIT)
             ->get()
@@ -118,7 +150,7 @@ class DashboardActionQueueService
                     kind: 'my_pending_proposal',
                     title: __('ui.dashboard.actions.my_pending_proposal'),
                     url: route('activity-proposals.index'),
-                    meta: $eventName !== '' ? $eventName : (string) ($proposal->activity?->name ?? ''),
+                    meta: $eventName !== '' ? $eventName : $proposal->displaySubjectName(),
                     icon: 'o-clock',
                 );
             });

@@ -566,28 +566,14 @@
                             <p class="py-5 text-base leading-relaxed text-base-content/80">
                                 {{ __('ui.events.plan_propose_hero_description', ['types' => $proposalTypesPhrase]) }}
                             </p>
-                            @auth
-                                <x-ui.magic-button
-                                    id="ui-event-show-propose-primary"
-                                    :link="$proposeActivityUrl"
-                                    class="ui-action ui-action-propose"
-                                    data-ui="event-show-propose"
-                                    x-bind:href="proposeActivityHref()"
-                                    wire:navigate
-                                >
-                                    {{ __('ui.events.propose_activity', ['types' => $proposalTypesPhrase]) }}
-                                </x-ui.magic-button>
-                            @else
-                                <x-ui.magic-button
-                                    id="ui-event-show-propose-primary"
-                                    :link="$guestProposeLoginUrl"
-                                    :no-wire-navigate="true"
-                                    class="ui-action ui-action-propose"
-                                    data-ui="event-show-propose-guest"
-                                >
-                                    {{ __('ui.events.propose_activity', ['types' => $proposalTypesPhrase]) }}
-                                </x-ui.magic-button>
-                            @endauth
+                            <x-ui.propose-activity-menu
+                                :event-id="$event->id"
+                                :label="__('ui.events.propose_activity', ['types' => $proposalTypesPhrase])"
+                                host-href-alpine
+                                :guest-return-path="$proposeReturnPath"
+                                button-class="btn-primary ui-action ui-action-propose"
+                                data-ui="event-show-propose"
+                            />
                         </div>
                     </div>
                 </div>

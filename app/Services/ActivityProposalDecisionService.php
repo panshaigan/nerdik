@@ -32,6 +32,12 @@ class ActivityProposalDecisionService
      */
     public function accept(ActivityProposal $proposal, mixed $rawSlotId): void
     {
+        if ($proposal->isPlayerKind()) {
+            throw ValidationException::withMessages([
+                'proposal' => [__('ui.player_proposals.use_player_inbox')],
+            ]);
+        }
+
         $proposal->loadMissing('activity');
         $event = $proposal->event;
 
@@ -197,9 +203,11 @@ class ActivityProposalDecisionService
             'accepted_slot_id' => null,
             'ignored_at' => null,
         ]);
-        $this->hostingModes->markRejectedProposal($proposal->activity);
+        if ($proposal->isHostKind() && $proposal->activity !== null) {
+            $this->hostingModes->markRejectedProposal($proposal->activity);
+        }
 
-        $proposal->creator?->notify(new ProposalRejectedNotification($proposal->fresh(['activity', 'event'])));
+        $proposal->creator?->notify(new ProposalRejectedNotification($proposal->fresh(['activity', 'event', 'tag.translations'])));
     }
 
     /**

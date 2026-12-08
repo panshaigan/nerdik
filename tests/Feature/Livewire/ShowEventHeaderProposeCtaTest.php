@@ -93,7 +93,7 @@ class ShowEventHeaderProposeCtaTest extends TestCase
             ->assertDontSee($scrollLabel, false);
     }
 
-    public function test_focus_plan_propose_hero_switches_to_plan_tab(): void
+    public function test_event_shell_exposes_host_propose_create_url_in_menu(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-05-01 12:00:00', 'UTC'));
         $user = User::factory()->create();
@@ -103,13 +103,13 @@ class ShowEventHeaderProposeCtaTest extends TestCase
             'ends_at' => Carbon::parse('2026-05-10 20:00:00', 'UTC'),
         ]);
 
-        $shell = Livewire::withoutLazyLoading()
+        $expectedCreatePath = route('activities.create', ['proposal_event_id' => $event->id], false);
+
+        Livewire::withoutLazyLoading()
             ->actingAs($user)
             ->test(ShowEvent::class, ['event' => $event])
-            ->set('tab', 'map')
-            ->call('focusPlanProposeHero')
-            ->assertSet('tab', 'plan');
-
-        $this->assertContains('plan', $shell->get('mountedTabs'));
+            ->assertSeeHtml($expectedCreatePath)
+            ->assertSee(__('ui.proposals.propose_as_host'), false)
+            ->assertSee(__('ui.proposals.propose_as_player'), false);
     }
 }

@@ -15,7 +15,7 @@
                     <tbody>
                         @forelse ($proposals as $proposal)
                             <tr>
-                                <td class="font-medium opacity-90">{{ $proposal->activity->name }}</td>
+                                <td class="font-medium opacity-90">{{ $proposal->displaySubjectName() }}</td>
                                 <td class="opacity-80">
                                     {{ $proposal->event->name }}
                                     –

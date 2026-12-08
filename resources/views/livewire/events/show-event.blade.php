@@ -99,23 +99,21 @@
 
         <x-slot:info>
             @if ($canShowPlanActivityProposalUi ?? false)
+                @php
+                    $headerProposeReturnPath = route('events.show', ['event' => $event, 'tab' => 'plan'], false);
+                    $headerHostProposeUrl = url_with_return(
+                        route('activities.create', ['proposal_event_id' => $event->id]),
+                        $headerProposeReturnPath,
+                    );
+                @endphp
                 <div class="mb-3 flex justify-center sm:justify-start" data-ui="event-show-header-propose">
-                    <x-button
-                        type="button"
-                        class="btn-sm btn-primary"
-                        wire:click="focusPlanProposeHero"
-                        wire:loading.attr="disabled"
-                        wire:target="focusPlanProposeHero"
-                        data-ui="event-show-scroll-to-propose-hero"
-                    >
-                        <span wire:loading.remove wire:target="focusPlanProposeHero">
-                            {{ __('ui.events.want_to_propose_activity', ['types' => $proposalTypesPhrase]) }}
-                        </span>
-                        <span wire:loading wire:target="focusPlanProposeHero" class="inline-flex items-center gap-2">
-                            <span class="loading loading-spinner loading-xs" aria-hidden="true"></span>
-                            {{ __('ui.common.loading') }}
-                        </span>
-                    </x-button>
+                    <x-ui.propose-activity-menu
+                        :event-id="$event->id"
+                        :label="__('ui.events.want_to_propose_activity', ['types' => $proposalTypesPhrase])"
+                        :host-href="$headerHostProposeUrl"
+                        :guest-return-path="$headerProposeReturnPath"
+                        data-ui="event-show-header-propose-menu"
+                    />
                 </div>
             @endif
             <div
@@ -303,6 +301,27 @@
                 @endif
             </x-tab>
 
+            @if ($canManageEvent && $hasOrganizerPlayerProposalInbox)
+                <x-tab
+                    name="player-proposals"
+                    :label="__('ui.player_proposals.tab_label')"
+                    :badge="$hasPendingPlayerProposals ? (string) $pendingPlayerProposalGroupsCount : null"
+                    badge-class="badge-secondary"
+                    class="!p-0"
+                    data-ui="event-show-tab-player-proposals"
+                    icon="o-puzzle-piece"
+                >
+                    @if (in_array('player-proposals', $mountedTabs, true))
+                        <livewire:events.event-show-player-proposals-tab
+                            lazy
+                            :event-id="$eventId"
+                            :active-tab="$tab"
+                            wire:key="event-player-proposals-{{ $eventId }}"
+                        />
+                    @endif
+                </x-tab>
+            @endif
+
             @if ($canManageEvent && $hasOrganizerProposalInbox)
                 <x-tab
                     name="proposals"
@@ -367,6 +386,13 @@
         :event-id="$eventId"
         wire:key="event-activity-preview-modal-{{ $eventId }}"
     />
+
+    @if ($canShowPlanActivityProposalUi ?? false)
+        <livewire:activity-proposals.create-player-proposal-form
+            :event-id="$eventId"
+            wire:key="player-proposal-{{ $eventId }}"
+        />
+    @endif
 
     <x-ui.confirm-modal
         wire:model="confirmModalOpen"
