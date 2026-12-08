@@ -42,13 +42,13 @@
                         </div>
                     </div>
                     <div
-                        class="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:min-w-[12rem] sm:max-w-[min(100%,28rem)] sm:shrink sm:justify-end"
+                        class="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:min-w-[12rem] sm:max-w-[min(100%,28rem)] sm:shrink sm:flex-row sm:items-center sm:justify-end sm:gap-2"
                         data-ui="event-show-proposal-actions"
                     >
                         @if ($freeSlotsAllForProposals->isEmpty())
-                            <span class="min-w-0 flex-1 text-sm text-base-content/55 sm:flex-none">{{ __('ui.events.no_free_slots') }}</span>
+                            <span class="min-w-0 text-sm text-base-content/55 sm:flex-1">{{ __('ui.events.no_free_slots') }}</span>
                         @elseif ($freeSlots->isEmpty())
-                            <span class="min-w-0 flex-1 text-sm text-base-content/55 sm:flex-none">{{ __('ui.events.no_compatible_slots') }}</span>
+                            <span class="min-w-0 text-sm text-base-content/55 sm:flex-1">{{ __('ui.events.no_compatible_slots') }}</span>
                         @else
                             @php
                                 $acceptSlotSelectOptions = $freeSlots->map(fn ($s) => [
@@ -57,7 +57,7 @@
                                 ])->values()->all();
                             @endphp
                             <div
-                                class="min-w-0 flex-1"
+                                class="w-full min-w-0 sm:flex-1"
                                 wire:key="proposal-accept-{{ $proposal->id }}"
                                 data-ui="event-show-proposal-slot-select"
                             >
@@ -70,41 +70,45 @@
                                     :error-field="'proposalAcceptSlot.'.$proposal->id"
                                 />
                             </div>
+                        @endif
+                        <div class="flex shrink-0 items-center gap-2" data-ui="event-show-proposal-action-buttons">
+                            @if (! $freeSlotsAllForProposals->isEmpty() && ! $freeSlots->isEmpty())
+                                <x-button
+                                    type="button"
+                                    class="btn-success btn-square btn-sm shrink-0"
+                                    :title="__('ui.events.accept')"
+                                    wire:click="acceptPendingProposal({{ $proposal->id }})"
+                                    wire:loading.attr="disabled"
+                                    data-ui="event-show-proposal-accept"
+                                >
+                                    <span class="sr-only">{{ __('ui.events.accept') }}</span>
+                                    <x-icon name="o-check" class="h-5 w-5" />
+                                </x-button>
+                            @endif
                             <x-button
                                 type="button"
-                                class="btn-success btn-square btn-sm shrink-0"
-                                :title="__('ui.events.accept')"
-                                wire:click="acceptPendingProposal({{ $proposal->id }})"
+                                class="btn-ghost btn-square btn-sm shrink-0"
+                                :tooltip="__('ui.events.ignore')"
+                                :aria-label="__('ui.events.ignore')"
+                                wire:click="ignorePendingProposal({{ $proposal->id }})"
                                 wire:loading.attr="disabled"
-                                data-ui="event-show-proposal-accept"
+                                data-ui="event-show-proposal-ignore"
                             >
-                                <span class="sr-only">{{ __('ui.events.accept') }}</span>
-                                <x-icon name="o-check" class="h-5 w-5" />
+                                <span class="sr-only">{{ __('ui.events.ignore') }}</span>
+                                <x-icon name="o-eye-slash" class="h-5 w-5" />
                             </x-button>
-                        @endif
-                        <x-button
-                            type="button"
-                            class="btn-ghost btn-square btn-sm shrink-0"
-                            :tooltip="__('ui.events.ignore')"
-                            :aria-label="__('ui.events.ignore')"
-                            wire:click="ignorePendingProposal({{ $proposal->id }})"
-                            wire:loading.attr="disabled"
-                            data-ui="event-show-proposal-ignore"
-                        >
-                            <span class="sr-only">{{ __('ui.events.ignore') }}</span>
-                            <x-icon name="o-eye-slash" class="h-5 w-5" />
-                        </x-button>
-                        <x-button
-                            type="button"
-                            class="btn-error btn-square btn-sm shrink-0"
-                            :title="__('ui.events.reject')"
-                            wire:click="rejectPendingProposal({{ $proposal->id }})"
-                            wire:loading.attr="disabled"
-                            data-ui="event-show-proposal-reject"
-                        >
-                            <span class="sr-only">{{ __('ui.events.reject') }}</span>
-                            <x-icon name="o-x-mark" class="h-5 w-5" />
-                        </x-button>
+                            <x-button
+                                type="button"
+                                class="btn-error btn-square btn-sm shrink-0"
+                                :title="__('ui.events.reject')"
+                                wire:click="rejectPendingProposal({{ $proposal->id }})"
+                                wire:loading.attr="disabled"
+                                data-ui="event-show-proposal-reject"
+                            >
+                                <span class="sr-only">{{ __('ui.events.reject') }}</span>
+                                <x-icon name="o-x-mark" class="h-5 w-5" />
+                            </x-button>
+                        </div>
                     </div>
                 </div>
                 <x-ui.activity-badge-group

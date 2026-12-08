@@ -12,24 +12,6 @@
 @endphp
 
 <li>
-    <button
-        type="button"
-        class="{{ $menuActionClass }}"
-        data-ui="nav-page-alias"
-        @if ($closeOnClick)
-            @click="close()"
-        @endif
-        @click="$dispatch('open-page-alias-modal', { path: window.location.pathname + window.location.search })"
-    >
-        <x-icon name="o-link" class="h-4 w-4 shrink-0" />
-        @if (auth()->user()->is_admin)
-            {{ __('ui.page_aliases.create') }}
-        @else
-            {{ __('ui.page_aliases.request') }}
-        @endif
-    </button>
-</li>
-<li>
     <a
         wire:navigate
         href="{{ route('profile') }}"
@@ -60,45 +42,6 @@
         <x-icon name="o-user-group" class="h-4 w-4 shrink-0" />
         {{ __('ui.nav.my_groups') }}
     </a>
-</li>
-<li>
-    <a
-        wire:navigate
-        href="{{ route('features') }}"
-        data-ui="nav-features"
-        @if ($closeOnClick)
-            @click="close()"
-        @endif
-        @if ($variant === 'drawer')
-            class="{{ $drawerLinkClass(request()->routeIs('features')) }}"
-        @endif
-    >
-        <x-icon name="o-sparkles" class="h-4 w-4 shrink-0" />
-        {{ __('ui.nav.features') }}
-    </a>
-</li>
-<li>
-    <button
-        type="button"
-        class="{{ $menuActionClass }}"
-        data-ui="nav-contact"
-        @if ($closeOnClick)
-            @click="close()"
-        @endif
-        x-data="{ loadingFeedback: false }"
-        x-bind:disabled="loadingFeedback"
-        x-on:click="
-            if (loadingFeedback) return;
-            loadingFeedback = true;
-            Promise.resolve(window.prepareNerdikFeedbackModal?.())
-                .catch((error) => console.error('Feedback dependency load failed', error))
-                .then(() => $dispatch('open-feedback-modal'))
-                .finally(() => loadingFeedback = false);
-        "
-    >
-        <x-icon name="o-chat-bubble-left-right" class="h-4 w-4 shrink-0" />
-        {{ __('ui.footer.contact') }}
-    </button>
 </li>
 @if (auth()->user()->canAccessOrganizationsIndex())
     <li>
@@ -195,6 +138,63 @@
         <x-icon name="o-plus" class="h-4 w-4 shrink-0" />
         {{ __('ui.nav.create_activity') }}
     </a>
+</li>
+<li>
+    <button
+        type="button"
+        class="{{ $menuActionClass }}"
+        data-ui="nav-page-alias"
+        @if ($closeOnClick)
+            @click="close()"
+        @endif
+        @click="$dispatch('open-page-alias-modal', { path: window.location.pathname + window.location.search })"
+    >
+        <x-icon name="o-link" class="h-4 w-4 shrink-0" />
+        @if (auth()->user()->is_admin)
+            {{ __('ui.page_aliases.create') }}
+        @else
+            {{ __('ui.page_aliases.request') }}
+        @endif
+    </button>
+</li>
+<li>
+    <a
+        wire:navigate
+        href="{{ route('features') }}"
+        data-ui="nav-features"
+        @if ($closeOnClick)
+            @click="close()"
+        @endif
+        @if ($variant === 'drawer')
+            class="{{ $drawerLinkClass(request()->routeIs('features')) }}"
+        @endif
+    >
+        <x-icon name="o-sparkles" class="h-4 w-4 shrink-0" />
+        {{ __('ui.nav.features') }}
+    </a>
+</li>
+<li>
+    <button
+        type="button"
+        class="{{ $menuActionClass }}"
+        data-ui="nav-contact"
+        @if ($closeOnClick)
+            @click="close()"
+        @endif
+        x-data="{ loadingFeedback: false }"
+        x-bind:disabled="loadingFeedback"
+        x-on:click="
+            if (loadingFeedback) return;
+            loadingFeedback = true;
+            Promise.resolve(window.prepareNerdikFeedbackModal?.())
+                .catch((error) => console.error('Feedback dependency load failed', error))
+                .then(() => $dispatch('open-feedback-modal'))
+                .finally(() => loadingFeedback = false);
+        "
+    >
+        <x-icon name="o-chat-bubble-left-right" class="h-4 w-4 shrink-0" />
+        {{ __('ui.footer.contact') }}
+    </button>
 </li>
 @if (auth()->user()->is_admin)
     <li class="menu-title mt-1 border-t border-base-300 pt-2 light:border-neutral">
