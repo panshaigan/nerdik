@@ -7,6 +7,7 @@ use App\Events\SessionInvalidated;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Livewire\Livewire;
 use Livewire\Volt\Volt;
 use Tests\TestCase;
 
@@ -53,6 +54,53 @@ class AuthenticationTest extends TestCase
 
         $this->get(route('login', ['return' => $returnPath]))
             ->assertOk();
+
+        $this->assertSame(url($returnPath), session('url.intended'));
+
+        Volt::test('pages.auth.login')
+            ->set('form.email', $user->email)
+            ->set('form.password', 'password')
+            ->call('login')
+            ->assertHasNoErrors()
+            ->assertRedirect($returnPath);
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_login_return_query_wins_over_stale_session_intended_url(): void
+    {
+        $user = User::factory()->create();
+        $returnPath = '/activities/demo-activity?tab=participation';
+
+        session(['url.intended' => url('/activities/stale-without-tab')]);
+
+        Livewire::withQueryParams(['return' => $returnPath])
+            ->test('pages.auth.login')
+            ->set('form.email', $user->email)
+            ->set('form.password', 'password')
+            ->call('login')
+            ->assertHasNoErrors()
+            ->assertRedirect($returnPath);
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_login_return_survives_guest_livewire_request_from_login_page(): void
+    {
+        $user = User::factory()->create();
+        $returnPath = '/activities/demo-activity?tab=participation';
+        $loginUrl = route('login', ['return' => $returnPath]);
+
+        $this->get($loginUrl)->assertOk();
+        $this->assertSame(url($returnPath), session('url.intended'));
+
+        $this
+            ->withHeaders([
+                'X-Livewire' => '1',
+                'Referer' => $loginUrl,
+            ])
+            ->get('/dashboard')
+            ->assertStatus(401);
 
         $this->assertSame(url($returnPath), session('url.intended'));
 

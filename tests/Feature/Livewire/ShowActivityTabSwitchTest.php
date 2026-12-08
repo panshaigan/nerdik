@@ -34,6 +34,15 @@ class ShowActivityTabSwitchTest extends TestCase
         $this->assertStringContainsString('data-preserve-scroll', $html);
     }
 
+    public function test_participation_tab_query_is_applied_on_mount(): void
+    {
+        $activity = Activity::factory()->selfHosted()->create();
+
+        Livewire::withQueryParams(['tab' => 'participation'])
+            ->test(ShowActivity::class, ['activity' => $activity])
+            ->assertSet('tab', 'participation');
+    }
+
     public function test_invalid_tab_normalizes_to_info(): void
     {
         $activity = Activity::factory()->selfHosted()->create();

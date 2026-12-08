@@ -35,6 +35,8 @@ class ManageFormBackUrlTest extends TestCase
         $this->assertNull(safe_return_url('https://evil.test'));
         $this->assertNull(safe_return_url('//evil.test'));
         $this->assertNull(safe_return_url('/livewire-9ee9781d/update'));
+        $this->assertNull(safe_return_url('/login'));
+        $this->assertNull(safe_return_url('/login?return=%2Factivities%2Ffoo'));
         $this->assertNull(safe_return_url(null));
         $this->assertNull(safe_return_url(''));
     }

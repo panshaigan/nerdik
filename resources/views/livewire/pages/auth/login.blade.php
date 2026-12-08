@@ -4,17 +4,25 @@ use App\Livewire\Forms\LoginForm;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Session;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Volt\Component;
 
 new #[Layout('layouts.guest')] class extends Component
 {
     public LoginForm $form;
 
+    /**
+     * Captured on first paint so the Livewire login commit still has the
+     * destination after session regenerate and guest XHR intended-url writes.
+     */
+    #[Locked]
+    public ?string $returnUrl = null;
+
     public function mount(): void
     {
-        $return = safe_return_url(request()->query('return'));
-        if ($return !== null) {
-            Redirect::setIntendedUrl(url($return));
+        $this->returnUrl = $this->returnUrlFromRequest();
+        if ($this->returnUrl !== null) {
+            Redirect::setIntendedUrl(url($this->returnUrl));
         }
     }
 
@@ -29,7 +37,39 @@ new #[Layout('layouts.guest')] class extends Component
 
         Session::regenerate();
 
-        $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
+        $intended = $this->returnUrlFromRequest()
+            ?? safe_return_url($this->returnUrl)
+            ?? safe_return_url(session()->pull('url.intended'));
+
+        $this->redirect($intended ?? route('dashboard', absolute: false));
+    }
+
+    private function returnUrlFromRequest(): ?string
+    {
+        $fromQuery = safe_return_url(request()->query('return'));
+        if ($fromQuery !== null) {
+            return $fromQuery;
+        }
+
+        $referer = request()->headers->get('referer');
+        if (! is_string($referer) || $referer === '') {
+            return null;
+        }
+
+        $path = parse_url($referer, PHP_URL_PATH);
+        if ($path !== '/login') {
+            return null;
+        }
+
+        $query = [];
+        $queryString = parse_url($referer, PHP_URL_QUERY);
+        if (is_string($queryString) && $queryString !== '') {
+            parse_str($queryString, $query);
+        }
+
+        $fromReferer = $query['return'] ?? null;
+
+        return is_string($fromReferer) ? safe_return_url($fromReferer) : null;
     }
 }; ?>
 

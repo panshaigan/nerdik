@@ -27,9 +27,12 @@ final class ForceLivewireJson
         $request->headers->set('X-Requested-With', 'XMLHttpRequest');
 
         // Preserve the page the user was trying to reach so login can redirect back.
+        // Skip auth entry pages so the login form commit does not replace a `return` destination.
         if (! Auth::check()) {
-            $intended = $request->headers->get('referer') ?: $request->fullUrl();
-            Redirect::setIntendedUrl($intended);
+            $intended = safe_return_url($request->headers->get('referer') ?: $request->fullUrl());
+            if ($intended !== null) {
+                Redirect::setIntendedUrl(url($intended));
+            }
         }
 
         return $next($request);

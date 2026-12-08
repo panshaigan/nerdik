@@ -531,6 +531,14 @@ if (! function_exists('is_invalid_return_path')) {
             return true;
         }
 
+        if (in_array($path, ['/login', '/register', '/forgot-password'], true)) {
+            return true;
+        }
+
+        if (str_starts_with($path, '/reset-password')) {
+            return true;
+        }
+
         return in_array($path, ['/activities/create', '/events/create'], true);
     }
 }
