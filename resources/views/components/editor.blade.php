@@ -170,6 +170,10 @@
                             editor.on('OpenWindow', (e) => tinymce.activeEditor.topLevelWindow = e.dialog);
 
                             this.$watch('value', (newValue) => {
+                                if (editor.removed || !editor.getContainer()?.isConnected) {
+                                    return;
+                                }
+
                                 if (newValue !== editor.getContent()) {
                                     editor.resetContent(newValue || '');
                                 }

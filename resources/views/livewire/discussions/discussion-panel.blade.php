@@ -1,3 +1,7 @@
+@php
+    $discussionComposerEditorId = 'discussion-composer-editor-'.$discussableType.'-'.$discussableId;
+@endphp
+
 <div class="flex min-h-0 flex-col gap-4 overflow-visible p-4 sm:p-6" data-ui="discussion-panel">
     @if (! $canRead)
         <p class="text-sm text-base-content/70">{{ __('ui.discussions.cannot_read') }}</p>
@@ -118,7 +122,11 @@
 
         @auth
             @if ($canWrite)
-                <div class="overflow-visible border-t border-base-300 pt-4" data-ui="discussion-composer">
+                <div
+                    class="overflow-visible border-t border-base-300 pt-4"
+                    data-ui="discussion-composer"
+                    x-data="{ composerEditorId: '{{ $discussionComposerEditorId }}' }"
+                >
                     @if ($replyToId)
                         <div class="mb-2 flex items-start justify-between gap-2 text-xs text-base-content/70">
                             <div class="min-w-0">
@@ -132,7 +140,13 @@
                     @endif
 
                     @if ($editingPostId)
-                        <div wire:key="discussion-edit-shell-{{ $editingPostId }}">
+                        @php
+                            $discussionEditEditorId = 'discussion-edit-editor-'.$discussableType.'-'.$discussableId.'-'.$editingPostId;
+                        @endphp
+                        <div
+                            wire:key="discussion-edit-shell-{{ $editingPostId }}"
+                            x-data="{ editEditorId: '{{ $discussionEditEditorId }}' }"
+                        >
                             <div class="mb-2 text-xs font-semibold text-base-content/70">{{ __('ui.discussions.editing_post') }}</div>
                             <x-editor
                                 id="discussion-edit-editor-{{ $discussableType }}-{{ $discussableId }}-{{ $editingPostId }}"
@@ -147,7 +161,7 @@
                                     class="btn-primary btn-sm"
                                     :label="__('ui.common.save')"
                                     spinner="saveEdit"
-                                    x-on:click="$wire.saveEdit(tinymce.get(@js('discussion-edit-editor-'.$discussableType.'-'.$discussableId.'-'.$editingPostId))?.getContent() ?? '')"
+                                    x-on:click="$wire.saveEdit(tinymce.get(editEditorId)?.getContent() ?? '')"
                                 />
                                 <x-button type="button" class="btn-ghost btn-sm" :label="__('ui.common.cancel')" wire:click="cancelEdit" />
                             </div>
@@ -168,7 +182,7 @@
                                     :label="__('ui.discussions.post_submit')"
                                     spinner="submitPost"
                                     data-ui="discussion-submit"
-                                    x-on:click="$wire.submitPost(tinymce.get(@js('discussion-composer-editor-'.$discussableType.'-'.$discussableId))?.getContent() ?? '')"
+                                    x-on:click="$wire.submitPost(tinymce.get(composerEditorId)?.getContent() ?? '')"
                                 />
                             </div>
                         </div>
