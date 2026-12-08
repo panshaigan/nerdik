@@ -11,7 +11,7 @@ return [
     |
     */
 
-    'posts_per_minute' => (int) env('DISCUSSION_POSTS_PER_MINUTE', 3),
+    'posts_per_minute' => (int) env('DISCUSSION_POSTS_PER_MINUTE', 5),
 
     /*
     |--------------------------------------------------------------------------
@@ -22,9 +22,9 @@ return [
     |
     */
 
-    'posts_burst' => (int) env('DISCUSSION_POSTS_BURST', 1),
+    'posts_burst' => (int) env('DISCUSSION_POSTS_BURST', 2),
 
-    'posts_burst_seconds' => (int) env('DISCUSSION_POSTS_BURST_SECONDS', 45),
+    'posts_burst_seconds' => (int) env('DISCUSSION_POSTS_BURST_SECONDS', 30),
 
     /*
     |--------------------------------------------------------------------------

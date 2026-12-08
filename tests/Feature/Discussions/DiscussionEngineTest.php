@@ -186,9 +186,10 @@ class DiscussionEngineTest extends TestCase
             ->assertSet('tab', 'discussion');
     }
 
-    public function test_default_rate_limit_allows_only_one_post_per_burst_window(): void
+    public function test_empty_body_does_not_consume_rate_limit(): void
     {
-        Config::set('discussions.posts_per_minute', 10);
+        Config::set('discussions.posts_burst', 1);
+        Config::set('discussions.posts_per_minute', 1);
 
         $user = User::factory()->create();
         $activity = Activity::factory()->selfHosted()->create(['created_by' => $user->id]);
@@ -196,15 +197,18 @@ class DiscussionEngineTest extends TestCase
         $discussion->update(['write_audience' => DiscussionAudience::Everyone]);
 
         $service = app(DiscussionPostService::class);
-        $service->create($discussion, $activity, $user, '<p>Post 1</p>');
-
-        $this->expectException(ValidationException::class);
 
         try {
-            $service->create($discussion, $activity, $user, '<p>Post 2</p>');
-        } finally {
-            $this->clearDiscussionRateLimits($user);
+            $service->create($discussion, $activity, $user, '');
+        } catch (ValidationException) {
+            // expected
         }
+
+        $post = $service->create($discussion, $activity, $user, '<p>Real post</p>');
+
+        $this->assertSame('<p>Real post</p>', $post->body);
+
+        $this->clearDiscussionRateLimits($user);
     }
 
     public function test_rate_limit_rejects_posts_beyond_burst_window(): void

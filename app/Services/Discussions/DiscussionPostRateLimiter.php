@@ -22,7 +22,7 @@ final class DiscussionPostRateLimiter
 
                 RateLimiter::hit($this->minuteKey($user), 60);
 
-                $burstSeconds = max(1, (int) config('discussions.posts_burst_seconds', 45));
+                $burstSeconds = max(1, (int) config('discussions.posts_burst_seconds', 30));
                 RateLimiter::hit($this->burstKey($user), $burstSeconds);
             });
         } catch (LockTimeoutException) {
@@ -34,14 +34,14 @@ final class DiscussionPostRateLimiter
 
     private function assertWithinLimits(User $user): void
     {
-        $burstMax = max(1, (int) config('discussions.posts_burst', 1));
+        $burstMax = max(1, (int) config('discussions.posts_burst', 2));
         if (RateLimiter::tooManyAttempts($this->burstKey($user), $burstMax)) {
             throw ValidationException::withMessages([
                 'body' => [__('ui.discussions.rate_limited')],
             ]);
         }
 
-        $minuteMax = max(1, (int) config('discussions.posts_per_minute', 3));
+        $minuteMax = max(1, (int) config('discussions.posts_per_minute', 5));
         if (RateLimiter::tooManyAttempts($this->minuteKey($user), $minuteMax)) {
             throw ValidationException::withMessages([
                 'body' => [__('ui.discussions.rate_limited')],

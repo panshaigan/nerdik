@@ -31,11 +31,18 @@
         <div
             wire:ignore
             wire:key="tinymce-host-{{ $resolvedEditorId }}"
+            data-tinymce-editor-host="{{ $resolvedEditorId }}"
             x-data="{
+                editorId: @js($resolvedEditorId),
                 value: @entangle($attributes->wire('model')),
                 uploadUrl: '{{ $uploadUrl }}?disk={{ $disk }}&folder={{ $folder }}&_token={{ csrf_token() }}',
+                visibilityObserver: null,
                 destroyTinyMce() {
-                    const editor = tinymce.get(this.$refs.tinymce?.id);
+                    if (typeof tinymce === 'undefined') {
+                        return;
+                    }
+
+                    const editor = tinymce.get(this.editorId);
                     if (editor) {
                         try {
                             editor.remove();
@@ -43,6 +50,32 @@
                             console.warn('TinyMCE remove', e);
                         }
                     }
+
+                    this.cleanupDetachedEditorDom();
+                },
+                cleanupDetachedEditorDom() {
+                    if (typeof tinymce === 'undefined') {
+                        return;
+                    }
+
+                    const target = this.$refs.tinymce;
+                    const scope = target?.closest('[data-ui=discussion-composer], [data-ui=discussion-panel], .fieldset') ?? this.$el;
+
+                    scope?.querySelectorAll('.tox-tinymce').forEach((container) => {
+                        const editor = (tinymce.editors || []).find((candidate) => candidate.getContainer() === container);
+
+                        if (editor?.targetElm === target && target?.isConnected) {
+                            return;
+                        }
+
+                        try {
+                            editor?.remove();
+                        } catch (e) {
+                            console.warn('TinyMCE orphan cleanup', e);
+                        }
+
+                        container.remove();
+                    });
                 },
                 loadTinyMceScript() {
                     if (typeof tinymce !== 'undefined') {
@@ -71,9 +104,11 @@
                 },
                 mountTinyMce() {
                     const target = this.$refs.tinymce;
-                    if (!target || typeof tinymce === 'undefined') {
+                    if (!target || typeof tinymce === 'undefined' || !this.composerHostVisible()) {
                         return;
                     }
+
+                    this.cleanupDetachedEditorDom();
 
                     (tinymce.editors || []).forEach((editor) => {
                         if (editor.targetElm?.id !== target.id) {
@@ -102,6 +137,8 @@
                         }
                     }
 
+                    const isDark = document.documentElement.getAttribute('class') === 'dark';
+
                     tinymce.init({
                         {{ $setup() }},
 
@@ -112,9 +149,9 @@
                         target,
                         images_upload_url: this.uploadUrl,
                         readonly: {{ json_encode($attributes->get('readonly') || $attributes->get('disabled')) }},
-                        skin: document.documentElement.getAttribute('class') == 'dark' ? 'oxide-dark' : 'oxide',
+                        skin: isDark ? 'oxide-dark' : 'oxide',
                         content_css: [
-                            document.documentElement.getAttribute('class') == 'dark' ? 'dark' : 'default',
+                            isDark ? 'dark' : 'default',
                             @if (isset($config['content_css'])) '{{ $config['content_css'] }}' @endif
                         ],
 
@@ -166,47 +203,89 @@
                     }
 
                     const tabPanel = target.closest('[role=tabpanel]');
+                    if (!tabPanel) {
+                        return true;
+                    }
 
-                    return tabPanel === null || tabPanel.offsetParent !== null;
+                    return window.getComputedStyle(tabPanel).display !== 'none';
                 },
                 reconcileAfterMorph() {
-                    const target = this.$refs.tinymce;
-                    if (!target?.isConnected) {
+                    if (!this.$refs.tinymce?.isConnected) {
                         this.destroyTinyMce();
 
                         return;
                     }
 
                     if (!this.composerHostVisible()) {
-                        this.destroyTinyMce();
+                        return;
+                    }
+
+                    const editor = tinymce.get(this.editorId);
+                    if (!editor || editor.targetElm !== this.$refs.tinymce || !editor.getContainer()?.isConnected) {
+                        this.loadTinyMceScript()
+                            .then(() => this.mountTinyMce())
+                            .catch((error) => console.warn('TinyMCE reconcile load', error));
+                    }
+                },
+                onVisibilityChanged(isVisible) {
+                    if (isVisible) {
+                        this.loadTinyMceScript()
+                            .then(() => this.reconcileAfterMorph())
+                            .catch((error) => console.warn('TinyMCE visibility load', error));
 
                         return;
                     }
 
-                    const editor = tinymce.get(target.id);
-                    if (!editor || !editor.getContainer()?.isConnected) {
-                        this.mountTinyMce();
+                    this.destroyTinyMce();
+                },
+                registerGlobalReconcileHook() {
+                    if (window.__nerdikTinyMceMorphHookRegistered) {
+                        return;
                     }
+
+                    window.__nerdikTinyMceMorphHookRegistered = true;
+
+                    if (typeof Livewire === 'undefined' || typeof Livewire.hook !== 'function') {
+                        return;
+                    }
+
+                    Livewire.hook('morphed', () => {
+                        window.dispatchEvent(new CustomEvent('nerdik:tinymce-reconcile'));
+                    });
+                },
+                observeTabVisibility() {
+                    const target = this.$refs.tinymce;
+                    const tabPanel = target?.closest('[role=tabpanel]');
+                    if (!tabPanel) {
+                        return;
+                    }
+
+                    this.visibilityObserver = new IntersectionObserver((entries) => {
+                        const entry = entries[0];
+                        if (!entry) {
+                            return;
+                        }
+
+                        this.onVisibilityChanged(entry.isIntersecting);
+                    }, { threshold: 0 });
+
+                    this.visibilityObserver.observe(tabPanel);
                 },
                 init() {
-                    this.loadTinyMceScript()
-                        .then(() => this.mountTinyMce())
-                        .catch((error) => console.warn('TinyMCE load', error));
+                    this.registerGlobalReconcileHook();
+                    this.observeTabVisibility();
 
-                    const runReconcile = () => {
-                        this.$nextTick(() => {
+                    this.$nextTick(() => {
+                        if (this.composerHostVisible()) {
                             this.loadTinyMceScript()
-                                .then(() => this.reconcileAfterMorph())
-                                .catch((error) => console.warn('TinyMCE reconcile load', error));
-                        });
-                    };
-
-                    if (typeof Livewire !== 'undefined' && typeof Livewire.hook === 'function') {
-                        Livewire.hook('morphed', runReconcile);
-                    }
+                                .then(() => this.mountTinyMce())
+                                .catch((error) => console.warn('TinyMCE load', error));
+                        }
+                    });
                 },
             }"
             x-init="init()"
+            x-on:nerdik:tinymce-reconcile.window="if ($refs.tinymce?.isConnected) { reconcileAfterMorph(); }"
             x-on:livewire:navigating.window="destroyTinyMce()"
         >
             <input id="{{ $resolvedEditorId }}" x-ref="tinymce" type="textarea" {{ $attributes->whereDoesntStartWith('wire:model') }} />

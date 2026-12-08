@@ -36,8 +36,6 @@ final class DiscussionPostService
     ): DiscussionPost {
         abort_unless($this->access->canWriteDiscussion($discussion, $actor), 403);
 
-        $this->rateLimiter->hit($actor);
-
         $body = RichText::sanitize($rawBody, 'discussion');
         if ($body === null) {
             throw ValidationException::withMessages([
@@ -54,6 +52,8 @@ final class DiscussionPostService
                 ->firstOrFail();
             abort_unless($this->access->canViewPost($reply, $actor), 403);
         }
+
+        $this->rateLimiter->hit($actor);
 
         return DB::transaction(function () use ($discussion, $subject, $actor, $body, $replyToId): DiscussionPost {
             $post = DiscussionPost::query()->create([
@@ -76,8 +76,6 @@ final class DiscussionPostService
     {
         abort_unless($this->access->canEditPost($post, $actor), 403);
 
-        $this->rateLimiter->hit($actor);
-
         $body = RichText::sanitize($rawBody, 'discussion');
         if ($body === null) {
             throw ValidationException::withMessages([
@@ -86,6 +84,8 @@ final class DiscussionPostService
         }
 
         $this->profanity->assertCleanPlainText(strip_tags($body));
+
+        $this->rateLimiter->hit($actor);
 
         return DB::transaction(function () use ($post, $subject, $actor, $body): DiscussionPost {
             $previousMentionKeys = $post->mentions()->pluck('target_key');
