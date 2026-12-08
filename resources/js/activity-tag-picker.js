@@ -272,10 +272,23 @@ export function initActivityTagPicker(root) {
         });
     }
 
-    function emitTagsChange() {
-        const tagIds = Array.from(selected)
+    function tagIdsForLivewireSync() {
+        let ids = Array.from(selected);
+        if (cfg.limitSyncedTagIdsToCategoryRows === true) {
+            const rowCategoryIds = new Set([...rowUi.keys()]);
+            ids = ids.filter((id) => {
+                const tag = byId.get(Number(id));
+                return tag != null && rowCategoryIds.has(Number(tag.category_id));
+            });
+        }
+
+        return ids
             .sort((a, b) => a - b)
             .map((id) => Number(id));
+    }
+
+    function emitTagsChange() {
+        const tagIds = tagIdsForLivewireSync();
         const newTagsPayload = mergeSuggestedBringFromWire(
             root,
             pendingNew.map((t) => ({
@@ -384,6 +397,12 @@ export function initActivityTagPicker(root) {
             selected.add(rootId);
             explicitSelected.add(rootId);
             autoSelected.delete(rootId);
+        }
+
+        if (cfg.attachRelatedTags === false) {
+            renderAllRows();
+
+            return;
         }
 
         if (hasGenreAmongSelected()) {

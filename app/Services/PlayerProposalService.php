@@ -237,7 +237,7 @@ class PlayerProposalService
             $tag = Tag::query()->games()->whereKey($tagId)->first();
             if ($tag === null) {
                 throw ValidationException::withMessages([
-                    'tag_id' => [__('validation.exists', ['attribute' => 'tag'])],
+                    'tag_id' => [__('ui.player_proposals.game_required')],
                 ]);
             }
 

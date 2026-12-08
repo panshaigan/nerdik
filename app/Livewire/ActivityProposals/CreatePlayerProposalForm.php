@@ -76,21 +76,15 @@ class CreatePlayerProposalForm extends Component
 
         $event = Event::query()->visibleTo($user)->whereKey($this->eventId)->firstOrFail();
 
-        $tagId = $this->tag_ids !== [] ? (int) ($this->tag_ids[0] ?? 0) : null;
-        $newLabel = null;
-        if ($this->new_tags !== []) {
-            $first = $this->new_tags[0] ?? null;
-            if (is_array($first)) {
-                $newLabel = (string) ($first['label'] ?? '');
-            }
-        }
+        $tagId = $this->selectedGameTagId();
+        $newLabel = $this->selectedNewGameLabel();
 
         try {
             $playerProposals->submit(
                 $event,
                 $user,
-                $tagId !== null && $tagId > 0 ? $tagId : null,
-                $newLabel !== '' ? $newLabel : null,
+                $tagId,
+                $newLabel,
             );
         } catch (ValidationException $exception) {
             $message = collect($exception->errors())->flatten()->first();
@@ -113,6 +107,8 @@ class CreatePlayerProposalForm extends Component
             'semanticByTagCategory' => config('activity-badges.semantic_by_tag_category', []),
             'defaultTaxonomySemantic' => config('activity-badges.semantic_by_kind.taxonomy_tag', 'neutral'),
             'ignoreActivityTypeContexts' => true,
+            'attachRelatedTags' => false,
+            'limitSyncedTagIdsToCategoryRows' => true,
             'categories' => $gameCategory !== null
                 ? [[
                     'id' => (int) $gameCategory->id,
@@ -142,5 +138,55 @@ class CreatePlayerProposalForm extends Component
         $this->tag_ids = [];
         $this->new_tags = [];
         $this->resetValidation();
+    }
+
+    private function selectedGameTagId(): ?int
+    {
+        $gameCategoryId = TagCategory::idByKey(TagCategory::KEY_GAME);
+        if ($gameCategoryId === null) {
+            return null;
+        }
+
+        foreach ($this->tag_ids as $rawId) {
+            $id = (int) $rawId;
+            if ($id <= 0) {
+                continue;
+            }
+
+            $isGameTag = Tag::query()
+                ->whereKey($id)
+                ->where('tag_category_id', $gameCategoryId)
+                ->exists();
+
+            if ($isGameTag) {
+                return $id;
+            }
+        }
+
+        return null;
+    }
+
+    private function selectedNewGameLabel(): ?string
+    {
+        $gameCategoryId = TagCategory::idByKey(TagCategory::KEY_GAME);
+        if ($gameCategoryId === null) {
+            return null;
+        }
+
+        foreach ($this->new_tags as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            if ((int) ($row['category_id'] ?? 0) !== $gameCategoryId) {
+                continue;
+            }
+
+            $label = trim((string) ($row['label'] ?? ''));
+            if ($label !== '') {
+                return $label;
+            }
+        }
+
+        return null;
     }
 }
