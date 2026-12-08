@@ -1301,6 +1301,7 @@ return [
         'submit' => 'Wyślij prośbę',
         'submitted' => 'Twoja prośba o grę trafiła do organizatora.',
         'game_required' => 'Wybierz lub utwórz grę.',
+        'single_game_only' => 'Wybierz tylko jedną grę.',
         'game_request' => 'Prośba o grę',
         'already_requested' => 'Już poprosiłeś o tę grę na tym wydarzeniu.',
         'not_available' => 'Prośby o grę nie są dostępne dla tego wydarzenia.',

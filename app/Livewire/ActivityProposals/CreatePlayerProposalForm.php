@@ -76,6 +76,12 @@ class CreatePlayerProposalForm extends Component
 
         $event = Event::query()->visibleTo($user)->whereKey($this->eventId)->firstOrFail();
 
+        if ($this->selectedGameTagCount() > 1) {
+            $this->error(__('ui.player_proposals.single_game_only'));
+
+            return;
+        }
+
         $tagId = $this->selectedGameTagId();
         $newLabel = $this->selectedNewGameLabel();
 
@@ -109,6 +115,7 @@ class CreatePlayerProposalForm extends Component
             'ignoreActivityTypeContexts' => true,
             'attachRelatedTags' => false,
             'limitSyncedTagIdsToCategoryRows' => true,
+            'maxTagsPerCategory' => 1,
             'categories' => $gameCategory !== null
                 ? [[
                     'id' => (int) $gameCategory->id,
@@ -138,6 +145,41 @@ class CreatePlayerProposalForm extends Component
         $this->tag_ids = [];
         $this->new_tags = [];
         $this->resetValidation();
+    }
+
+    private function selectedGameTagCount(): int
+    {
+        $gameCategoryId = TagCategory::idByKey(TagCategory::KEY_GAME);
+        if ($gameCategoryId === null) {
+            return 0;
+        }
+
+        $count = 0;
+        foreach ($this->tag_ids as $rawId) {
+            $id = (int) $rawId;
+            if ($id <= 0) {
+                continue;
+            }
+
+            if (Tag::query()->whereKey($id)->where('tag_category_id', $gameCategoryId)->exists()) {
+                $count++;
+            }
+        }
+
+        foreach ($this->new_tags as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            if ((int) ($row['category_id'] ?? 0) !== $gameCategoryId) {
+                continue;
+            }
+
+            if (trim((string) ($row['label'] ?? '')) !== '') {
+                $count++;
+            }
+        }
+
+        return $count;
     }
 
     private function selectedGameTagId(): ?int

@@ -1301,6 +1301,7 @@ return [
         'submit' => 'Send request',
         'submitted' => 'Your game request was sent to the organizer.',
         'game_required' => 'Choose or create a game.',
+        'single_game_only' => 'Choose one game only.',
         'game_request' => 'Game request',
         'already_requested' => 'You already requested this game for this event.',
         'not_available' => 'Game requests are not available for this event.',

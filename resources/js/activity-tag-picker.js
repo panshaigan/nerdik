@@ -260,6 +260,32 @@ export function initActivityTagPicker(root) {
         return n;
     }
 
+    function maxTagsForCategory(catId) {
+        const raw = cfg.maxTagsPerCategory;
+        if (typeof raw === 'number' && raw > 0) {
+            return raw;
+        }
+
+        return Number.POSITIVE_INFINITY;
+    }
+
+    function isAtCategoryMax(catId) {
+        return countTagsInCategory(catId) >= maxTagsForCategory(catId);
+    }
+
+    function clearSelectionsForCategory(catId) {
+        const cid = Number(catId);
+        [...selected].forEach((id) => {
+            const t = byId.get(id);
+            if (t && Number(t.category_id) === cid) {
+                selected.delete(id);
+                explicitSelected.delete(id);
+                autoSelected.delete(id);
+            }
+        });
+        pendingNew = pendingNew.filter((t) => Number(t.category_id) !== cid);
+    }
+
     function updateInputPlaceholders() {
         const fallback = String(cfg.inputPlaceholder || cfg.strings?.typeToSearch || '');
         rowUi.forEach((ui) => {
@@ -268,6 +294,10 @@ export function initActivityTagPicker(root) {
             if (!ui.input || !Number.isFinite(catId) || catId <= 0) {
                 return;
             }
+            const atMax = isAtCategoryMax(catId);
+            ui.input.disabled = atMax;
+            ui.input.classList.toggle('pointer-events-none', atMax);
+            ui.input.classList.toggle('opacity-40', atMax);
             ui.input.placeholder = countTagsInCategory(catId) > 0 ? '' : base;
         });
     }
@@ -393,6 +423,12 @@ export function initActivityTagPicker(root) {
             return;
         }
 
+        const rootTag = byId.get(rootId);
+        const catId = rootTag ? Number(rootTag.category_id) : 0;
+        if (catId > 0 && maxTagsForCategory(catId) === 1) {
+            clearSelectionsForCategory(catId);
+        }
+
         if (!selected.has(rootId)) {
             selected.add(rootId);
             explicitSelected.add(rootId);
@@ -411,7 +447,6 @@ export function initActivityTagPicker(root) {
             return;
         }
 
-        const rootTag = byId.get(rootId);
         const queue = [];
         const queued = new Set();
         (rootTag?.related_ids || []).forEach((aid) => {
@@ -451,6 +486,13 @@ export function initActivityTagPicker(root) {
             return;
         }
         const cid = Number(categoryId);
+        if (isAtCategoryMax(cid)) {
+            if (maxTagsForCategory(cid) === 1) {
+                clearSelectionsForCategory(cid);
+            } else {
+                return;
+            }
+        }
         if (pendingNew.some((t) => norm(t.label) === norm(l) && Number(t.category_id) === cid)) {
             return;
         }
@@ -505,6 +547,10 @@ export function initActivityTagPicker(root) {
     function buildResults(catId, q) {
         const ui = rowUi.get(catId);
         if (!ui) {
+            return;
+        }
+        if (isAtCategoryMax(catId)) {
+            closeResults(catId);
             return;
         }
         const { results } = ui;

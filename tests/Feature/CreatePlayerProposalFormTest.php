@@ -67,4 +67,27 @@ class CreatePlayerProposalFormTest extends TestCase
         $this->assertNotNull($proposal);
         $this->assertSame((int) $gameTag->id, (int) $proposal->tag_id);
     }
+
+    public function test_save_rejects_more_than_one_game_tag(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-05-01 12:00:00', 'UTC'));
+
+        $owner = User::factory()->create();
+        $player = User::factory()->create();
+        $event = Event::factory()->public()->create([
+            'created_by' => $owner->id,
+            'starts_at' => Carbon::parse('2026-05-10 12:00:00', 'UTC'),
+        ]);
+
+        $gameCategory = TagCategory::factory()->create(['key' => TagCategory::KEY_GAME]);
+        $gameA = Tag::factory()->for($gameCategory, 'tagCategory')->create();
+        $gameB = Tag::factory()->for($gameCategory, 'tagCategory')->create();
+
+        Livewire::actingAs($player)
+            ->test(CreatePlayerProposalForm::class, ['eventId' => (int) $event->id])
+            ->set('tag_ids', [(int) $gameA->id, (int) $gameB->id])
+            ->call('save');
+
+        $this->assertSame(0, ActivityProposal::query()->where('event_id', $event->id)->count());
+    }
 }
