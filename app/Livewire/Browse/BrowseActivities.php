@@ -14,6 +14,7 @@ use App\Services\ActivityParticipationViewService;
 use App\Services\EventActivitySignupService;
 use App\Services\UserInterestService;
 use App\Support\Browse\BrowseFullTextSearch;
+use App\Support\Discussions\DiscussionPostCount;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -164,8 +165,12 @@ class BrowseActivities extends Component
                 ->all()
             : [];
 
+        $visibleActivityIds = $activities->getCollection()->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
+        $discussionPostCounts = DiscussionPostCount::countsForDiscussableIds('activity', $visibleActivityIds);
+
         return view('livewire.browse.browse-activities', [
             'activities' => $activities,
+            'discussionPostCounts' => $discussionPostCounts,
             'places' => $places,
             'interestedActivityIds' => $interestedActivityIds,
             'participatingActivityIds' => $participatingActivityIds,

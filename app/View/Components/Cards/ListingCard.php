@@ -28,11 +28,12 @@ class ListingCard extends Component
         public string $imageLoading = 'lazy',
         public ?string $imageFetchPriority = null,
         public bool $isPast = false,
+        public int $discussionPostCount = 0,
     ) {
         $presenter = app(BrowseListingCardPresenter::class);
         $this->viewData = $listing instanceof Event
-            ? $presenter->fromEvent($listing, $interestedIds, $returnUrl, $confirmedActivitiesCount)
-            : $presenter->fromActivity($listing, $interestedIds, $returnUrl, $publiclyShowable);
+            ? $presenter->fromEvent($listing, $interestedIds, $returnUrl, $confirmedActivitiesCount, $this->discussionPostCount)
+            : $presenter->fromActivity($listing, $interestedIds, $returnUrl, $publiclyShowable, $this->discussionPostCount);
     }
 
     #[\Override]

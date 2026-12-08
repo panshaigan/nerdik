@@ -120,6 +120,9 @@
                 @forelse ($browseListings as $row)
                     @php
                         $listing = $row['kind'] === 'event' ? $row['event'] : $row['activity'];
+                        $discussionPostCount = $row['kind'] === 'event'
+                            ? (int) ($eventDiscussionPostCounts[$listing->id] ?? 0)
+                            : (int) ($activityDiscussionPostCounts[$listing->id] ?? 0);
                     @endphp
                     <div wire:key="browse-listing-{{ $row['kind'] }}-{{ $listing->id }}" class="contents">
                         <x-cards.listing-card
@@ -128,6 +131,7 @@
                             :return-url="$browsingReturnUrl"
                             :publicly-showable="$row['kind'] === 'activity' ? true : null"
                             :confirmed-activities-count="$row['kind'] === 'event' ? ($eventProgrammeActivityCounts[$listing->id] ?? 0) : null"
+                            :discussion-post-count="$discussionPostCount"
                             :image-loading="$loop->first ? 'eager' : 'lazy'"
                             :image-fetch-priority="$loop->first ? 'high' : null"
                         />

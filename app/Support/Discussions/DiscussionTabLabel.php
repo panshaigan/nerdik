@@ -8,10 +8,12 @@ final class DiscussionTabLabel
 {
     public static function forCount(int $count): string
     {
+        $label = e((string) __('ui.discussions.tab'));
+
         if ($count <= 0) {
-            return (string) __('ui.discussions.tab');
+            return $label;
         }
 
-        return trans_choice('ui.discussions.tab_with_count', $count, ['count' => $count]);
+        return $label.' <span class="badge badge-primary badge-sm ml-2">'.(int) $count.'</span>';
     }
 }

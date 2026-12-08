@@ -7,6 +7,9 @@ namespace App\Livewire\Groups;
 use App\Enums\GroupVisibility;
 use App\Models\Group;
 use App\Models\Tag;
+use App\Models\User;
+use App\Services\Discussions\DiscussionAccessService;
+use App\Services\Discussions\DiscussionProvisionerService;
 use App\Services\GroupMembershipService;
 use App\Support\Discussions\DiscussionPostCount;
 use App\Support\Discussions\DiscussionTabLabel;
@@ -57,6 +60,13 @@ class ShowGroup extends Component
         }
 
         if (! $group->canViewMemberContent($user)) {
+            if ($this->canReadPublicDiscussion($group, $user)) {
+                $this->tab = 'discussion';
+                $this->mountedTabs = ['discussion'];
+
+                return;
+            }
+
             $this->tab = 'calendar';
             $this->mountedTabs = [];
 
@@ -199,11 +209,14 @@ class ShowGroup extends Component
             ->values()
             ->all();
 
+        $canReadPublicDiscussion = ! $canViewMemberContent && $this->canReadPublicDiscussion($group, $user);
+
         return view('livewire.groups.show-group', [
             'group' => $group,
             'canManage' => $user?->canModifyEntity($group) ?? false,
             'isOwner' => (int) $group->created_by === (int) Auth::id(),
             'canViewMemberContent' => $canViewMemberContent,
+            'canReadPublicDiscussion' => $canReadPublicDiscussion,
             'tagLabels' => $tagLabels,
             'visibilityChoices' => collect(GroupVisibility::cases())
                 ->map(fn (GroupVisibility $case): array => [
@@ -229,5 +242,17 @@ class ShowGroup extends Component
         return in_array($value, ['calendar', 'members', 'discover', 'location', 'tags', 'discussion'], true)
             ? $value
             : 'calendar';
+    }
+
+    private function canReadPublicDiscussion(Group $group, ?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($group);
+        $discussion->setRelation('discussable', $group);
+
+        return app(DiscussionAccessService::class)->canReadDiscussion($discussion, $user);
     }
 }

@@ -77,6 +77,21 @@
                         data-ui="group-join"
                     />
                 </div>
+
+                @if ($canReadPublicDiscussion)
+                    <div class="mt-8 overflow-visible rounded-2xl border border-base-300 bg-base-100/60" data-ui="group-public-discussion">
+                        <div class="border-b border-base-300 px-4 py-3 text-sm font-semibold text-base-content">
+                            {!! $discussionTabLabel !!}
+                        </div>
+                        <livewire:discussions.discussion-panel
+                            discussable-type="group"
+                            :discussable-id="$group->id"
+                            active-tab="discussion"
+                            :focus-post-id="$post"
+                            wire:key="group-public-discussion-{{ $group->id }}"
+                        />
+                    </div>
+                @endif
             </div>
         @else
             <div class="ui-content-card relative mt-8 min-w-0 rounded-2xl" data-ui="group-show-tabs-shell">

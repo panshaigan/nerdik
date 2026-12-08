@@ -191,6 +191,15 @@
                         </dd>
                     </div>
                 @endif
+                @if ($d->discussionPostCount > 0)
+                    <div class="flex gap-2" data-ui="browse-card-discussion-count">
+                        <dt class="sr-only">{{ __('ui.browse.discussion_messages_count') }}</dt>
+                        <dd class="flex min-w-0 flex-1 gap-2 text-base-content">
+                            <x-icon name="o-chat-bubble-left-right" class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                            <span class="min-w-0 leading-snug tabular-nums">{{ $d->discussionPostCount }}</span>
+                        </dd>
+                    </div>
+                @endif
             </dl>
         </div>
         @if ($d->badgeItems !== [])

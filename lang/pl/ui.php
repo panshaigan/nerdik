@@ -856,6 +856,7 @@ return [
         'activity_series_label' => 'Cykl: :name',
         'no_events_or_activities' => 'Brak pasujących wydarzeń lub aktywności.',
         'participants_count' => 'Uczestnicy',
+        'discussion_messages_count' => 'Wiadomości w dyskusji',
         'participants_filled_max' => ':filled / :max',
         'only_events' => 'Tylko wydarzenia',
         'only_activities' => 'Tylko aktywności',
@@ -1702,7 +1703,6 @@ return [
     ],
     'discussions' => [
         'tab' => 'Dyskusja',
-        'tab_with_count' => '{1} Dyskusja (:count)|[2,4] Dyskusja (:count)|[5,*] Dyskusji (:count)',
         'settings' => 'Ustawienia dyskusji',
         'read_audience' => 'Kto może czytać',
         'write_audience' => 'Kto może pisać',

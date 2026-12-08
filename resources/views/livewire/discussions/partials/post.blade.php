@@ -72,8 +72,8 @@
             @if ($canReply)
                 <x-button
                     icon="o-arrow-uturn-left"
-                    class="btn-ghost btn-xs btn-square"
-                    :tooltip-top="__('ui.discussions.reply')"
+                    class="btn-ghost btn-xs btn-square discussion-action-tooltip"
+                    :tooltip="__('ui.discussions.reply')"
                     :aria-label="__('ui.discussions.reply')"
                     wire:click="startReply({{ $post->id }})"
                 />
@@ -81,8 +81,8 @@
             @if ($canEdit)
                 <x-button
                     icon="o-pencil"
-                    class="btn-ghost btn-xs btn-square"
-                    :tooltip-top="__('ui.common.edit')"
+                    class="btn-ghost btn-xs btn-square discussion-action-tooltip"
+                    :tooltip="__('ui.common.edit')"
                     :aria-label="__('ui.common.edit')"
                     wire:click="startEdit({{ $post->id }})"
                 />
@@ -90,8 +90,8 @@
             @if ($canDelete && $isOwnPost)
                 <x-button
                     icon="o-trash"
-                    class="btn-ghost btn-xs btn-square text-error"
-                    :tooltip-top="__('ui.common.delete')"
+                    class="btn-ghost btn-xs btn-square text-error discussion-action-tooltip"
+                    :tooltip="__('ui.common.delete')"
                     :aria-label="__('ui.common.delete')"
                     wire:click="deletePost({{ $post->id }})"
                     wire:confirm="{{ __('ui.discussions.delete_confirm') }}"
@@ -100,8 +100,8 @@
             @if ($canModerate && ! $post->isHidden())
                 <x-button
                     icon="o-eye-slash"
-                    class="btn-ghost btn-xs btn-square"
-                    :tooltip-top="__('ui.discussions.hide')"
+                    class="btn-ghost btn-xs btn-square discussion-action-tooltip"
+                    :tooltip="__('ui.discussions.hide')"
                     :aria-label="__('ui.discussions.hide')"
                     wire:click="hidePost({{ $post->id }})"
                 />
@@ -109,8 +109,8 @@
             @if ($canModerate && $post->isHidden())
                 <x-button
                     icon="o-eye"
-                    class="btn-ghost btn-xs btn-square"
-                    :tooltip-top="__('ui.discussions.unhide')"
+                    class="btn-ghost btn-xs btn-square discussion-action-tooltip"
+                    :tooltip="__('ui.discussions.unhide')"
                     :aria-label="__('ui.discussions.unhide')"
                     wire:click="unhidePost({{ $post->id }})"
                 />
@@ -118,8 +118,8 @@
             @if ($canReport)
                 <x-button
                     icon="o-flag"
-                    class="btn-ghost btn-xs btn-square"
-                    :tooltip-top="__('ui.discussions.report')"
+                    class="btn-ghost btn-xs btn-square discussion-action-tooltip"
+                    :tooltip="__('ui.discussions.report')"
                     :aria-label="__('ui.discussions.report')"
                     wire:click="openReport({{ $post->id }})"
                 />

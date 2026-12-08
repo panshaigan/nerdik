@@ -30,3 +30,22 @@
     align-items: center;
     line-height: 1;
 }
+
+/**
+ * Discussion actions: Mary uses lg:tooltip; show DaisyUI tips at all breakpoints
+ * and keep them above overflow:hidden tab panels.
+ */
+[data-ui='discussion-panel'] .discussion-action-tooltip[data-tip] {
+    @apply tooltip tooltip-top;
+}
+
+[data-ui='discussion-panel'] .discussion-action-tooltip[data-tip]::before,
+[data-ui='discussion-panel'] .discussion-action-tooltip[data-tip]::after {
+    z-index: 50;
+}
+
+.ui-activity-show-hero.ui-content-card [data-ui='tabs-panels']:has([data-ui='discussion-panel']),
+.ui-event-show-hero.ui-content-card [data-ui='tabs-panels']:has([data-ui='discussion-panel']),
+[data-ui='group-show-tabs-shell'] [data-ui='tabs-panels'] {
+    overflow: visible;
+}

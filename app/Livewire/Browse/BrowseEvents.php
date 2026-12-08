@@ -22,6 +22,7 @@ use App\Support\Browse\BrowseListingFilterBag;
 use App\Support\Browse\BrowseListingQuery;
 use App\Support\Browse\BrowseSearchState;
 use App\Support\Browse\BrowseSearchUrl;
+use App\Support\Discussions\DiscussionPostCount;
 use App\Support\Ui\BrowseListingCardPresenter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -640,6 +641,8 @@ class BrowseEvents extends Component
                 ->all()
             : [];
         $eventProgrammeActivityCounts = $eventShowReadCache->programmeActivityCounts($visibleEventIds);
+        $activityDiscussionPostCounts = DiscussionPostCount::countsForDiscussableIds('activity', $visibleActivityIds);
+        $eventDiscussionPostCounts = DiscussionPostCount::countsForDiscussableIds('event', $visibleEventIds);
 
         $browsingReturnUrl = BrowseSearchUrl::returnUrlFromFilterBag(
             $this->browseFilterBag(),
@@ -655,6 +658,8 @@ class BrowseEvents extends Component
             'mapFeaturesUrl' => route('search.map-features'),
             'mapFocusCoords' => $this->mapFocusCoordinates(),
             'eventProgrammeActivityCounts' => $eventProgrammeActivityCounts,
+            'activityDiscussionPostCounts' => $activityDiscussionPostCounts,
+            'eventDiscussionPostCounts' => $eventDiscussionPostCounts,
             'interestedEventIds' => $interestedEventIds,
             'interestedActivityIds' => $interestedActivityIds,
             'participatingActivityIds' => $participatingActivityIds,

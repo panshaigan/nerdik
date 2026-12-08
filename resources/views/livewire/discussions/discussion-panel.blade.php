@@ -7,9 +7,9 @@
                 @if ($canShowAudienceSettings)
                     <x-button
                         size="sm"
-                        class="btn-ghost"
+                        class="btn-ghost discussion-action-tooltip"
                         icon="o-cog-6-tooth"
-                        :tooltip-top="$showSettings ? __('ui.common.close') : __('ui.discussions.settings')"
+                        :tooltip="$showSettings ? __('ui.common.close') : __('ui.discussions.settings')"
                         :aria-label="$showSettings ? __('ui.common.close') : __('ui.discussions.settings')"
                         wire:click="$toggle('showSettings')"
                         data-ui="discussion-settings-toggle"
@@ -17,9 +17,9 @@
                 @endif
                 <x-button
                     size="sm"
-                    class="btn-ghost"
+                    class="btn-ghost discussion-action-tooltip"
                     :icon="$discussion->isLocked() ? 'o-lock-open' : 'o-lock-closed'"
-                    :tooltip-top="$discussion->isLocked() ? __('ui.discussions.unlock') : __('ui.discussions.lock')"
+                    :tooltip="$discussion->isLocked() ? __('ui.discussions.unlock') : __('ui.discussions.lock')"
                     :aria-label="$discussion->isLocked() ? __('ui.discussions.unlock') : __('ui.discussions.lock')"
                     wire:click="toggleLock"
                     data-ui="discussion-lock-toggle"

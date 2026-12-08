@@ -95,6 +95,7 @@ class DiscussionPanel extends Component
     {
         $this->replyToId = $postId;
         $this->editingPostId = null;
+        $this->js("document.querySelector('[data-ui=\"discussion-composer\"]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })");
     }
 
     public function cancelReply(): void

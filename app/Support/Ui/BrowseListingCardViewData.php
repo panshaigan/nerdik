@@ -34,6 +34,7 @@ final readonly class BrowseListingCardViewData
         public bool $showParticipants,
         public int $participantsFilled,
         public ?int $participantsMax,
+        public int $discussionPostCount,
         public array $badgeItems,
         public string $cardModifierClass,
         public string $dataUiPrefix,

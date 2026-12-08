@@ -296,6 +296,28 @@ class DiscussionEngineTest extends TestCase
         ]);
 
         $this->assertSame(3, DiscussionPostCount::forSubject($activity));
-        $this->assertStringContainsString('3', DiscussionTabLabel::forCount(3));
+        $this->assertStringContainsString('badge badge-primary', DiscussionTabLabel::forCount(3));
+        $this->assertStringContainsString('>3<', DiscussionTabLabel::forCount(3));
+    }
+
+    public function test_private_group_owner_can_save_everyone_audiences(): void
+    {
+        $owner = User::factory()->create();
+        $group = Group::factory()->create(['created_by' => $owner->id]);
+
+        $this->assertTrue(app(DiscussionDefaultAudienceService::class)->canOfferEveryoneRead($group));
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($group);
+
+        $updated = app(DiscussionSettingsService::class)->updateAudiences(
+            $discussion,
+            $group,
+            $owner,
+            DiscussionAudience::Everyone,
+            DiscussionAudience::Everyone,
+        );
+
+        $this->assertSame(DiscussionAudience::Everyone, $updated->fresh()->read_audience);
+        $this->assertSame(DiscussionAudience::Everyone, $updated->fresh()->write_audience);
     }
 }

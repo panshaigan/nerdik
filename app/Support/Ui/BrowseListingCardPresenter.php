@@ -30,6 +30,7 @@ final class BrowseListingCardPresenter
         array $interestedIds,
         ?string $returnUrl = null,
         ?bool $showDetailsLink = null,
+        int $discussionPostCount = 0,
     ): BrowseListingCardViewData {
         $return = safe_return_url($returnUrl) ?? browsing_return_url();
         $currentUser = auth()->user();
@@ -73,6 +74,7 @@ final class BrowseListingCardPresenter
             showParticipants: $showParticipants,
             participantsFilled: $participantsFilled,
             participantsMax: $participantsMax,
+            discussionPostCount: $discussionPostCount,
             badgeItems: $this->badgeGroupBuilder->build(
                 $activity,
                 ActivityBadgeGroupConfig::browseCard(),
@@ -100,6 +102,7 @@ final class BrowseListingCardPresenter
         array $interestedIds,
         ?string $returnUrl = null,
         ?int $confirmedActivitiesCount = null,
+        int $discussionPostCount = 0,
     ): BrowseListingCardViewData {
         $return = safe_return_url($returnUrl) ?? browsing_return_url();
         $currentUser = auth()->user();
@@ -140,6 +143,7 @@ final class BrowseListingCardPresenter
             showParticipants: false,
             participantsFilled: 0,
             participantsMax: null,
+            discussionPostCount: $discussionPostCount,
             badgeItems: $this->eventSlotTypeBadgeItems($event),
             cardModifierClass: 'ui-card-event',
             dataUiPrefix: 'event-card',

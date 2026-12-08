@@ -35,4 +35,28 @@ final class DiscussionPostCount
             ->whereNull('hidden_at')
             ->count();
     }
+
+    /**
+     * @param  list<int>  $discussableIds
+     * @return array<int, int>
+     */
+    public static function countsForDiscussableIds(string $morphType, array $discussableIds): array
+    {
+        $discussableIds = array_values(array_unique(array_map(intval(...), $discussableIds)));
+        if ($discussableIds === []) {
+            return [];
+        }
+
+        return DiscussionPost::query()
+            ->join('discussions', 'discussions.id', '=', 'discussion_posts.discussion_id')
+            ->where('discussions.discussable_type', $morphType)
+            ->where('discussions.key', Discussion::DEFAULT_KEY)
+            ->whereIn('discussions.discussable_id', $discussableIds)
+            ->whereNull('discussion_posts.hidden_at')
+            ->groupBy('discussions.discussable_id')
+            ->selectRaw('discussions.discussable_id as subject_id, count(*) as aggregate')
+            ->pluck('aggregate', 'subject_id')
+            ->mapWithKeys(fn (mixed $count, mixed $id): array => [(int) $id => (int) $count])
+            ->all();
+    }
 }

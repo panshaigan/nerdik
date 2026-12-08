@@ -56,6 +56,7 @@
                 <x-cards.listing-card
                     :listing="$activity"
                     :interested-ids="$interestedActivityIds ?? []"
+                    :discussion-post-count="(int) ($discussionPostCounts[$activity->id] ?? 0)"
                 />
             @empty
                 <div class="col-span-full rounded-xl border border-base-300 bg-base-100 p-6 text-center opacity-80">
