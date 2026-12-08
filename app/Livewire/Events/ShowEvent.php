@@ -116,7 +116,11 @@ class ShowEvent extends Component
         $this->tab = $this->normalizeTab($value);
         if (! in_array($this->tab, $this->mountedTabs, true)) {
             $this->mountedTabs[] = $this->tab;
+
+            return;
         }
+
+        $this->skipRender();
     }
 
     public function focusPlanProposeHero(): void

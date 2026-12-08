@@ -212,6 +212,10 @@
                                 <span>{{ __('ui.profile.contact_absences_stat') }}</span>
                                 <span class="font-semibold tabular-nums text-base-content" data-ui="user-contact-popover-absence-count">{{ $absenceCount }}</span>
                             </div>
+                            <div class="flex items-center justify-between gap-3 text-sm text-base-content/65">
+                                <span>{{ __('ui.profile.contact_discussion_posts_stat') }}</span>
+                                <span class="font-semibold tabular-nums text-base-content" data-ui="user-contact-popover-discussion-post-count">{{ $discussionPostCount }}</span>
+                            </div>
                         </div>
                     </div>
                 </x-tab>

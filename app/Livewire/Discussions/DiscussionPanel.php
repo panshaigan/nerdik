@@ -17,6 +17,7 @@ use App\Services\Discussions\DiscussionProvisionerService;
 use App\Services\Discussions\DiscussionSettingsService;
 use App\Services\Discussions\DiscussionSubjectResolver;
 use App\Support\Discussions\DiscussionContextRegistry;
+use App\Support\RichText;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -274,6 +275,18 @@ class DiscussionPanel extends Component
         /** @var LengthAwarePaginator<int, DiscussionPost> $posts */
         $posts = $postQuery->paginatedPosts($discussion, $viewer, $page);
 
+        $replyPreview = null;
+        if ($this->replyToId !== null) {
+            $replyPost = DiscussionPost::query()
+                ->where('discussion_id', $discussion->id)
+                ->whereKey($this->replyToId)
+                ->first();
+
+            if ($replyPost !== null && ! $replyPost->isHidden()) {
+                $replyPreview = RichText::excerpt($replyPost->body, 96, 'discussion');
+            }
+        }
+
         return view('livewire.discussions.discussion-panel', [
             'subject' => $subject,
             'discussion' => $discussion,
@@ -285,6 +298,7 @@ class DiscussionPanel extends Component
             'canOfferEveryoneRead' => $defaults->canOfferEveryoneRead($subject),
             'supportsContext' => $registry->supportsContext($subject),
             'discussionEditorConfig' => $this->discussionEditorConfig(),
+            'replyPreview' => $replyPreview,
         ]);
     }
 

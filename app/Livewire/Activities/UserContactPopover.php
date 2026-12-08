@@ -5,6 +5,7 @@ namespace App\Livewire\Activities;
 use App\Enums\UserRequestType;
 use App\Models\Activity;
 use App\Models\ActivityUser;
+use App\Models\DiscussionPost;
 use App\Models\Group;
 use App\Models\Organization;
 use App\Models\Tag;
@@ -232,6 +233,7 @@ class UserContactPopover extends Component
             'participationStatsByType' => $this->participationStatsByType($targetUser->id),
             'hostBanCount' => $reputation['ban_count'],
             'absenceCount' => $reputation['absence_count'],
+            'discussionPostCount' => $this->discussionPostCount($targetUser->id),
             'contacts' => $this->resolveContactSections($targetUser, $canViewContact),
             'activityInviteOptions' => $this->resolveActivityInviteOptions($viewer, $targetUser),
             'organizationInviteOptions' => $this->resolveOrganizationInviteOptions($viewer, $targetUser),
@@ -551,6 +553,14 @@ class UserContactPopover extends Component
      *     },
      * }
      */
+    private function discussionPostCount(int $userId): int
+    {
+        return DiscussionPost::query()
+            ->where('user_id', $userId)
+            ->whereNull('hidden_at')
+            ->count();
+    }
+
     private function emptyState(): array
     {
         return [
@@ -563,6 +573,7 @@ class UserContactPopover extends Component
             'participationStatsByType' => [],
             'hostBanCount' => 0,
             'absenceCount' => 0,
+            'discussionPostCount' => 0,
             'contacts' => [
                 'email' => null,
                 'facebook' => null,

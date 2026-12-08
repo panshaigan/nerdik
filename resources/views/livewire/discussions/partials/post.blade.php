@@ -25,14 +25,23 @@
 >
     <div class="overflow-visible border-b border-base-300/60 px-4 py-3">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <x-user-badge
-                :user="$post->user"
-                size="sm"
-                avatar-only
-                :contact-wire-key="'discussion-post-'.$post->id"
-                class="shrink-0"
-            />
-            <span class="text-sm font-semibold text-base-content">{{ $post->user?->displayName() }}</span>
+            @auth
+                <livewire:activities.user-badge-contact
+                    :user="$post->user"
+                    size="sm"
+                    name-class="text-sm font-semibold text-base-content"
+                    container-class="inline-flex min-w-0 max-w-full shrink-0"
+                    wire:key="discussion-post-author-{{ $post->id }}"
+                />
+            @else
+                <x-user-badge
+                    :user="$post->user"
+                    size="sm"
+                    :contact-popover="false"
+                    name-class="text-sm font-semibold text-base-content"
+                    class="shrink-0"
+                />
+            @endauth
             <span class="text-base-content/30" aria-hidden="true">·</span>
             <time class="text-xs text-base-content/55" datetime="{{ $post->created_at?->toIso8601String() }}">
                 {{ $post->created_at?->diffForHumans() }}

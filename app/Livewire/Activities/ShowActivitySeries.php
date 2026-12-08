@@ -84,7 +84,11 @@ class ShowActivitySeries extends Component
 
         if (! in_array($this->tab, $this->mountedTabs, true)) {
             $this->mountedTabs[] = $this->tab;
+
+            return;
         }
+
+        $this->skipRender();
     }
 
     protected function resetSeriesListingPages(): void

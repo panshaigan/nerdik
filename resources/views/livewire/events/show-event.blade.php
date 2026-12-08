@@ -321,7 +321,6 @@
                     <livewire:discussions.discussion-panel
                         discussable-type="event"
                         :discussable-id="$eventId"
-                        :active-tab="$tab"
                         :focus-post-id="$post"
                         wire:key="event-discussion-{{ $eventId }}"
                     />

@@ -721,6 +721,7 @@ return [
         'contact_reputation_section' => 'Reputation',
         'contact_host_bans_stat' => 'Banned by hosts',
         'contact_absences_stat' => 'Marked absent',
+        'contact_discussion_posts_stat' => 'Discussion messages',
         'contact_no_hosted_activities' => 'No hosted activities yet.',
         'contact_no_played_activities' => 'No participated activities yet.',
         'ban_user' => 'Ban',

@@ -7,6 +7,7 @@ namespace Tests\Feature\Discussions;
 use App\Enums\DiscussionAudience;
 use App\Enums\GroupVisibility;
 use App\Livewire\Activities\ShowActivity;
+use App\Livewire\Activities\UserContactPopover;
 use App\Livewire\Discussions\DiscussionPanel;
 use App\Models\Activity;
 use App\Models\ActivityUser;
@@ -298,6 +299,28 @@ class DiscussionEngineTest extends TestCase
         $this->assertSame(3, DiscussionPostCount::forSubject($activity));
         $this->assertStringContainsString('badge badge-primary', DiscussionTabLabel::forCount(3));
         $this->assertStringContainsString('>3<', DiscussionTabLabel::forCount(3));
+    }
+
+    public function test_user_contact_popover_includes_discussion_post_count(): void
+    {
+        $viewer = User::factory()->create();
+        $author = User::factory()->create();
+        $activity = Activity::factory()->selfHosted()->create(['created_by' => $author->id]);
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($activity);
+        $discussion->update(['write_audience' => DiscussionAudience::Everyone]);
+
+        DiscussionPost::factory()->count(2)->create([
+            'discussion_id' => $discussion->id,
+            'user_id' => $author->id,
+        ]);
+
+        Livewire::actingAs($viewer)
+            ->test(UserContactPopover::class, [
+                'targetUserId' => $author->id,
+            ])
+            ->assertSee(__('ui.profile.contact_discussion_posts_stat'))
+            ->assertSeeHtml('data-ui="user-contact-popover-discussion-post-count"')
+            ->assertSee('2');
     }
 
     public function test_private_group_owner_can_save_everyone_audiences(): void

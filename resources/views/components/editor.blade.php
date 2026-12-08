@@ -44,6 +44,31 @@
                         }
                     }
                 },
+                loadTinyMceScript() {
+                    if (typeof tinymce !== 'undefined') {
+                        return Promise.resolve();
+                    }
+
+                    const src = 'https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js';
+
+                    if (! window.__nerdikTinyMceLoading) {
+                        window.__nerdikTinyMceLoading = new Promise((resolve, reject) => {
+                            const existing = [...document.scripts].find((script) => script.src === src);
+                            const script = existing ?? document.createElement('script');
+
+                            if (! existing) {
+                                script.src = src;
+                                script.referrerPolicy = 'origin';
+                                document.head.appendChild(script);
+                            }
+
+                            script.addEventListener('load', () => resolve(), { once: true });
+                            script.addEventListener('error', () => reject(new Error('TinyMCE failed to load')), { once: true });
+                        });
+                    }
+
+                    return window.__nerdikTinyMceLoading;
+                },
                 mountTinyMce() {
                     const target = this.$refs.tinymce;
                     if (!target || typeof tinymce === 'undefined') {
@@ -133,10 +158,16 @@
                     }
                 },
                 init() {
-                    this.mountTinyMce();
+                    this.loadTinyMceScript()
+                        .then(() => this.mountTinyMce())
+                        .catch((error) => console.warn('TinyMCE load', error));
 
                     const runReconcile = () => {
-                        this.$nextTick(() => this.reconcileAfterMorph());
+                        this.$nextTick(() => {
+                            this.loadTinyMceScript()
+                                .then(() => this.reconcileAfterMorph())
+                                .catch((error) => console.warn('TinyMCE reconcile load', error));
+                        });
                     };
 
                     if (typeof Livewire !== 'undefined' && typeof Livewire.hook === 'function') {

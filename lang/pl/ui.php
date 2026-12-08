@@ -721,6 +721,7 @@ return [
         'contact_reputation_section' => 'Reputacja',
         'contact_host_bans_stat' => 'Banowanie przez gospodarzy',
         'contact_absences_stat' => 'Oznaczenia nieobecności',
+        'contact_discussion_posts_stat' => 'Wiadomości w dyskusjach',
         'contact_no_hosted_activities' => 'Brak prowadzonych aktywności.',
         'contact_no_played_activities' => 'Brak aktywności, w których uczestniczysz.',
         'ban_user' => 'Banuj',

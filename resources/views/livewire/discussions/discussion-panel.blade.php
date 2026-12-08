@@ -118,16 +118,16 @@
 
         @auth
             @if ($canWrite)
-                @once
-                    @push('scripts')
-                        <script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js" referrerpolicy="origin"></script>
-                    @endpush
-                @endonce
                 <div class="overflow-visible border-t border-base-300 pt-4" data-ui="discussion-composer">
                     @if ($replyToId)
-                        <div class="mb-2 flex items-center justify-between text-xs text-base-content/70">
-                            <span>{{ __('ui.discussions.replying') }}</span>
-                            <button type="button" class="link" wire:click="cancelReply">{{ __('ui.common.cancel') }}</button>
+                        <div class="mb-2 flex items-start justify-between gap-2 text-xs text-base-content/70">
+                            <div class="min-w-0">
+                                <span class="font-medium text-base-content/80">{{ __('ui.discussions.replying') }}</span>
+                                @if (filled($replyPreview ?? null))
+                                    <span class="mt-0.5 block truncate text-base-content/55">{{ $replyPreview }}</span>
+                                @endif
+                            </div>
+                            <button type="button" class="link shrink-0" wire:click="cancelReply">{{ __('ui.common.cancel') }}</button>
                         </div>
                     @endif
 

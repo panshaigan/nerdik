@@ -44,6 +44,10 @@
     z-index: 50;
 }
 
+[data-ui='discussion-panel'] .discussion-action-tooltip:is(:hover, :focus-visible) {
+    @apply bg-base-200/80;
+}
+
 .ui-activity-show-hero.ui-content-card [data-ui='tabs-panels']:has([data-ui='discussion-panel']),
 .ui-event-show-hero.ui-content-card [data-ui='tabs-panels']:has([data-ui='discussion-panel']),
 [data-ui='group-show-tabs-shell'] [data-ui='tabs-panels'] {
