@@ -54,21 +54,52 @@
                                 $acceptSlotSelectOptions = $freeSlots->map(fn ($s) => [
                                     'id' => $s->id,
                                     'name' => $s->proposalAcceptOptionLabel(),
+                                    'short' => (string) $s->name,
                                 ])->values()->all();
+                                $proposalSlotAlpineOptions = collect($acceptSlotSelectOptions)
+                                    ->map(fn (array $option): array => [
+                                        'id' => $option['id'],
+                                        'short' => $option['short'],
+                                    ])
+                                    ->values()
+                                    ->all();
                             @endphp
                             <div
-                                class="w-full min-w-0 sm:flex-1"
+                                class="ui-proposal-slot-select-display w-full min-w-0 sm:flex-1"
                                 wire:key="proposal-accept-{{ $proposal->id }}"
                                 data-ui="event-show-proposal-slot-select"
+                                x-data="{
+                                    slotOptions: @js($proposalSlotAlpineOptions),
+                                    placeholder: @js(__('ui.events.choose_slot_or_auto')),
+                                    selected: @entangle('proposalAcceptSlotId.'.$proposal->id).live,
+                                    closedLabel() {
+                                        if (this.selected === '' || this.selected === null) {
+                                            return this.placeholder;
+                                        }
+
+                                        const match = this.slotOptions.find(
+                                            (option) => String(option.id) === String(this.selected),
+                                        );
+
+                                        return match ? match.short : this.placeholder;
+                                    },
+                                }"
                             >
-                                <x-select
-                                    wire:model="proposalAcceptSlotId.{{ $proposal->id }}"
-                                    :options="$acceptSlotSelectOptions"
-                                    :placeholder="__('ui.events.choose_slot_or_auto')"
-                                    placeholder-value=""
-                                    class="select-sm ui-select-truncate-closed w-full min-w-0 max-w-full"
-                                    :error-field="'proposalAcceptSlot.'.$proposal->id"
-                                />
+                                <div class="ui-proposal-slot-select-native">
+                                    <span
+                                        class="ui-proposal-slot-closed-label text-base-content"
+                                        x-text="closedLabel()"
+                                        aria-hidden="true"
+                                    ></span>
+                                    <x-select
+                                        wire:model="proposalAcceptSlotId.{{ $proposal->id }}"
+                                        :options="$acceptSlotSelectOptions"
+                                        :placeholder="__('ui.events.choose_slot_or_auto')"
+                                        placeholder-value=""
+                                        class="select-sm ui-select-truncate-closed ui-proposal-slot-select-control w-full min-w-0 max-w-full"
+                                        :error-field="'proposalAcceptSlot.'.$proposal->id"
+                                    />
+                                </div>
                             </div>
                         @endif
                         <div class="flex shrink-0 items-center gap-2" data-ui="event-show-proposal-action-buttons">
@@ -76,7 +107,9 @@
                                 <x-button
                                     type="button"
                                     class="btn-success btn-square btn-sm shrink-0"
-                                    :title="__('ui.events.accept')"
+                                    :tooltip="__('ui.events.accept')"
+                                    :tooltip-top="true"
+                                    :aria-label="__('ui.events.accept')"
                                     wire:click="acceptPendingProposal({{ $proposal->id }})"
                                     wire:loading.attr="disabled"
                                     data-ui="event-show-proposal-accept"
@@ -87,8 +120,22 @@
                             @endif
                             <x-button
                                 type="button"
+                                class="btn-error btn-square btn-sm shrink-0"
+                                :tooltip="__('ui.events.reject')"
+                                :tooltip-top="true"
+                                :aria-label="__('ui.events.reject')"
+                                wire:click="rejectPendingProposal({{ $proposal->id }})"
+                                wire:loading.attr="disabled"
+                                data-ui="event-show-proposal-reject"
+                            >
+                                <span class="sr-only">{{ __('ui.events.reject') }}</span>
+                                <x-icon name="o-x-mark" class="h-5 w-5" />
+                            </x-button>
+                            <x-button
+                                type="button"
                                 class="btn-ghost btn-square btn-sm shrink-0"
                                 :tooltip="__('ui.events.ignore')"
+                                :tooltip-top="true"
                                 :aria-label="__('ui.events.ignore')"
                                 wire:click="ignorePendingProposal({{ $proposal->id }})"
                                 wire:loading.attr="disabled"
@@ -96,17 +143,6 @@
                             >
                                 <span class="sr-only">{{ __('ui.events.ignore') }}</span>
                                 <x-icon name="o-eye-slash" class="h-5 w-5" />
-                            </x-button>
-                            <x-button
-                                type="button"
-                                class="btn-error btn-square btn-sm shrink-0"
-                                :title="__('ui.events.reject')"
-                                wire:click="rejectPendingProposal({{ $proposal->id }})"
-                                wire:loading.attr="disabled"
-                                data-ui="event-show-proposal-reject"
-                            >
-                                <span class="sr-only">{{ __('ui.events.reject') }}</span>
-                                <x-icon name="o-x-mark" class="h-5 w-5" />
                             </x-button>
                         </div>
                     </div>

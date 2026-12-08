@@ -85,22 +85,52 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        padding-inline-end: 2.75rem;
+        padding-inline-end: 3rem;
+        background-position: right 0.5rem center;
     }
 
     /*
      * Mobile WebKit often ignores select ellipsis; fade out overflow at the chevron.
      */
-    .ui-select-truncate-closed.select::after {
+    .ui-select-truncate-closed.select:not(.ui-proposal-slot-select-control)::after {
         content: '';
         position: absolute;
         inset-block: 1px;
-        inset-inline-end: 1px;
-        width: 2.75rem;
+        inset-inline-end: 2.25rem;
+        width: 2rem;
         pointer-events: none;
         border-start-end-radius: inherit;
         border-end-end-radius: inherit;
         background: linear-gradient(to right, transparent, var(--ui-field-bg) 50%);
+    }
+
+    .ui-proposal-slot-select-native {
+        display: grid;
+        min-width: 0;
+    }
+
+    .ui-proposal-slot-select-native > * {
+        grid-area: 1 / 1;
+        min-width: 0;
+    }
+
+    .ui-proposal-slot-select-native .ui-proposal-slot-closed-label {
+        z-index: 1;
+        align-self: center;
+        margin-inline: 0.75rem 3rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        pointer-events: none;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+    }
+
+    .ui-proposal-slot-select-native .ui-proposal-slot-select-control.select > select {
+        color: transparent;
+        -webkit-text-fill-color: transparent;
+        padding-inline-end: 3rem;
+        background-position: right 0.5rem center;
     }
 
     [data-ui='event-show-proposal-actions'] {
