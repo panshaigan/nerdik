@@ -110,7 +110,7 @@ class ActivityProposalDecisionServiceTest extends TestCase
     }
 
     #[Test]
-    public function reject_without_notify_marks_rejected_and_skips_notification(): void
+    public function ignore_keeps_proposal_pending_without_notification_or_drafting_activity(): void
     {
         Notification::fake();
 
@@ -125,15 +125,38 @@ class ActivityProposalDecisionServiceTest extends TestCase
             'status' => ActivityProposalStatus::Pending,
         ]);
 
-        app(ActivityProposalDecisionService::class)->reject($proposal, notify: false);
+        app(ActivityProposalDecisionService::class)->ignore($proposal);
 
         $proposal->refresh();
         $activity->refresh();
 
-        $this->assertSame(ActivityProposalStatus::Rejected, $proposal->status);
-        $this->assertNull($proposal->accepted_slot_id);
-        $this->assertSame(Activity::HOSTING_MODE_DRAFT, (int) $activity->hosting_mode);
+        $this->assertSame(ActivityProposalStatus::Pending, $proposal->status);
+        $this->assertNotNull($proposal->ignored_at);
+        $this->assertSame(Activity::HOSTING_MODE_PROPOSED_TO_EVENT, (int) $activity->hosting_mode);
         Notification::assertNothingSent();
+    }
+
+    #[Test]
+    public function unignore_clears_ignored_at_while_proposal_stays_pending(): void
+    {
+        $owner = User::factory()->create();
+        $proposer = User::factory()->create();
+        $event = Event::factory()->create(['created_by' => $owner->id]);
+        $activity = Activity::factory()->create($this->fittingActivityAttributes($proposer));
+        $proposal = ActivityProposal::factory()->create([
+            'activity_id' => $activity->id,
+            'event_id' => $event->id,
+            'created_by' => $proposer->id,
+            'status' => ActivityProposalStatus::Pending,
+            'ignored_at' => now(),
+        ]);
+
+        app(ActivityProposalDecisionService::class)->unignore($proposal);
+
+        $proposal->refresh();
+
+        $this->assertSame(ActivityProposalStatus::Pending, $proposal->status);
+        $this->assertNull($proposal->ignored_at);
     }
 
     #[Test]

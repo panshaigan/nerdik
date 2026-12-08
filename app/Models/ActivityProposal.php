@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ActivityProposalStatus;
 use App\Models\Concerns\PrunesExpiredSoftDeletes;
 use App\Traits\HasMetaColumns;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,13 +24,29 @@ class ActivityProposal extends Model
         'updated_by',
         'preferred_start_time',
         'status',
+        'ignored_at',
         'accepted_slot_id',
     ];
 
     protected $casts = [
         'status' => ActivityProposalStatus::class,
         'preferred_start_time' => 'datetime',
+        'ignored_at' => 'datetime',
     ];
+
+    public function scopePendingReview(Builder $query): Builder
+    {
+        return $query
+            ->where('status', ActivityProposalStatus::Pending)
+            ->whereNull('ignored_at');
+    }
+
+    public function scopeIgnoredByOrganizer(Builder $query): Builder
+    {
+        return $query
+            ->where('status', ActivityProposalStatus::Pending)
+            ->whereNotNull('ignored_at');
+    }
 
     public function activity(): BelongsTo
     {

@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\ActivityProposalStatus;
 use App\Models\Activity;
 use App\Models\ActivityProposal;
 use App\Models\Event;
@@ -26,7 +25,7 @@ class EventShowReadCache
 
     private const INTERESTED_COUNT_VERSION = 'v1';
 
-    private const PENDING_PROPOSALS_VERSION = 'v2';
+    private const PENDING_PROPOSALS_VERSION = 'v3';
 
     private const TTL_SECONDS = 300;
 
@@ -155,44 +154,77 @@ class EventShowReadCache
     }
 
     /**
-     * Pending activity proposal count for organizer shell tab visibility and label badge.
+     * Organizer inbox counts: pending review (excludes ignored) and ignored-but-still-pending.
      * Invalidated when proposals change + TTL.
+     *
+     * @return array{pending: int, ignored: int}
      */
-    public function pendingProposalsCount(int $eventId): int
+    public function proposalInboxCounts(int $eventId): array
     {
         $key = $this->pendingProposalsKey($eventId);
 
-        /** @var array{count: int}|null $cached */
+        /** @var array{pending: int, ignored: int}|array{count: int}|null $cached */
         $cached = Cache::get($key);
-        if (is_array($cached) && array_key_exists('count', $cached)) {
-            return max(0, (int) $cached['count']);
+        if (is_array($cached) && array_key_exists('pending', $cached) && array_key_exists('ignored', $cached)) {
+            return [
+                'pending' => max(0, (int) $cached['pending']),
+                'ignored' => max(0, (int) $cached['ignored']),
+            ];
         }
 
         return Cache::lock($this->lockKey('pending_proposals', $eventId), self::LOCK_SECONDS)
-            ->block(self::LOCK_WAIT_SECONDS, function () use ($eventId, $key): int {
-                /** @var array{count: int}|null $cached */
+            ->block(self::LOCK_WAIT_SECONDS, function () use ($eventId, $key): array {
+                /** @var array{pending: int, ignored: int}|array{count: int}|null $cached */
                 $cached = Cache::get($key);
-                if (is_array($cached) && array_key_exists('count', $cached)) {
-                    return max(0, (int) $cached['count']);
+                if (is_array($cached) && array_key_exists('pending', $cached) && array_key_exists('ignored', $cached)) {
+                    return [
+                        'pending' => max(0, (int) $cached['pending']),
+                        'ignored' => max(0, (int) $cached['ignored']),
+                    ];
                 }
 
-                $count = ActivityProposal::query()
-                    ->where('event_id', $eventId)
-                    ->where('status', ActivityProposalStatus::Pending)
-                    ->count();
+                $baseQuery = ActivityProposal::query()->where('event_id', $eventId);
 
-                Cache::put($key, ['count' => $count], now()->addSeconds(self::TTL_SECONDS));
+                $counts = [
+                    'pending' => (clone $baseQuery)->pendingReview()->count(),
+                    'ignored' => (clone $baseQuery)->ignoredByOrganizer()->count(),
+                ];
 
-                return $count;
+                Cache::put($key, $counts, now()->addSeconds(self::TTL_SECONDS));
+
+                return $counts;
             });
     }
 
     /**
-     * Whether the event has at least one pending activity proposal (organizer shell tab visibility).
+     * Pending review count for organizer shell tab badge (excludes ignored).
+     */
+    public function pendingProposalsCount(int $eventId): int
+    {
+        return $this->proposalInboxCounts($eventId)['pending'];
+    }
+
+    public function ignoredProposalsCount(int $eventId): int
+    {
+        return $this->proposalInboxCounts($eventId)['ignored'];
+    }
+
+    /**
+     * Whether the event has at least one proposal awaiting organizer review.
      */
     public function hasPendingProposals(int $eventId): bool
     {
         return $this->pendingProposalsCount($eventId) > 0;
+    }
+
+    /**
+     * Whether the organizer proposals tab should be available (pending or ignored rows).
+     */
+    public function hasOrganizerProposalInbox(int $eventId): bool
+    {
+        $counts = $this->proposalInboxCounts($eventId);
+
+        return $counts['pending'] > 0 || $counts['ignored'] > 0;
     }
 
     public function forgetPendingProposalsFlag(int $eventId): void

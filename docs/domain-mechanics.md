@@ -56,9 +56,10 @@ If no fitting slot exists, proposal remains pending.
 ## Manual Accept/Reject
 
 - Accept assigns the activity to a chosen free slot (or auto-selects a fitting free slot when no slot ID is provided).
-- Reject clears accepted slot and marks proposal rejected.
-- Ignore is the same as reject but skips notifying the proposal creator.
-- Decision triggers status updates and (except ignore) notifications to the proposal creator.
+- Reject clears accepted slot, marks proposal rejected, and notifies the creator.
+- Ignore keeps the proposal pending but sets `ignored_at` so it leaves the organizer inbox without notifying the creator; the activity stays proposed to the event until accept or reject.
+- Unignore clears `ignored_at` and returns the proposal to the organizer inbox.
+- Accept/reject trigger status updates and notifications to the proposal creator; ignore/unignore do not.
 
 ## Organizer Schedule Without Proposal
 

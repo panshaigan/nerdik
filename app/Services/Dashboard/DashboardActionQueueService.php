@@ -77,7 +77,7 @@ class DashboardActionQueueService
     private function organizerPendingProposals(User $user): Collection
     {
         return ActivityProposal::query()
-            ->where('status', ActivityProposalStatus::Pending)
+            ->pendingReview()
             ->whereHas('event', fn ($query) => $query->managedByUser($user->id))
             ->with(['activity', 'event'])
             ->orderByDesc('created_at')

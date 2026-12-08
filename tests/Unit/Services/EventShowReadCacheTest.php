@@ -209,7 +209,7 @@ class EventShowReadCacheTest extends TestCase
         $cache = app(EventShowReadCache::class);
 
         $this->assertFalse($cache->hasPendingProposals((int) $event->id));
-        $this->assertTrue(Cache::has('event_show.pending_proposals.v2.'.$event->id));
+        $this->assertTrue(Cache::has('event_show.pending_proposals.v3.'.$event->id));
 
         ActivityProposal::factory()->create([
             'event_id' => $event->id,
@@ -218,9 +218,37 @@ class EventShowReadCacheTest extends TestCase
             'status' => ActivityProposalStatus::Pending,
         ]);
 
-        $this->assertFalse(Cache::has('event_show.pending_proposals.v2.'.$event->id));
+        $this->assertFalse(Cache::has('event_show.pending_proposals.v3.'.$event->id));
 
         $this->assertTrue($cache->hasPendingProposals((int) $event->id));
+    }
+
+    public function test_ignored_proposals_do_not_count_toward_pending_badge_but_keep_inbox_visible(): void
+    {
+        config(['cache.default' => 'array']);
+
+        $owner = User::factory()->create();
+        $event = Event::factory()->public()->create(['created_by' => $owner->id]);
+        $activity = Activity::factory()->create([
+            'created_by' => $owner->id,
+            'updated_by' => $owner->id,
+            'hosting_mode' => Activity::HOSTING_MODE_PROPOSED_TO_EVENT,
+        ]);
+
+        ActivityProposal::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $activity->id,
+            'created_by' => $owner->id,
+            'status' => ActivityProposalStatus::Pending,
+            'ignored_at' => now(),
+        ]);
+
+        $cache = app(EventShowReadCache::class);
+
+        $this->assertFalse($cache->hasPendingProposals((int) $event->id));
+        $this->assertTrue($cache->hasOrganizerProposalInbox((int) $event->id));
+        $this->assertSame(0, $cache->pendingProposalsCount((int) $event->id));
+        $this->assertSame(1, $cache->ignoredProposalsCount((int) $event->id));
     }
 
     public function test_pending_proposal_save_does_not_invalidate_programme_stats_cache(): void

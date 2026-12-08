@@ -303,11 +303,11 @@
                 @endif
             </x-tab>
 
-            @if ($canManageEvent && $hasPendingProposals)
+            @if ($canManageEvent && $hasOrganizerProposalInbox)
                 <x-tab
                     name="proposals"
                     :label="__('ui.events.show_proposals')"
-                    :badge="(string) $pendingProposalsCount"
+                    :badge="$hasPendingProposals ? (string) $pendingProposalsCount : null"
                     badge-class="badge-primary"
                     class="!p-0"
                     data-ui="event-show-tab-proposals"

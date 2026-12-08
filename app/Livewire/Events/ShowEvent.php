@@ -446,9 +446,14 @@ class ShowEvent extends Component
         $pendingProposalsCount = $canManageEvent
             ? $eventShowReadCache->pendingProposalsCount((int) $event->id)
             : 0;
+        $ignoredProposalsCount = $canManageEvent
+            ? $eventShowReadCache->ignoredProposalsCount((int) $event->id)
+            : 0;
         $hasPendingProposals = $canManageEvent && $pendingProposalsCount > 0;
+        $hasOrganizerProposalInbox = $canManageEvent
+            && $eventShowReadCache->hasOrganizerProposalInbox((int) $event->id);
 
-        if ($this->tab === 'proposals' && (! $canManageEvent || ! $hasPendingProposals)) {
+        if ($this->tab === 'proposals' && (! $canManageEvent || ! $hasOrganizerProposalInbox)) {
             $this->tab = 'plan';
             if (! in_array('plan', $this->mountedTabs, true)) {
                 $this->mountedTabs[] = 'plan';
@@ -497,7 +502,9 @@ class ShowEvent extends Component
             'attachedActivityIds' => $eventActivityIds,
             'eventSignupPressureBlocksDelete' => $event->organiserHardDeleteBlockedWhileActive(),
             'hasPendingProposals' => $hasPendingProposals,
+            'hasOrganizerProposalInbox' => $hasOrganizerProposalInbox,
             'pendingProposalsCount' => $pendingProposalsCount,
+            'ignoredProposalsCount' => $ignoredProposalsCount,
             'canManageEvent' => $canManageEvent,
             'hasInterest' => $hasInterest,
             'interestedActivityIds' => $interestedActivityIds,

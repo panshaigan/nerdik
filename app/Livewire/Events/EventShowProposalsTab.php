@@ -50,6 +50,8 @@ class EventShowProposalsTab extends Component
      */
     public array $proposalAcceptSlotId = [];
 
+    public bool $showIgnoredProposals = false;
+
     public function placeholder(): string
     {
         return <<<'HTML'
@@ -103,14 +105,9 @@ class EventShowProposalsTab extends Component
         $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
 
-        $proposal = ActivityProposal::query()
-            ->whereKey($proposalId)
-            ->where('event_id', $this->eventId)
-            ->firstOrFail();
+        $proposal = $this->pendingReviewProposalOrFail($proposalId);
 
-        if ($proposal->status !== ActivityProposalStatus::Pending) {
-            $this->warning(__('ui.status.proposal_not_pending'));
-
+        if ($proposal === null) {
             return;
         }
 
@@ -166,19 +163,38 @@ class EventShowProposalsTab extends Component
 
     public function rejectPendingProposal(int $proposalId, ActivityProposalDecisionService $decisions): void
     {
-        $this->decidePendingProposal($proposalId, $decisions, notify: true);
+        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        abort_unless(auth()->user()?->canModifyEntity($event), 403);
+
+        $proposal = $this->pendingReviewProposalOrFail($proposalId);
+
+        if ($proposal === null) {
+            return;
+        }
+
+        $decisions->reject($proposal);
+        $this->dispatch('event-show-shell-refresh');
+        $this->success(__('ui.status.proposal_rejected'));
     }
 
     public function ignorePendingProposal(int $proposalId, ActivityProposalDecisionService $decisions): void
     {
-        $this->decidePendingProposal($proposalId, $decisions, notify: false);
+        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        abort_unless(auth()->user()?->canModifyEntity($event), 403);
+
+        $proposal = $this->pendingReviewProposalOrFail($proposalId);
+
+        if ($proposal === null) {
+            return;
+        }
+
+        $decisions->ignore($proposal);
+        $this->dispatch('event-show-shell-refresh');
+        $this->success(__('ui.status.proposal_ignored'));
     }
 
-    private function decidePendingProposal(
-        int $proposalId,
-        ActivityProposalDecisionService $decisions,
-        bool $notify,
-    ): void {
+    public function unignoreProposal(int $proposalId, ActivityProposalDecisionService $decisions): void
+    {
         $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
 
@@ -187,15 +203,36 @@ class EventShowProposalsTab extends Component
             ->where('event_id', $this->eventId)
             ->firstOrFail();
 
-        if ($proposal->status !== ActivityProposalStatus::Pending) {
-            $this->warning(__('ui.status.proposal_not_pending'));
+        if ($proposal->status !== ActivityProposalStatus::Pending || $proposal->ignored_at === null) {
+            $this->warning(__('ui.status.proposal_not_ignored'));
 
             return;
         }
 
-        $decisions->reject($proposal, notify: $notify);
+        $decisions->unignore($proposal);
         $this->dispatch('event-show-shell-refresh');
-        $this->success(__($notify ? 'ui.status.proposal_rejected' : 'ui.status.proposal_ignored'));
+        $this->success(__('ui.status.proposal_unignored'));
+    }
+
+    public function toggleIgnoredProposals(): void
+    {
+        $this->showIgnoredProposals = ! $this->showIgnoredProposals;
+    }
+
+    private function pendingReviewProposalOrFail(int $proposalId): ?ActivityProposal
+    {
+        $proposal = ActivityProposal::query()
+            ->whereKey($proposalId)
+            ->where('event_id', $this->eventId)
+            ->firstOrFail();
+
+        if ($proposal->status !== ActivityProposalStatus::Pending || $proposal->ignored_at !== null) {
+            $this->warning(__('ui.status.proposal_not_pending'));
+
+            return null;
+        }
+
+        return $proposal;
     }
 
     public function render(ActivityBadgeGroupBuilder $badgeGroupBuilder): View
@@ -218,12 +255,18 @@ class EventShowProposalsTab extends Component
 
         $pendingProposals = $event->proposals()
             ->with(['activity.tags.translations', 'activity.tags.tagCategory', 'activity.activityType', 'creator', 'proposedSlots'])
-            ->where('status', ActivityProposalStatus::Pending)
+            ->pendingReview()
             ->orderBy('created_at')
             ->get();
 
+        $ignoredProposals = $event->proposals()
+            ->with(['activity.tags.translations', 'activity.tags.tagCategory', 'activity.activityType', 'creator', 'proposedSlots'])
+            ->ignoredByOrganizer()
+            ->orderByDesc('ignored_at')
+            ->get();
+
         $proposalBadgeItemsByProposalId = [];
-        foreach ($pendingProposals as $proposal) {
+        foreach ($pendingProposals->concat($ignoredProposals) as $proposal) {
             $pa = $proposal->activity;
             if ($pa !== null) {
                 $proposalBadgeItemsByProposalId[(int) $proposal->id] = $badgeGroupBuilder->build(
@@ -236,6 +279,7 @@ class EventShowProposalsTab extends Component
         return view('livewire.events.event-show-proposals-tab', [
             'event' => $event,
             'pendingProposals' => $pendingProposals,
+            'ignoredProposals' => $ignoredProposals,
             'proposalBadgeItemsByProposalId' => $proposalBadgeItemsByProposalId,
             'freeSlotsAllForProposals' => $freeSlotsAllForProposals,
         ]);

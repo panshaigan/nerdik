@@ -88,20 +88,39 @@ class ActivityProposalDecisionService
     }
 
     /**
-     * Reject a proposal (optionally without notifying the creator — "ignore").
-     * Caller must ensure the proposal is still pending.
+     * Reject a proposal and notify the creator.
+     * Caller must ensure the proposal is still pending and not ignored-only.
      */
-    public function reject(ActivityProposal $proposal, bool $notify = true): void
+    public function reject(ActivityProposal $proposal): void
     {
         $proposal->update([
             'status' => ActivityProposalStatus::Rejected,
             'accepted_slot_id' => null,
+            'ignored_at' => null,
         ]);
         $this->hostingModes->markRejectedProposal($proposal->activity);
 
-        if ($notify) {
-            $proposal->creator?->notify(new ProposalRejectedNotification($proposal->fresh(['activity', 'event'])));
-        }
+        $proposal->creator?->notify(new ProposalRejectedNotification($proposal->fresh(['activity', 'event'])));
+    }
+
+    /**
+     * Hide a pending proposal from the organizer inbox without notifying the creator.
+     */
+    public function ignore(ActivityProposal $proposal): void
+    {
+        $proposal->update([
+            'ignored_at' => now(),
+        ]);
+    }
+
+    /**
+     * Return an organizer-ignored proposal to the pending inbox.
+     */
+    public function unignore(ActivityProposal $proposal): void
+    {
+        $proposal->update([
+            'ignored_at' => null,
+        ]);
     }
 
     public function detachActivityFromSlot(Event $event, Slot $slot): bool
