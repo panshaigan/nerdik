@@ -127,6 +127,8 @@ class DiscussionDigestNotificationTest extends TestCase
         Notification::assertNothingSent();
 
         $this->travelTo('2026-06-01 14:00:00');
+
+        Notification::fake();
         $this->artisan('notifications:discussion-digest')->assertExitCode(0);
         Notification::assertNothingSent();
     }
@@ -171,7 +173,7 @@ class DiscussionDigestNotificationTest extends TestCase
             $user->profile()->update(['timezone' => 'UTC']);
         }
 
-        $event = Event::factory()->create(['created_by' => $organizer->id]);
+        $event = Event::factory()->public()->create(['created_by' => $organizer->id]);
         $event->maintainers()->attach($maintainer->id);
         $follower->interestedEvents()->attach($event->id);
 
