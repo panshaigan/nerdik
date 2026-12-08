@@ -44,13 +44,25 @@ final class DiscussionMentionSuggestionService
             }
         }
 
-        $userQuery = User::query()
-            ->whereIn('id', $this->mentionableUserIds($subject, $discussion)->all())
-            ->orderBy('nickname');
+        $contextUserIds = $this->mentionableUserIds($subject, $discussion)
+            ->map(static fn (int $id): int => $id)
+            ->values();
+
+        $userQuery = User::query();
 
         if ($needle !== '') {
             $userQuery->whereRaw('LOWER(nickname) LIKE ?', ['%'.addcslashes($needle, '%_\\').'%']);
         }
+
+        if ($contextUserIds->isNotEmpty()) {
+            $placeholders = implode(', ', array_fill(0, $contextUserIds->count(), '?'));
+            $userQuery->orderByRaw(
+                'CASE WHEN id IN ('.$placeholders.') THEN 0 ELSE 1 END',
+                $contextUserIds->all(),
+            );
+        }
+
+        $userQuery->orderBy('nickname');
 
         foreach ($userQuery->limit(15)->get(['id', 'nickname']) as $user) {
             $items[] = [

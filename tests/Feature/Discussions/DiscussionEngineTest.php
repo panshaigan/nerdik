@@ -201,6 +201,47 @@ class DiscussionEngineTest extends TestCase
             });
     }
 
+    public function test_mention_suggestions_include_all_users_with_context_users_first(): void
+    {
+        $host = User::factory()->create();
+        $participant = User::factory()->create(['nickname' => 'baa_in_context']);
+        $outsider = User::factory()->create(['nickname' => 'aaa_outsider']);
+
+        $activity = Activity::factory()->selfHosted()->create(['created_by' => $host->id]);
+        ActivityUser::query()->create([
+            'activity_id' => $activity->id,
+            'user_id' => $host->id,
+        ]);
+        ActivityUser::query()->create([
+            'activity_id' => $activity->id,
+            'user_id' => $participant->id,
+        ]);
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($activity);
+        $items = app(DiscussionMentionSuggestionService::class)->suggestions(
+            $activity,
+            $discussion,
+            $host,
+            'aa',
+        );
+
+        $userIds = collect($items)
+            ->where('type', 'user')
+            ->pluck('id')
+            ->values()
+            ->all();
+
+        $this->assertContains('user:'.$outsider->id, $userIds);
+        $this->assertContains('user:'.$participant->id, $userIds);
+
+        $participantIndex = array_search('user:'.$participant->id, $userIds, true);
+        $outsiderIndex = array_search('user:'.$outsider->id, $userIds, true);
+
+        $this->assertIsInt($participantIndex);
+        $this->assertIsInt($outsiderIndex);
+        $this->assertLessThan($outsiderIndex, $participantIndex);
+    }
+
     public function test_event_discussion_submit_accepts_editor_body_argument(): void
     {
         $user = User::factory()->create();
