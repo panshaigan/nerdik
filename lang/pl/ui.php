@@ -136,7 +136,7 @@ return [
         'privacy' => 'Prywatność',
         'terms' => 'Regulamin',
         'features' => 'Funkcje',
-        'contact' => 'Konta',
+        'contact' => 'Kontakt',
     ],
     'welcome' => [
         'tagline' => 'Tagline placeholder',

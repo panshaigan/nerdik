@@ -70,10 +70,11 @@
     }
 
     .ui-select-truncate-closed.select {
+        position: relative;
         display: flex;
         min-width: 0;
         max-width: 100%;
-        overflow: hidden;
+        overflow: clip;
     }
 
     .ui-select-truncate-closed.select > select {
@@ -85,6 +86,26 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         padding-inline-end: 2.75rem;
+    }
+
+    /*
+     * Mobile WebKit often ignores select ellipsis; fade out overflow at the chevron.
+     */
+    .ui-select-truncate-closed.select::after {
+        content: '';
+        position: absolute;
+        inset-block: 1px;
+        inset-inline-end: 1px;
+        width: 2.75rem;
+        pointer-events: none;
+        border-start-end-radius: inherit;
+        border-end-end-radius: inherit;
+        background: linear-gradient(to right, transparent, var(--ui-field-bg) 50%);
+    }
+
+    [data-ui='event-show-proposal-actions'] {
+        max-width: 100%;
+        overflow: hidden;
     }
 
     /*

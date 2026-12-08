@@ -209,7 +209,7 @@ class EventShowReadCacheTest extends TestCase
         $cache = app(EventShowReadCache::class);
 
         $this->assertFalse($cache->hasPendingProposals((int) $event->id));
-        $this->assertTrue(Cache::has('event_show.pending_proposals.v1.'.$event->id));
+        $this->assertTrue(Cache::has('event_show.pending_proposals.v2.'.$event->id));
 
         ActivityProposal::factory()->create([
             'event_id' => $event->id,
@@ -218,7 +218,7 @@ class EventShowReadCacheTest extends TestCase
             'status' => ActivityProposalStatus::Pending,
         ]);
 
-        $this->assertFalse(Cache::has('event_show.pending_proposals.v1.'.$event->id));
+        $this->assertFalse(Cache::has('event_show.pending_proposals.v2.'.$event->id));
 
         $this->assertTrue($cache->hasPendingProposals((int) $event->id));
     }

@@ -443,7 +443,10 @@ class ShowEvent extends Component
         [$confirmedActivitiesCount, $confirmedParticipantsCount, $availablePlaces] = $eventShowReadCache->programmeStats($event->id);
         $availablePlacesLabel = $availablePlaces === null ? '∞' : (string) $availablePlaces;
 
-        $hasPendingProposals = $canManageEvent && $eventShowReadCache->hasPendingProposals((int) $event->id);
+        $pendingProposalsCount = $canManageEvent
+            ? $eventShowReadCache->pendingProposalsCount((int) $event->id)
+            : 0;
+        $hasPendingProposals = $canManageEvent && $pendingProposalsCount > 0;
 
         if ($this->tab === 'proposals' && (! $canManageEvent || ! $hasPendingProposals)) {
             $this->tab = 'plan';
@@ -494,6 +497,7 @@ class ShowEvent extends Component
             'attachedActivityIds' => $eventActivityIds,
             'eventSignupPressureBlocksDelete' => $event->organiserHardDeleteBlockedWhileActive(),
             'hasPendingProposals' => $hasPendingProposals,
+            'pendingProposalsCount' => $pendingProposalsCount,
             'canManageEvent' => $canManageEvent,
             'hasInterest' => $hasInterest,
             'interestedActivityIds' => $interestedActivityIds,

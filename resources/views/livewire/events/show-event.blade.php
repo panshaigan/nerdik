@@ -304,7 +304,15 @@
             </x-tab>
 
             @if ($canManageEvent && $hasPendingProposals)
-                <x-tab name="proposals" :label="__('ui.events.show_proposals')" class="!p-0" data-ui="event-show-tab-proposals" icon="o-clipboard-document-list">
+                <x-tab
+                    name="proposals"
+                    :label="__('ui.events.show_proposals')"
+                    :badge="(string) $pendingProposalsCount"
+                    badge-class="badge-primary"
+                    class="!p-0"
+                    data-ui="event-show-tab-proposals"
+                    icon="o-clipboard-document-list"
+                >
                     @if (in_array('proposals', $mountedTabs, true))
                         <livewire:events.event-show-proposals-tab
                             lazy

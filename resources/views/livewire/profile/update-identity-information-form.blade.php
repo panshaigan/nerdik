@@ -135,26 +135,23 @@ new class extends Component
                 error-field="name"
                 inline
             />
-            <x-select
-                wire:model.live="organization_id"
-                label="{{ __('ui.profile.organization') }}"
-                :options="$organizationOptions"
-                :placeholder="__('ui.common.none')"
-                placeholder-value=""
-                error-field="organization_id"
-                inline
-                :disabled="count($organizationOptions) === 0"
-                :hint="count($organizationOptions) === 0 ? __('ui.organizations.empty') : null"
-            />
+            <div class="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2 sm:items-end">
+                <x-select
+                    wire:model.live="organization_id"
+                    label="{{ __('ui.profile.organization') }}"
+                    :options="$organizationOptions"
+                    :placeholder="__('ui.common.none')"
+                    placeholder-value=""
+                    error-field="organization_id"
+                    inline
+                    :disabled="count($organizationOptions) === 0"
+                    :hint="count($organizationOptions) === 0 ? __('ui.organizations.empty') : null"
+                />
 
-            <div
-                class="flex min-w-0 self-stretch flex-col justify-end"
-                data-ui="profile-organization-edit-wrap"
-            >
                 @if ($editableProfileOrganization !== null)
                     <x-button
                         :link="route('organizations.edit', $editableProfileOrganization)"
-                        class="btn-ghost btn-sm w-fit max-w-full"
+                        class="btn-ghost btn-sm w-fit max-w-full sm:mb-0.5"
                         icon="o-pencil"
                         wire:navigate
                         :aria-label="__('ui.organizations.edit').': '.$editableProfileOrganization->name"

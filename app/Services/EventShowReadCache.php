@@ -26,7 +26,7 @@ class EventShowReadCache
 
     private const INTERESTED_COUNT_VERSION = 'v1';
 
-    private const PENDING_PROPOSALS_VERSION = 'v1';
+    private const PENDING_PROPOSALS_VERSION = 'v2';
 
     private const TTL_SECONDS = 300;
 
@@ -155,36 +155,44 @@ class EventShowReadCache
     }
 
     /**
-     * Whether the event has at least one pending activity proposal (organizer shell tab visibility).
+     * Pending activity proposal count for organizer shell tab visibility and label badge.
      * Invalidated when proposals change + TTL.
      */
-    public function hasPendingProposals(int $eventId): bool
+    public function pendingProposalsCount(int $eventId): int
     {
         $key = $this->pendingProposalsKey($eventId);
 
-        /** @var array{value: bool}|null $cached */
+        /** @var array{count: int}|null $cached */
         $cached = Cache::get($key);
-        if (is_array($cached) && array_key_exists('value', $cached)) {
-            return (bool) $cached['value'];
+        if (is_array($cached) && array_key_exists('count', $cached)) {
+            return max(0, (int) $cached['count']);
         }
 
         return Cache::lock($this->lockKey('pending_proposals', $eventId), self::LOCK_SECONDS)
-            ->block(self::LOCK_WAIT_SECONDS, function () use ($eventId, $key): bool {
-                /** @var array{value: bool}|null $cached */
+            ->block(self::LOCK_WAIT_SECONDS, function () use ($eventId, $key): int {
+                /** @var array{count: int}|null $cached */
                 $cached = Cache::get($key);
-                if (is_array($cached) && array_key_exists('value', $cached)) {
-                    return (bool) $cached['value'];
+                if (is_array($cached) && array_key_exists('count', $cached)) {
+                    return max(0, (int) $cached['count']);
                 }
 
-                $has = ActivityProposal::query()
+                $count = ActivityProposal::query()
                     ->where('event_id', $eventId)
                     ->where('status', ActivityProposalStatus::Pending)
-                    ->exists();
+                    ->count();
 
-                Cache::put($key, ['value' => $has], now()->addSeconds(self::TTL_SECONDS));
+                Cache::put($key, ['count' => $count], now()->addSeconds(self::TTL_SECONDS));
 
-                return $has;
+                return $count;
             });
+    }
+
+    /**
+     * Whether the event has at least one pending activity proposal (organizer shell tab visibility).
+     */
+    public function hasPendingProposals(int $eventId): bool
+    {
+        return $this->pendingProposalsCount($eventId) > 0;
     }
 
     public function forgetPendingProposalsFlag(int $eventId): void
