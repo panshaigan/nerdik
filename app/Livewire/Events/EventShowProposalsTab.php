@@ -69,6 +69,7 @@ class EventShowProposalsTab extends Component
     public function mount(int $eventId): void
     {
         $this->eventId = $eventId;
+        $this->syncShowIgnoredWhenOnlyIgnoredRemain();
     }
 
     /**
@@ -189,6 +190,7 @@ class EventShowProposalsTab extends Component
         }
 
         $decisions->ignore($proposal);
+        $this->syncShowIgnoredWhenOnlyIgnoredRemain();
         $this->dispatch('event-show-shell-refresh');
         $this->success(__('ui.status.proposal_ignored'));
     }
@@ -217,6 +219,23 @@ class EventShowProposalsTab extends Component
     public function toggleIgnoredProposals(): void
     {
         $this->showIgnoredProposals = ! $this->showIgnoredProposals;
+    }
+
+    private function syncShowIgnoredWhenOnlyIgnoredRemain(): void
+    {
+        $hasPendingReview = ActivityProposal::query()
+            ->where('event_id', $this->eventId)
+            ->pendingReview()
+            ->exists();
+
+        $hasIgnored = ActivityProposal::query()
+            ->where('event_id', $this->eventId)
+            ->ignoredByOrganizer()
+            ->exists();
+
+        if (! $hasPendingReview && $hasIgnored) {
+            $this->showIgnoredProposals = true;
+        }
     }
 
     private function pendingReviewProposalOrFail(int $proposalId): ?ActivityProposal

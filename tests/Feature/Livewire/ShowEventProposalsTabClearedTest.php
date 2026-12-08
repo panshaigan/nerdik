@@ -123,6 +123,26 @@ class ShowEventProposalsTabClearedTest extends TestCase
             ->assertViewHas('hasOrganizerProposalInbox', true);
     }
 
+    public function test_only_ignored_proposals_open_ignored_list_by_default(): void
+    {
+        $owner = User::factory()->create();
+        $proposer = User::factory()->create();
+        $event = Event::factory()->public()->create(['created_by' => $owner->id]);
+        $activity = Activity::factory()->proposed()->create(['created_by' => $proposer->id]);
+        ActivityProposal::factory()->create([
+            'activity_id' => $activity->id,
+            'event_id' => $event->id,
+            'created_by' => $proposer->id,
+            'status' => ActivityProposalStatus::Pending,
+            'ignored_at' => now(),
+        ]);
+
+        Livewire::withoutLazyLoading()
+            ->actingAs($owner)
+            ->test(EventShowProposalsTab::class, ['eventId' => $event->id])
+            ->assertSet('showIgnoredProposals', true);
+    }
+
     public function test_unignore_restores_proposal_to_pending_inbox(): void
     {
         $owner = User::factory()->create();

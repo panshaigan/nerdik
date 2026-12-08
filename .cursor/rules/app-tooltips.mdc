@@ -5,11 +5,11 @@ alwaysApply: true
 
 # App tooltips (DaisyUI / Mary)
 
-When the user asks for a **tooltip**, they mean this app’s DaisyUI tooltip — **never** the browser `title` attribute (or `title=` as a stand-in).
+When the user asks for a **tooltip** (or “add a tooltip”), they mean this app’s **DaisyUI / Mary app tooltip** (`data-tip` + tooltip classes) — **never** the browser `title` attribute (or `title=` as a stand-in).
 
 ## Prefer
 
-- Mary buttons: `:tooltip`, `:tooltip-top`, `:tooltip-bottom`, `:tooltip-left`, `:tooltip-right` (sets `data-tip` + `lg:tooltip…`)
+- Mary buttons: `:tooltip` (sets `data-tip` + `lg:tooltip…`); add a scoped helper class when tips must show below `lg` (see discussion / event proposals patterns in `resources/css/ui/badges-tooltips.css`)
 - Raw / non-Mary hosts: DaisyUI classes `tooltip` / `tooltip-top|bottom|left|right` plus `data-tip="…"`
 - Pair with `:aria-label` (or visible text) for accessibility when the control is icon-only
 
@@ -28,14 +28,16 @@ DaisyUI tips use `::before` / `::after` and **are clipped** by any ancestor with
 
 When adding a tooltip:
 
-1. Put scroll on a **dedicated panel** (e.g. tab body), not on the tip host’s ancestors.
-2. Keep tooltip hosts and their chrome wrappers at `overflow: visible`.
-3. Overlay sheets already follow this for `[data-ui='overlay-sticky-tabs']` / `[data-overlay-sticky-footer]` in `resources/css/app.css` — do not reintroduce `overflow: hidden` on those chrome wrappers.
-4. If a new layout clips tips, fix overflow on the clipping ancestor (or raise tip `z-index`); do not fall back to `title=`.
+1. **Elevate z-index** — add `ui-tooltip-elevated` on the host **or** scoped CSS so `::before` / `::after` use `z-index: 50` (or higher). Tips must paint **closer to the user** than tab panels, cards, and sticky chrome. Never ship a new tooltip without this.
+2. Put scroll on a **dedicated panel** (e.g. tab body), not on the tip host’s ancestors.
+3. Keep tooltip hosts and their chrome wrappers at `overflow: visible`.
+4. Tab panels under `.ui-event-show-hero` default to `overflow: hidden`; if a tab hosts tooltips, extend `badges-tooltips.css` with a `:has([data-ui='…'])` overflow exception (same as discussion / proposals).
+5. Overlay sheets already follow this for `[data-ui='overlay-sticky-tabs']` / `[data-overlay-sticky-footer]` in `resources/css/app.css` — do not reintroduce `overflow: hidden` on those chrome wrappers.
+6. If a new layout still clips tips, fix overflow on the clipping ancestor; do not fall back to `title=`.
 
 ```blade
 {{-- GOOD --}}
-<x-button icon="o-star" :tooltip="__('ui.interests.add_to_interests')" :aria-label="__('ui.interests.add_to_interests')" />
+<x-button icon="o-star" class="ui-tooltip-elevated" :tooltip="__('ui.interests.add_to_interests')" :aria-label="__('ui.interests.add_to_interests')" />
 
 <button type="button" class="btn tooltip tooltip-top" data-tip="{{ __('ui.common.edit') }}" aria-label="{{ __('ui.common.edit') }}">…</button>
 

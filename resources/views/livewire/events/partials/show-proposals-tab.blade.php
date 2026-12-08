@@ -4,12 +4,12 @@
     class="ui-event-show-pending-proposals p-4 sm:p-6"
     data-ui="event-show-pending-proposals"
 >
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3" data-ui="event-show-proposals-header">
         <h3 class="text-lg font-semibold text-base-content">{{ __('ui.events.pending_proposals') }}</h3>
         @if ($ignoredProposals->isNotEmpty())
             <x-button
                 type="button"
-                class="btn-ghost btn-sm shrink-0 tooltip tooltip-top"
+                class="btn-ghost btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
                 :tooltip="$showIgnoredProposals ? __('ui.events.hide_ignored_proposals') : __('ui.events.show_ignored_proposals')"
                 :aria-label="$showIgnoredProposals ? __('ui.events.hide_ignored_proposals') : __('ui.events.show_ignored_proposals')"
                 wire:click="toggleIgnoredProposals"
@@ -95,7 +95,7 @@
                             @if (! $freeSlotsAllForProposals->isEmpty() && ! $freeSlots->isEmpty())
                                 <x-button
                                     type="button"
-                                    class="btn-success btn-square btn-sm shrink-0 tooltip tooltip-top"
+                                    class="btn-success btn-square btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
                                     :tooltip="__('ui.events.accept')"
                                     :aria-label="__('ui.events.accept')"
                                     wire:click="acceptPendingProposal({{ $proposal->id }})"
@@ -108,7 +108,7 @@
                             @endif
                             <x-button
                                 type="button"
-                                class="btn-error btn-square btn-sm shrink-0 tooltip tooltip-top"
+                                class="btn-error btn-square btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
                                 :tooltip="__('ui.events.reject')"
                                 :aria-label="__('ui.events.reject')"
                                 wire:click="rejectPendingProposal({{ $proposal->id }})"
@@ -120,7 +120,7 @@
                             </x-button>
                             <x-button
                                 type="button"
-                                class="btn-ghost btn-square btn-sm shrink-0 tooltip tooltip-top"
+                                class="btn-ghost btn-square btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
                                 :tooltip="__('ui.events.ignore')"
                                 :aria-label="__('ui.events.ignore')"
                                 wire:click="ignorePendingProposal({{ $proposal->id }})"
@@ -185,7 +185,7 @@
                         >
                             <x-button
                                 type="button"
-                                class="btn-ghost btn-square btn-sm shrink-0 tooltip tooltip-top"
+                                class="btn-ghost btn-square btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
                                 :tooltip="__('ui.events.unignore')"
                                 :aria-label="__('ui.events.unignore')"
                                 wire:click="unignoreProposal({{ $proposal->id }})"
