@@ -64,6 +64,7 @@ class EchoPrivateChannelGuestGuardTest extends TestCase
         foreach ([
             'resources/js/activities-echo.js',
             'resources/js/events-plan-counters-echo.js',
+            'resources/js/discussions-echo.js',
         ] as $relativePath) {
             $source = file_get_contents(base_path($relativePath));
 

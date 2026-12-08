@@ -1720,6 +1720,7 @@ return [
         'locked_read_only' => 'Dyskusja jest zablokowana. Pisać mogą tylko opiekunowie.',
         'locked_cannot_post' => 'Nie możesz pisać, gdy dyskusja jest zablokowana.',
         'load_older' => 'Starsze wiadomości',
+        'new_messages' => 'Nowe wiadomości',
         'empty' => 'Brak wiadomości. Zacznij rozmowę.',
         'reply' => 'Odpowiedz',
         'replying' => 'Odpowiedź na wiadomość',

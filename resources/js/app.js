@@ -403,6 +403,13 @@ function bootScopedRealtimeModules() {
                 ({ subscribeEventPlanCounterChannels }) => subscribeEventPlanCounterChannels(),
             ),
         );
+        loadOnce(
+            'discussion-realtime',
+            Boolean(document.body?.dataset?.userId),
+            () => import('./discussions-echo').then(
+                ({ subscribeDiscussionEchoChannels }) => subscribeDiscussionEchoChannels(),
+            ),
+        );
     });
 }
 

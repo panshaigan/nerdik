@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Discussions;
 
 use App\Enums\DiscussionAudience;
+use App\Enums\DiscussionPostBroadcastAction;
 use App\Models\Discussion;
 use App\Models\DiscussionPost;
 use App\Models\User;
@@ -18,11 +19,11 @@ use App\Services\Discussions\DiscussionSettingsService;
 use App\Services\Discussions\DiscussionSubjectResolver;
 use App\Support\Discussions\DiscussionContextRegistry;
 use App\Support\RichText;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Mary\Traits\Toast;
 
@@ -62,6 +63,8 @@ class DiscussionPanel extends Component
 
     public bool $showReportModal = false;
 
+    public int $streamTick = 0;
+
     public function mount(
         string $discussableType,
         int $discussableId,
@@ -80,16 +83,10 @@ class DiscussionPanel extends Component
         $this->resolveInitialPage($discussion);
     }
 
-    public function setDiscussionPage(int $page): void
+    #[On('discussion-page-changed')]
+    public function syncDiscussionPage(int $page): void
     {
         $this->discussionPage = max(1, $page);
-    }
-
-    public function loadOlder(): void
-    {
-        if ($this->discussionPage > 1) {
-            $this->discussionPage--;
-        }
     }
 
     public function startReply(int $postId): void
@@ -146,6 +143,7 @@ class DiscussionPanel extends Component
         $this->composerBody = '';
         $this->replyToId = null;
         $this->goToLastPage();
+        $this->notifyStreamChanged(DiscussionPostBroadcastAction::Created, forceLastPage: true);
         $this->success(__('ui.discussions.post_created'));
     }
 
@@ -169,6 +167,7 @@ class DiscussionPanel extends Component
         }
 
         $this->cancelEdit();
+        $this->notifyStreamChanged(DiscussionPostBroadcastAction::Updated);
         $this->success(__('ui.discussions.post_updated'));
     }
 
@@ -178,6 +177,7 @@ class DiscussionPanel extends Component
         abort_unless($user instanceof User, 403);
 
         $posts->delete($this->findPost($postId), $user);
+        $this->notifyStreamChanged(DiscussionPostBroadcastAction::Deleted);
         $this->success(__('ui.discussions.post_deleted'));
     }
 
@@ -187,6 +187,7 @@ class DiscussionPanel extends Component
         abort_unless($user instanceof User, 403);
 
         $posts->hide($this->findPost($postId), $user);
+        $this->notifyStreamChanged(DiscussionPostBroadcastAction::Hidden);
         $this->info(__('ui.discussions.post_hidden'));
     }
 
@@ -196,6 +197,7 @@ class DiscussionPanel extends Component
         abort_unless($user instanceof User, 403);
 
         $posts->restore($this->findPost($postId), $user);
+        $this->notifyStreamChanged(DiscussionPostBroadcastAction::Restored);
         $this->success(__('ui.discussions.post_unhidden'));
     }
 
@@ -275,13 +277,6 @@ class DiscussionPanel extends Component
         $access = app(DiscussionAccessService::class);
         $defaults = app(DiscussionDefaultAudienceService::class);
         $registry = app(DiscussionContextRegistry::class);
-        $postQuery = app(DiscussionPostQueryService::class);
-
-        $page = $this->resolvedPage($discussion, $postQuery);
-        $this->discussionPage = $page;
-
-        /** @var LengthAwarePaginator<int, DiscussionPost> $posts */
-        $posts = $postQuery->paginatedPosts($discussion, $viewer, $page);
 
         $replyPreview = null;
         if ($this->replyToId !== null) {
@@ -298,7 +293,6 @@ class DiscussionPanel extends Component
         return view('livewire.discussions.discussion-panel', [
             'subject' => $subject,
             'discussion' => $discussion,
-            'posts' => $posts,
             'canRead' => $access->canReadDiscussion($discussion, $viewer),
             'canWrite' => $access->canWriteDiscussion($discussion, $viewer),
             'canManage' => $access->canManageSettings($subject, $viewer),
@@ -366,22 +360,23 @@ class DiscussionPanel extends Component
         $this->discussionPage = $postQuery->lastPageNumber($discussion, Auth::user());
     }
 
-    private function resolvedPage(Discussion $discussion, DiscussionPostQueryService $postQuery): int
-    {
-        if ($this->discussionPage > 0) {
-            $last = $postQuery->lastPageNumber($discussion, Auth::user());
-
-            return min($this->discussionPage, $last);
-        }
-
-        return $postQuery->lastPageNumber($discussion, Auth::user());
-    }
-
     private function goToLastPage(): void
     {
         $this->discussionPage = app(DiscussionPostQueryService::class)->lastPageNumber(
             $this->discussion(),
             Auth::user(),
+        );
+    }
+
+    private function notifyStreamChanged(DiscussionPostBroadcastAction $action, bool $forceLastPage = false): void
+    {
+        $this->streamTick++;
+
+        $this->dispatch(
+            'discussion-posts-changed',
+            discussionId: $this->discussion()->id,
+            action: $action->value,
+            forceLastPage: $forceLastPage,
         );
     }
 }

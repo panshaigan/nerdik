@@ -1719,6 +1719,7 @@ return [
         'locked_read_only' => 'This discussion is locked. Only maintainers can post.',
         'locked_cannot_post' => 'You cannot post while this discussion is locked.',
         'load_older' => 'Load older messages',
+        'new_messages' => 'New messages',
         'empty' => 'No messages yet. Start the conversation.',
         'reply' => 'Reply',
         'replying' => 'Replying to a message',

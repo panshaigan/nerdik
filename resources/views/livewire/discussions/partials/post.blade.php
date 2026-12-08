@@ -109,7 +109,7 @@
                     class="btn-ghost btn-xs btn-square discussion-action-tooltip"
                     :tooltip="__('ui.discussions.reply')"
                     :aria-label="__('ui.discussions.reply')"
-                    wire:click="startReply({{ $post->id }})"
+                    wire:click="$parent.startReply({{ $post->id }})"
                 />
             @endif
             @if ($canEdit)
@@ -118,7 +118,7 @@
                     class="btn-ghost btn-xs btn-square discussion-action-tooltip"
                     :tooltip="__('ui.common.edit')"
                     :aria-label="__('ui.common.edit')"
-                    wire:click="startEdit({{ $post->id }})"
+                    wire:click="$parent.startEdit({{ $post->id }})"
                 />
             @endif
             @if ($canDelete && $isOwnPost)
@@ -127,7 +127,7 @@
                     class="btn-ghost btn-xs btn-square text-error discussion-action-tooltip"
                     :tooltip="__('ui.common.delete')"
                     :aria-label="__('ui.common.delete')"
-                    wire:click="deletePost({{ $post->id }})"
+                    wire:click="$parent.deletePost({{ $post->id }})"
                     wire:confirm="{{ __('ui.discussions.delete_confirm') }}"
                 />
             @endif
@@ -137,7 +137,7 @@
                     class="btn-ghost btn-xs btn-square discussion-action-tooltip"
                     :tooltip="__('ui.discussions.hide')"
                     :aria-label="__('ui.discussions.hide')"
-                    wire:click="hidePost({{ $post->id }})"
+                    wire:click="$parent.hidePost({{ $post->id }})"
                 />
             @endif
             @if ($canModerate && $post->isHidden())
@@ -146,7 +146,7 @@
                     class="btn-ghost btn-xs btn-square discussion-action-tooltip"
                     :tooltip="__('ui.discussions.unhide')"
                     :aria-label="__('ui.discussions.unhide')"
-                    wire:click="unhidePost({{ $post->id }})"
+                    wire:click="$parent.unhidePost({{ $post->id }})"
                 />
             @endif
             @if ($canReport)
@@ -155,7 +155,7 @@
                     class="btn-ghost btn-xs btn-square discussion-action-tooltip"
                     :tooltip="__('ui.discussions.report')"
                     :aria-label="__('ui.discussions.report')"
-                    wire:click="openReport({{ $post->id }})"
+                    wire:click="$parent.openReport({{ $post->id }})"
                 />
             @endif
             </div>

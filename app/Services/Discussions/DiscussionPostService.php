@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Discussions;
 
 use App\Enums\DiscussionMentionKind;
+use App\Enums\DiscussionPostBroadcastAction;
 use App\Models\Discussion;
 use App\Models\DiscussionMention;
 use App\Models\DiscussionPost;
@@ -55,7 +56,7 @@ final class DiscussionPostService
 
         $this->rateLimiter->hit($actor);
 
-        return DB::transaction(function () use ($discussion, $subject, $actor, $body, $replyToId): DiscussionPost {
+        $post = DB::transaction(function () use ($discussion, $subject, $actor, $body, $replyToId): DiscussionPost {
             $post = DiscussionPost::query()->create([
                 'discussion_id' => $discussion->id,
                 'user_id' => $actor->id,
@@ -70,6 +71,10 @@ final class DiscussionPostService
 
             return $post->fresh(['user', 'replyTo', 'mentions']);
         });
+
+        DiscussionBroadcaster::changed($discussion->id, DiscussionPostBroadcastAction::Created);
+
+        return $post;
     }
 
     public function update(DiscussionPost $post, Model $subject, User $actor, string $rawBody): DiscussionPost
@@ -87,7 +92,7 @@ final class DiscussionPostService
 
         $this->rateLimiter->hit($actor);
 
-        return DB::transaction(function () use ($post, $subject, $actor, $body): DiscussionPost {
+        $fresh = DB::transaction(function () use ($post, $subject, $actor, $body): DiscussionPost {
             $previousMentionKeys = $post->mentions()->pluck('target_key');
 
             $post->update([
@@ -102,19 +107,27 @@ final class DiscussionPostService
             $addedKeys = $newKeys->diff($previousMentionKeys);
 
             if ($addedKeys->isNotEmpty()) {
-                $fresh = $post->fresh(['mentions', 'discussion.discussable', 'replyTo']);
-                $this->notifications->dispatchForEditedPost($fresh, $actor, $addedKeys->all());
+                $updated = $post->fresh(['mentions', 'discussion.discussable', 'replyTo']);
+                $this->notifications->dispatchForEditedPost($updated, $actor, $addedKeys->all());
             }
 
             return $post->fresh(['user', 'replyTo', 'mentions']);
         });
+
+        DiscussionBroadcaster::changed($post->discussion_id, DiscussionPostBroadcastAction::Updated);
+
+        return $fresh;
     }
 
     public function delete(DiscussionPost $post, User $actor): void
     {
         abort_unless($this->access->canDeletePost($post, $actor), 403);
 
+        $discussionId = $post->discussion_id;
+
         $post->delete();
+
+        DiscussionBroadcaster::changed($discussionId, DiscussionPostBroadcastAction::Deleted);
     }
 
     public function hide(DiscussionPost $post, User $actor): void
@@ -125,6 +138,8 @@ final class DiscussionPostService
             'hidden_at' => now(),
             'hidden_by_id' => $actor->id,
         ]);
+
+        DiscussionBroadcaster::changed($post->discussion_id, DiscussionPostBroadcastAction::Hidden);
     }
 
     public function restore(DiscussionPost $post, User $actor): void
@@ -135,6 +150,8 @@ final class DiscussionPostService
             'hidden_at' => null,
             'hidden_by_id' => null,
         ]);
+
+        DiscussionBroadcaster::changed($post->discussion_id, DiscussionPostBroadcastAction::Restored);
     }
 
     public function report(DiscussionPost $post, User $actor, ?string $note): DiscussionReport

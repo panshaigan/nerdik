@@ -71,54 +71,13 @@
             </x-alert>
         @endif
 
-        @if ($posts->currentPage() > 1)
-            <div class="flex justify-center">
-                <x-button
-                    size="sm"
-                    class="btn-ghost"
-                    :label="__('ui.discussions.load_older')"
-                    wire:click="loadOlder"
-                    spinner="loadOlder"
-                    data-ui="discussion-load-older"
-                />
-            </div>
-        @endif
-
-        <div class="space-y-4 overflow-visible" data-ui="discussion-posts">
-            @forelse ($posts as $post)
-                @include('livewire.discussions.partials.post', ['post' => $post, 'canWrite' => $canWrite])
-            @empty
-                <p class="text-sm text-base-content/60">{{ __('ui.discussions.empty') }}</p>
-            @endforelse
-        </div>
-
-        @if ($posts->lastPage() > 1)
-            <div class="flex flex-wrap items-center justify-center gap-2 overflow-visible" data-ui="discussion-pagination">
-                @if ($posts->onFirstPage())
-                    <span class="btn btn-ghost btn-sm btn-disabled">{{ __('ui.discussions.page_prev') }}</span>
-                @else
-                    <x-button
-                        size="sm"
-                        class="btn-ghost"
-                        :label="__('ui.discussions.page_prev')"
-                        wire:click="setDiscussionPage({{ $posts->currentPage() - 1 }})"
-                    />
-                @endif
-                <span class="text-xs text-base-content/60">
-                    {{ __('ui.discussions.page_indicator', ['current' => $posts->currentPage(), 'last' => $posts->lastPage()]) }}
-                </span>
-                @if ($posts->hasMorePages())
-                    <x-button
-                        size="sm"
-                        class="btn-ghost"
-                        :label="__('ui.discussions.page_next')"
-                        wire:click="setDiscussionPage({{ $posts->currentPage() + 1 }})"
-                    />
-                @else
-                    <span class="btn btn-ghost btn-sm btn-disabled">{{ __('ui.discussions.page_next') }}</span>
-                @endif
-            </div>
-        @endif
+        <livewire:discussions.discussion-post-stream
+            :discussion-id="$discussion->id"
+            :discussion-page="$discussionPage"
+            :can-write="$canWrite"
+            :focus-post-id="$focusPostId"
+            wire:key="discussion-stream-{{ $discussion->id }}-{{ $streamTick }}"
+        />
 
         @auth
             @if ($canWrite)
@@ -196,12 +155,6 @@
         @else
             <p class="text-sm text-base-content/60">{{ __('ui.discussions.login_to_post') }}</p>
         @endauth
-    @endif
-
-    @if ($focusPostId)
-        <script>
-            document.getElementById('discussion-post-{{ $focusPostId }}')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        </script>
     @endif
 
     <x-modal wire:model="showReportModal" :title="__('ui.discussions.report_title')" class="backdrop-blur">
