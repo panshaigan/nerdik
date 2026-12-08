@@ -75,8 +75,22 @@
                         return;
                     }
 
+                    (tinymce.editors || []).forEach((editor) => {
+                        if (editor.targetElm?.id !== target.id) {
+                            return;
+                        }
+
+                        if (editor.targetElm !== target) {
+                            try {
+                                editor.remove();
+                            } catch (e) {
+                                console.warn('TinyMCE duplicate target cleanup', e);
+                            }
+                        }
+                    });
+
                     const existing = tinymce.get(target.id);
-                    if (existing?.getContainer?.()?.isConnected) {
+                    if (existing?.getContainer?.()?.isConnected && existing.targetElm === target) {
                         return;
                     }
 
@@ -145,10 +159,27 @@
                         }
                     });
                 },
+                composerHostVisible() {
+                    const target = this.$refs.tinymce;
+                    if (!target?.isConnected) {
+                        return false;
+                    }
+
+                    const tabPanel = target.closest('[role=tabpanel]');
+
+                    return tabPanel === null || tabPanel.offsetParent !== null;
+                },
                 reconcileAfterMorph() {
                     const target = this.$refs.tinymce;
                     if (!target?.isConnected) {
                         this.destroyTinyMce();
+
+                        return;
+                    }
+
+                    if (!this.composerHostVisible()) {
+                        this.destroyTinyMce();
+
                         return;
                     }
 

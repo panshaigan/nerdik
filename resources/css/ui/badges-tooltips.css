@@ -44,8 +44,24 @@
     z-index: 50;
 }
 
-[data-ui='discussion-panel'] .discussion-action-tooltip:is(:hover, :focus-visible) {
-    @apply bg-base-200/80;
+[data-ui='discussion-panel'] [data-ui='discussion-post-actions'] .discussion-action-tooltip {
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+[data-ui='discussion-panel'] [data-ui='discussion-post-actions'] .discussion-action-tooltip:is(:hover, :focus-visible) {
+    background-color: color-mix(in oklab, var(--color-base-content) 16%, transparent) !important;
+    color: var(--color-base-content) !important;
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-base-content) 12%, transparent);
+}
+
+[data-ui='discussion-panel'] [data-ui='discussion-post-actions'] .discussion-action-tooltip.text-error:is(:hover, :focus-visible) {
+    background-color: color-mix(in oklab, var(--color-error) 20%, transparent) !important;
+    color: var(--color-error) !important;
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-error) 24%, transparent);
 }
 
 .ui-activity-show-hero.ui-content-card [data-ui='tabs-panels']:has([data-ui='discussion-panel']),

@@ -11,7 +11,20 @@ return [
     |
     */
 
-    'posts_per_minute' => (int) env('DISCUSSION_POSTS_PER_MINUTE', 10),
+    'posts_per_minute' => (int) env('DISCUSSION_POSTS_PER_MINUTE', 3),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Short burst limit (create/edit)
+    |--------------------------------------------------------------------------
+    |
+    | Maximum posts allowed within the burst window before the per-minute cap.
+    |
+    */
+
+    'posts_burst' => (int) env('DISCUSSION_POSTS_BURST', 1),
+
+    'posts_burst_seconds' => (int) env('DISCUSSION_POSTS_BURST_SECONDS', 45),
 
     /*
     |--------------------------------------------------------------------------

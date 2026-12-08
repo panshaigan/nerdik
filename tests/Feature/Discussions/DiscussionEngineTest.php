@@ -10,10 +10,12 @@ use App\Livewire\Activities\ShowActivity;
 use App\Livewire\Activities\UserContactPopover;
 use App\Livewire\Discussions\DiscussionPanel;
 use App\Models\Activity;
+use App\Models\ActivitySeries;
 use App\Models\ActivityUser;
 use App\Models\Discussion;
 use App\Models\DiscussionPost;
 use App\Models\Event;
+use App\Models\EventSeries;
 use App\Models\Group;
 use App\Models\User;
 use App\Notifications\DiscussionNotification;
@@ -184,7 +186,7 @@ class DiscussionEngineTest extends TestCase
             ->assertSet('tab', 'discussion');
     }
 
-    public function test_rate_limit_rejects_eleventh_post_within_a_minute(): void
+    public function test_default_rate_limit_allows_only_one_post_per_burst_window(): void
     {
         Config::set('discussions.posts_per_minute', 10);
 
@@ -194,8 +196,55 @@ class DiscussionEngineTest extends TestCase
         $discussion->update(['write_audience' => DiscussionAudience::Everyone]);
 
         $service = app(DiscussionPostService::class);
+        $service->create($discussion, $activity, $user, '<p>Post 1</p>');
 
-        for ($i = 0; $i < 10; $i++) {
+        $this->expectException(ValidationException::class);
+
+        try {
+            $service->create($discussion, $activity, $user, '<p>Post 2</p>');
+        } finally {
+            $this->clearDiscussionRateLimits($user);
+        }
+    }
+
+    public function test_rate_limit_rejects_posts_beyond_burst_window(): void
+    {
+        Config::set('discussions.posts_burst', 2);
+        Config::set('discussions.posts_burst_seconds', 30);
+        Config::set('discussions.posts_per_minute', 20);
+
+        $user = User::factory()->create();
+        $activity = Activity::factory()->selfHosted()->create(['created_by' => $user->id]);
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($activity);
+        $discussion->update(['write_audience' => DiscussionAudience::Everyone]);
+
+        $service = app(DiscussionPostService::class);
+
+        $service->create($discussion, $activity, $user, '<p>Post 1</p>');
+        $service->create($discussion, $activity, $user, '<p>Post 2</p>');
+
+        $this->expectException(ValidationException::class);
+
+        try {
+            $service->create($discussion, $activity, $user, '<p>Post 3</p>');
+        } finally {
+            $this->clearDiscussionRateLimits($user);
+        }
+    }
+
+    public function test_rate_limit_rejects_posts_beyond_per_minute_cap(): void
+    {
+        Config::set('discussions.posts_burst', 20);
+        Config::set('discussions.posts_per_minute', 5);
+
+        $user = User::factory()->create();
+        $activity = Activity::factory()->selfHosted()->create(['created_by' => $user->id]);
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($activity);
+        $discussion->update(['write_audience' => DiscussionAudience::Everyone]);
+
+        $service = app(DiscussionPostService::class);
+
+        for ($i = 0; $i < 5; $i++) {
             $service->create($discussion, $activity, $user, '<p>Post '.$i.'</p>');
         }
 
@@ -204,8 +253,78 @@ class DiscussionEngineTest extends TestCase
         try {
             $service->create($discussion, $activity, $user, '<p>One too many</p>');
         } finally {
-            RateLimiter::clear('discussion-post:'.$user->id);
+            $this->clearDiscussionRateLimits($user);
         }
+    }
+
+    public function test_event_series_discussion_is_separate_from_event_discussion(): void
+    {
+        $user = User::factory()->create();
+        $series = EventSeries::factory()->create(['created_by' => $user->id]);
+        $event = Event::factory()->public()->create([
+            'created_by' => $user->id,
+            'event_series_id' => $series->id,
+        ]);
+
+        $seriesDiscussion = app(DiscussionProvisionerService::class)->defaultFor($series);
+        $eventDiscussion = app(DiscussionProvisionerService::class)->defaultFor($event);
+
+        $this->assertNotSame($seriesDiscussion->id, $eventDiscussion->id);
+
+        $eventDiscussion->update(['write_audience' => DiscussionAudience::Everyone, 'read_audience' => DiscussionAudience::Everyone]);
+        $seriesDiscussion->update(['read_audience' => DiscussionAudience::Everyone]);
+
+        app(DiscussionPostService::class)->create(
+            $eventDiscussion,
+            $event,
+            $user,
+            '<p>On the edition only</p>',
+        );
+
+        $this->assertSame(0, DiscussionPostCount::forSubject($series));
+        $this->assertSame(1, DiscussionPostCount::forSubject($event));
+
+        Livewire::actingAs($user)
+            ->test(DiscussionPanel::class, [
+                'discussableType' => 'event_series',
+                'discussableId' => $series->id,
+            ])
+            ->assertDontSee('On the edition only');
+    }
+
+    public function test_activity_series_discussion_is_separate_from_activity_discussion(): void
+    {
+        $user = User::factory()->create();
+        $series = ActivitySeries::factory()->create(['created_by' => $user->id]);
+        $activity = Activity::factory()->selfHosted()->create([
+            'created_by' => $user->id,
+            'activity_series_id' => $series->id,
+        ]);
+
+        $seriesDiscussion = app(DiscussionProvisionerService::class)->defaultFor($series);
+        $activityDiscussion = app(DiscussionProvisionerService::class)->defaultFor($activity);
+
+        $this->assertNotSame($seriesDiscussion->id, $activityDiscussion->id);
+
+        $activityDiscussion->update(['write_audience' => DiscussionAudience::Everyone]);
+        $seriesDiscussion->update(['read_audience' => DiscussionAudience::Everyone]);
+
+        app(DiscussionPostService::class)->create(
+            $activityDiscussion,
+            $activity,
+            $user,
+            '<p>On the session only</p>',
+        );
+
+        $this->assertSame(0, DiscussionPostCount::forSubject($series));
+        $this->assertSame(1, DiscussionPostCount::forSubject($activity));
+
+        Livewire::actingAs($user)
+            ->test(DiscussionPanel::class, [
+                'discussableType' => 'activity_series',
+                'discussableId' => $series->id,
+            ])
+            ->assertDontSee('On the session only');
     }
 
     public function test_public_group_owner_can_save_everyone_audiences(): void
@@ -342,5 +461,11 @@ class DiscussionEngineTest extends TestCase
 
         $this->assertSame(DiscussionAudience::Everyone, $updated->fresh()->read_audience);
         $this->assertSame(DiscussionAudience::Everyone, $updated->fresh()->write_audience);
+    }
+
+    private function clearDiscussionRateLimits(User $user): void
+    {
+        RateLimiter::clear('discussion-post:minute:'.$user->id);
+        RateLimiter::clear('discussion-post:burst:'.$user->id);
     }
 }

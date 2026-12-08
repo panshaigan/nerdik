@@ -132,35 +132,39 @@
                     @endif
 
                     @if ($editingPostId)
-                        <div class="mb-2 text-xs font-semibold text-base-content/70">{{ __('ui.discussions.editing_post') }}</div>
-                        <x-editor
-                            id="discussion-edit-editor-{{ $editingPostId }}"
-                            wire:model="editBody"
-                            :gpl-license="true"
-                            :config="$discussionEditorConfig"
-                            data-ui="discussion-edit-editor"
-                        />
-                        <div class="mt-2 flex gap-2">
-                            <x-button type="button" class="btn-primary btn-sm" :label="__('ui.common.save')" wire:click="saveEdit" spinner="saveEdit" />
-                            <x-button type="button" class="btn-ghost btn-sm" :label="__('ui.common.cancel')" wire:click="cancelEdit" />
+                        <div wire:key="discussion-edit-shell-{{ $editingPostId }}">
+                            <div class="mb-2 text-xs font-semibold text-base-content/70">{{ __('ui.discussions.editing_post') }}</div>
+                            <x-editor
+                                id="discussion-edit-editor-{{ $discussableType }}-{{ $discussableId }}-{{ $editingPostId }}"
+                                wire:model="editBody"
+                                :gpl-license="true"
+                                :config="$discussionEditorConfig"
+                                data-ui="discussion-edit-editor"
+                            />
+                            <div class="mt-2 flex gap-2">
+                                <x-button type="button" class="btn-primary btn-sm" :label="__('ui.common.save')" wire:click="saveEdit" spinner="saveEdit" />
+                                <x-button type="button" class="btn-ghost btn-sm" :label="__('ui.common.cancel')" wire:click="cancelEdit" />
+                            </div>
                         </div>
                     @else
-                        <x-editor
-                            id="discussion-composer-editor"
-                            wire:model="composerBody"
-                            :gpl-license="true"
-                            :config="$discussionEditorConfig"
-                            data-ui="discussion-composer-editor"
-                        />
-                        <div class="mt-2 flex justify-end">
-                            <x-button
-                                type="button"
-                                class="btn-primary"
-                                :label="__('ui.discussions.post_submit')"
-                                wire:click="submitPost"
-                                spinner="submitPost"
-                                data-ui="discussion-submit"
+                        <div wire:key="discussion-compose-shell-{{ $discussableType }}-{{ $discussableId }}">
+                            <x-editor
+                                id="discussion-composer-editor-{{ $discussableType }}-{{ $discussableId }}"
+                                wire:model="composerBody"
+                                :gpl-license="true"
+                                :config="$discussionEditorConfig"
+                                data-ui="discussion-composer-editor"
                             />
+                            <div class="mt-2 flex justify-end">
+                                <x-button
+                                    type="button"
+                                    class="btn-primary"
+                                    :label="__('ui.discussions.post_submit')"
+                                    wire:click="submitPost"
+                                    spinner="submitPost"
+                                    data-ui="discussion-submit"
+                                />
+                            </div>
                         </div>
                     @endif
                 </div>
