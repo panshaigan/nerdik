@@ -12,6 +12,7 @@ use App\Models\Activity;
 use App\Models\ActivityProposal;
 use App\Models\ActivityUser;
 use App\Models\ActivityWaitlistEntry;
+use App\Models\DiscussionPost;
 use App\Models\Event;
 use App\Models\EventEnrollmentWindow;
 use App\Models\Group;
@@ -19,10 +20,13 @@ use App\Models\Slot;
 use App\Models\User;
 use App\Models\UserPlayArea;
 use App\Notifications\ProposalSubmittedNotification;
+use App\Services\Discussions\DiscussionProvisionerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -118,6 +122,36 @@ final class PrepareE2ECommandTest extends TestCase
         $this->assertNotNull($decoded['public_group']['path'] ?? null);
         $this->assertNotNull($decoded['play_preferences']['tag_id'] ?? null);
         $this->assertNotNull($decoded['schedule_activity']['starts_at'] ?? null);
+    }
+
+    #[Test]
+    public function it_clears_fixture_discussion_posts_and_rate_limits(): void
+    {
+        $this->artisan('e2e:prepare')->assertSuccessful();
+
+        $organizer = User::query()->where('email', PrepareE2EFixtures::ORGANIZER_EMAIL)->firstOrFail();
+        $activity = Activity::query()->where('slug', PrepareE2EFixtures::ACTIVITY_SLUG)->firstOrFail();
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($activity);
+
+        DiscussionPost::factory()->create([
+            'discussion_id' => $discussion->id,
+            'user_id' => $organizer->id,
+        ]);
+
+        Config::set('discussions.posts_burst', 1);
+        RateLimiter::hit('discussion-post:burst:'.$organizer->id, 30);
+        RateLimiter::hit('discussion-post:minute:'.$organizer->id, 60);
+
+        $this->assertTrue(RateLimiter::tooManyAttempts('discussion-post:burst:'.$organizer->id, 1));
+
+        $this->artisan('e2e:prepare')->assertSuccessful();
+
+        $this->assertFalse(
+            DiscussionPost::query()->where('user_id', $organizer->id)->exists(),
+        );
+        $this->assertFalse(
+            RateLimiter::tooManyAttempts('discussion-post:burst:'.$organizer->id, 1),
+        );
     }
 
     #[Test]

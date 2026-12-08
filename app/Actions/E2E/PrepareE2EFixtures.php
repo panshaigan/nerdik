@@ -12,6 +12,7 @@ use App\Models\ActivityProposal;
 use App\Models\ActivityType;
 use App\Models\ActivityUser;
 use App\Models\ActivityWaitlistEntry;
+use App\Models\DiscussionPost;
 use App\Models\Event;
 use App\Models\EventEnrollmentWindow;
 use App\Models\Group;
@@ -29,6 +30,7 @@ use Database\Factories\DatabaseNotificationFactory;
 use Database\Seeders\ActivityTypeSeeder;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 final class PrepareE2EFixtures
@@ -129,6 +131,7 @@ final class PrepareE2EFixtures
 
         $this->resetPlayerParticipation($activity, $player);
         $this->resetPlayerParticipation($waitlistActivity, $player);
+        $this->resetFixtureDiscussionState($organizer, $player);
 
         $scheduleStartsAt = $event->starts_at?->copy()->addHours(2)->format(datetime_local_input_format())
             ?? now()->addDays(14)->addHours(2)->format(datetime_local_input_format());
@@ -595,5 +598,17 @@ final class PrepareE2EFixtures
             ->where('activity_id', $activity->id)
             ->where('user_id', $player->id)
             ->delete();
+    }
+
+    private function resetFixtureDiscussionState(User $organizer, User $player): void
+    {
+        DiscussionPost::query()
+            ->whereIn('user_id', [$organizer->id, $player->id])
+            ->delete();
+
+        foreach ([$organizer->id, $player->id] as $userId) {
+            RateLimiter::clear('discussion-post:minute:'.$userId);
+            RateLimiter::clear('discussion-post:burst:'.$userId);
+        }
     }
 }
