@@ -71,7 +71,7 @@
                                 x-data="{
                                     slotOptions: @js($proposalSlotAlpineOptions),
                                     placeholder: @js(__('ui.events.choose_slot_or_auto')),
-                                    selected: @entangle('proposalAcceptSlotId.'.$proposal->id).live,
+                                    selected: '',
                                     closedLabel() {
                                         if (this.selected === '' || this.selected === null) {
                                             return this.placeholder;
@@ -83,11 +83,17 @@
 
                                         return match ? match.short : this.placeholder;
                                     },
+                                    syncFromNativeSelect() {
+                                        const select = this.$el.querySelector('select');
+                                        this.selected = select?.value ?? '';
+                                    },
                                 }"
+                                x-init="syncFromNativeSelect()"
+                                x-on:change="syncFromNativeSelect()"
                             >
-                                <div class="ui-proposal-slot-select-native">
+                                <div class="ui-proposal-slot-select-native relative min-w-0">
                                     <span
-                                        class="ui-proposal-slot-closed-label text-base-content"
+                                        class="ui-proposal-slot-closed-label pointer-events-none absolute inset-y-0 start-3 end-12 z-[1] flex items-center truncate text-sm text-base-content"
                                         x-text="closedLabel()"
                                         aria-hidden="true"
                                     ></span>
@@ -106,9 +112,8 @@
                             @if (! $freeSlotsAllForProposals->isEmpty() && ! $freeSlots->isEmpty())
                                 <x-button
                                     type="button"
-                                    class="btn-success btn-square btn-sm shrink-0"
+                                    class="btn-success btn-square btn-sm shrink-0 tooltip tooltip-top"
                                     :tooltip="__('ui.events.accept')"
-                                    :tooltip-top="true"
                                     :aria-label="__('ui.events.accept')"
                                     wire:click="acceptPendingProposal({{ $proposal->id }})"
                                     wire:loading.attr="disabled"
@@ -120,9 +125,8 @@
                             @endif
                             <x-button
                                 type="button"
-                                class="btn-error btn-square btn-sm shrink-0"
+                                class="btn-error btn-square btn-sm shrink-0 tooltip tooltip-top"
                                 :tooltip="__('ui.events.reject')"
-                                :tooltip-top="true"
                                 :aria-label="__('ui.events.reject')"
                                 wire:click="rejectPendingProposal({{ $proposal->id }})"
                                 wire:loading.attr="disabled"
@@ -133,9 +137,8 @@
                             </x-button>
                             <x-button
                                 type="button"
-                                class="btn-ghost btn-square btn-sm shrink-0"
+                                class="btn-ghost btn-square btn-sm shrink-0 tooltip tooltip-top"
                                 :tooltip="__('ui.events.ignore')"
-                                :tooltip-top="true"
                                 :aria-label="__('ui.events.ignore')"
                                 wire:click="ignorePendingProposal({{ $proposal->id }})"
                                 wire:loading.attr="disabled"

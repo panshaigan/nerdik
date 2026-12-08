@@ -104,28 +104,6 @@
         background: linear-gradient(to right, transparent, var(--ui-field-bg) 50%);
     }
 
-    .ui-proposal-slot-select-native {
-        display: grid;
-        min-width: 0;
-    }
-
-    .ui-proposal-slot-select-native > * {
-        grid-area: 1 / 1;
-        min-width: 0;
-    }
-
-    .ui-proposal-slot-select-native .ui-proposal-slot-closed-label {
-        z-index: 1;
-        align-self: center;
-        margin-inline: 0.75rem 3rem;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        pointer-events: none;
-        font-size: 0.875rem;
-        line-height: 1.25rem;
-    }
-
     .ui-proposal-slot-select-native .ui-proposal-slot-select-control.select > select {
         color: transparent;
         -webkit-text-fill-color: transparent;
@@ -135,7 +113,16 @@
 
     [data-ui='event-show-proposal-actions'] {
         max-width: 100%;
-        overflow: hidden;
+        overflow: visible;
+    }
+
+    [data-ui='event-show-proposal-action-buttons'] .btn[data-tip] {
+        @apply tooltip tooltip-top;
+    }
+
+    [data-ui='event-show-proposal-action-buttons'] .btn[data-tip]::before,
+    [data-ui='event-show-proposal-action-buttons'] .btn[data-tip]::after {
+        z-index: 50;
     }
 
     /*
