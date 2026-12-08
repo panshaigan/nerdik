@@ -11,20 +11,29 @@
     $canReply = $canWrite;
     $replyTarget = $post->replyTo;
     $isOwnPost = (int) $post->user_id === (int) $viewer?->id;
+    $showActions = $canReply
+        || $canEdit
+        || ($canDelete && $isOwnPost)
+        || $canModerate
+        || $canReport;
 @endphp
 
 <article
     id="discussion-post-{{ $post->id }}"
     wire:key="discussion-post-{{ $post->id }}"
     @class([
-        'overflow-visible rounded-2xl border shadow-sm transition-colors',
-        'border-warning/40 bg-warning/5' => $post->isHidden(),
-        'border-base-300/80 bg-base-100/90' => ! $post->isHidden(),
+        'overflow-visible rounded-2xl border',
+        'border-warning/45' => $post->isHidden(),
+        'border-base-300/80' => ! $post->isHidden(),
     ])
     data-ui="discussion-post"
+    @if ($post->isHidden()) data-state="hidden" @endif
 >
-    <div class="overflow-visible border-b border-base-300/60 px-4 py-3">
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <header
+        class="flex flex-wrap items-center gap-x-3 gap-y-1 overflow-visible rounded-t-2xl border-b border-base-content/10 px-4 py-2.5"
+        data-ui="discussion-post-header"
+    >
+        <div class="flex min-w-0 items-center gap-2">
             @auth
                 <livewire:activities.user-badge-contact
                     :user="$post->user"
@@ -42,42 +51,58 @@
                     class="shrink-0"
                 />
             @endauth
-            <span class="text-base-content/30" aria-hidden="true">·</span>
-            <time class="text-xs text-base-content/55" datetime="{{ $post->created_at?->toIso8601String() }}">
-                {{ $post->created_at?->diffForHumans() }}
-            </time>
+            @if ($post->isHidden())
+                <span class="badge badge-warning badge-sm">{{ __('ui.discussions.hidden_badge') }}</span>
+            @endif
+        </div>
+        <div class="ml-auto flex shrink-0 items-center gap-2">
             @if ($post->edited_at)
                 <span class="text-xs text-base-content/45">{{ __('ui.discussions.edited') }}</span>
             @endif
-            @if ($post->isHidden())
-                <span class="badge badge-ghost badge-sm">{{ __('ui.discussions.hidden_badge') }}</span>
-            @endif
+            <time class="text-xs tabular-nums text-base-content/60" datetime="{{ $post->created_at?->toIso8601String() }}">
+                {{ $post->created_at?->diffForHumans() }}
+            </time>
         </div>
-    </div>
+    </header>
 
-    <div class="space-y-3 px-4 py-3">
+    <div
+        @class([
+            'space-y-3 px-4 py-4 sm:px-5',
+            'rounded-b-2xl' => ! $showActions,
+        ])
+        data-ui="discussion-post-body"
+    >
         @if ($replyTarget)
             <a
                 href="#discussion-post-{{ $replyTarget->id }}"
-                class="block rounded-xl border border-primary/15 bg-base-200/60 px-3 py-2 text-xs text-base-content/70 hover:border-primary/35"
+                class="flex items-start gap-2.5 rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-xs leading-relaxed text-base-content/75 hover:border-primary/40"
                 data-ui="discussion-reply-quote"
             >
-                @if ($replyTarget->trashed() || $replyTarget->isHidden())
-                    {{ __('ui.discussions.reply_target_removed') }}
-                @else
-                    {{ RichText::excerpt($replyTarget->body, 120, 'discussion') }}
-                @endif
+                <span class="mt-0.5 w-0.5 self-stretch rounded-full bg-primary/70" aria-hidden="true"></span>
+                <span class="min-w-0">
+                    @if ($replyTarget->trashed() || $replyTarget->isHidden())
+                        {{ __('ui.discussions.reply_target_removed') }}
+                    @else
+                        {{ RichText::excerpt($replyTarget->body, 120, 'discussion') }}
+                    @endif
+                </span>
             </a>
         @endif
 
         <div @class([
-            'prose prose-sm max-w-none text-base-content discussion-post-body',
+            'prose prose-sm max-w-none text-base-content discussion-post-body prose-p:leading-relaxed [&_p:first-child]:mt-0 [&_p:last-child]:mb-0',
             'opacity-60' => $post->isHidden(),
         ])>
             {!! RichText::html($post->body, false, 'discussion') !!}
         </div>
+    </div>
 
-        <div class="flex flex-wrap items-center gap-1 overflow-visible pt-1" data-ui="discussion-post-actions">
+    @if ($showActions)
+        <footer
+            class="flex items-center justify-end overflow-visible rounded-b-2xl border-t border-base-content/10 px-2.5 py-1.5"
+            data-ui="discussion-post-footer"
+        >
+            <div class="flex flex-wrap items-center justify-end gap-0.5 overflow-visible" data-ui="discussion-post-actions">
             @if ($canReply)
                 <x-button
                     icon="o-arrow-uturn-left"
@@ -133,6 +158,7 @@
                     wire:click="openReport({{ $post->id }})"
                 />
             @endif
-        </div>
-    </div>
+            </div>
+        </footer>
+    @endif
 </article>

@@ -289,4 +289,70 @@
         letter-spacing: -0.01em;
     }
 
+    /**
+     * Discussion posts: three stacked surfaces so the author bar, message,
+     * and action row do not collapse into one flat fill.
+     * Overflow stays visible — DaisyUI tips on the action row must escape the card.
+     */
+    [data-ui='discussion-post'] {
+        background: var(--color-base-100);
+        box-shadow:
+            inset 3px 0 0 color-mix(in oklab, var(--color-primary) 72%, transparent),
+            0 14px 28px -18px color-mix(in oklab, black 72%, transparent);
+    }
+
+    [data-ui='discussion-post'][data-state='hidden'] {
+        box-shadow:
+            inset 3px 0 0 color-mix(in oklab, var(--color-warning) 85%, transparent),
+            0 14px 28px -18px color-mix(in oklab, black 72%, transparent);
+    }
+
+    [data-ui='discussion-post-header'] {
+        background: linear-gradient(
+            105deg,
+            color-mix(in oklab, var(--color-primary) 42%, var(--color-base-300)),
+            color-mix(in oklab, var(--color-primary) 18%, var(--color-base-300))
+        );
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 14%, transparent);
+    }
+
+    [data-theme='light'] [data-ui='discussion-post-header'] {
+        background: linear-gradient(
+            105deg,
+            color-mix(in oklab, var(--color-primary) 20%, var(--color-base-200)),
+            var(--color-base-200)
+        );
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 70%, transparent);
+    }
+
+    [data-ui='discussion-post'][data-state='hidden'] [data-ui='discussion-post-header'] {
+        background: color-mix(in oklab, var(--color-warning) 28%, var(--color-base-300));
+    }
+
+    [data-ui='discussion-post-body'] {
+        background: var(--color-base-100);
+    }
+
+    [data-theme='light'] [data-ui='discussion-post-body'] {
+        background: var(--color-base-100);
+    }
+
+    [data-ui='discussion-post'][data-state='hidden'] [data-ui='discussion-post-body'] {
+        background: color-mix(in oklab, var(--color-warning) 8%, var(--color-base-100));
+    }
+
+    [data-ui='discussion-post-footer'] {
+        background: var(--color-base-300);
+        box-shadow: inset 0 1px 0 color-mix(in oklab, black 22%, transparent);
+    }
+
+    [data-theme='light'] [data-ui='discussion-post-footer'] {
+        background: color-mix(in oklab, var(--color-base-300) 78%, var(--color-base-100));
+        box-shadow: inset 0 1px 0 color-mix(in oklab, white 55%, transparent);
+    }
+
+    [data-ui='discussion-post'][data-state='hidden'] [data-ui='discussion-post-footer'] {
+        background: color-mix(in oklab, var(--color-warning) 12%, var(--color-base-200));
+    }
+
 }
