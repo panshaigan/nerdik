@@ -188,4 +188,25 @@ class CreateScheduledActivityFormTest extends TestCase
             ->test(ShowEvent::class, ['event' => $event])
             ->call('openScheduleActivityModal');
     }
+
+    public function test_open_modal_prefills_starts_and_ends_from_event_bounds(): void
+    {
+        $owner = User::factory()->create();
+        $startsAt = Carbon::parse('2026-12-11 16:00:00', 'UTC');
+        $endsAt = Carbon::parse('2026-12-11 22:00:00', 'UTC');
+        $event = Event::factory()->public()->create([
+            'created_by' => $owner->id,
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+        ]);
+
+        $expectedStart = format_datetime_local_input($startsAt);
+        $expectedEnd = format_datetime_local_input($startsAt->copy()->addHours(4));
+
+        Livewire::actingAs($owner)
+            ->test(CreateScheduledActivityForm::class, ['eventId' => $event->id])
+            ->call('openModal')
+            ->assertSet('starts_at', $expectedStart)
+            ->assertSet('ends_at', $expectedEnd);
+    }
 }

@@ -304,9 +304,7 @@
             @if ($canManageEvent && $hasOrganizerPlayerProposalInbox)
                 <x-tab
                     name="player-proposals"
-                    :label="__('ui.player_proposals.tab_label')"
-                    :badge="$hasPendingPlayerProposals ? (string) $pendingPlayerProposalGroupsCount : null"
-                    badge-class="badge-secondary"
+                    :label="$playerProposalsTabLabel"
                     class="!p-0"
                     data-ui="event-show-tab-player-proposals"
                     icon="o-puzzle-piece"

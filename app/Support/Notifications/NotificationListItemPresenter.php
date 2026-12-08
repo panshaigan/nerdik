@@ -32,7 +32,7 @@ final class NotificationListItemPresenter
     private function resolveTitleAndIcon(string $type, array $data): array
     {
         return match ($type) {
-            'proposal_submitted' => [__('ui.notifications.proposal_submitted_list'), 'o-inbox-arrow-down'],
+            'proposal_submitted' => [$this->proposalSubmittedTitle($data), 'o-inbox-arrow-down'],
             'proposal_accepted' => [__('Proposal accepted'), 'o-check-circle'],
             'proposal_rejected' => [__('Proposal rejected'), 'o-x-circle'],
             'waitlist_promoted' => [__('You got a place!'), 'o-arrow-trending-up'],
@@ -69,6 +69,7 @@ final class NotificationListItemPresenter
             'user_request_resolved' => $this->userRequestResolvedSubtitle($data),
             'feedback_received', 'feedback_replied', 'admin_custom_message' => $this->toastSubtitle($data),
             'activity_participant_left', 'activity_participant_joined', 'activity_removed_by_host' => $this->toastSubtitle($data, $activity, $event),
+            'proposal_submitted' => $this->toastSubtitle($data, $activity, $event),
             default => $this->joinLabelParts($activity, $event) ?? $this->toastSubtitle($data, $activity, $event),
         };
     }
@@ -194,6 +195,16 @@ final class NotificationListItemPresenter
         $title = trim((string) ($data['toast_title'] ?? ''));
 
         return $title !== '' ? $title : __('Notification');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function proposalSubmittedTitle(array $data): string
+    {
+        $title = trim((string) ($data['toast_title'] ?? ''));
+
+        return $title !== '' ? $title : __('ui.notifications.proposal_submitted_list');
     }
 
     /**

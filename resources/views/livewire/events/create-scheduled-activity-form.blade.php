@@ -22,13 +22,14 @@
                         return;
                     }
                     await (window.ensureScheduleActivityFormReady?.() ?? Promise.resolve());
-                    $nextTick(() => {
+                    $nextTick(async () => {
                         const form = document.getElementById('event-schedule-activity-form');
                         if (!form) {
                             return;
                         }
                         delete form.dataset.slotMassFormInitialized;
                         window.initSlotMassForm?.(form);
+                        await window.refreshScheduleActivityForm?.(form);
                     });
                 })"
             >

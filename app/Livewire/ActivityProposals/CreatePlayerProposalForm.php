@@ -112,6 +112,7 @@ class CreatePlayerProposalForm extends Component
             'locale' => $locale,
             'semanticByTagCategory' => config('activity-badges.semantic_by_tag_category', []),
             'defaultTaxonomySemantic' => config('activity-badges.semantic_by_kind.taxonomy_tag', 'neutral'),
+            'ignoreActivityTypeContexts' => true,
             'categories' => $gameCategory !== null
                 ? [[
                     'id' => (int) $gameCategory->id,
@@ -120,7 +121,7 @@ class CreatePlayerProposalForm extends Component
                 ]]
                 : [],
             'tags' => $tagSelection->tagsPayloadForActivityPicker(
-                Tag::query()->games()->orderBy('id')->get(),
+                Tag::query()->games()->forActivityFormPicker()->get(),
                 $locale,
             ),
             'initialSelectedIds' => $this->tag_ids,

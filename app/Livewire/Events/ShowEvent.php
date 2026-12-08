@@ -16,6 +16,7 @@ use App\Support\Calendar\CalendarLinks;
 use App\Support\Discussions\DiscussionPostCount;
 use App\Support\Discussions\DiscussionTabLabel;
 use App\Support\Events\EventProposalTypeCopy;
+use App\Support\Events\PlayerProposalTabLabel;
 use App\Support\Sharing\ShareLinks;
 use App\Support\Ui\EventListingImageResolver;
 use App\Traits\AuthorizesOwnership;
@@ -518,6 +519,9 @@ class ShowEvent extends Component
             'slotBaseNameSuggestions' => $slotBaseNameSuggestions,
             'slotCreateModalReady' => $this->slotCreateModalReady,
             'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($event)),
+            'playerProposalsTabLabel' => $canManageEvent && $hasOrganizerPlayerProposalInbox
+                ? PlayerProposalTabLabel::forCount($pendingPlayerProposalGroupsCount)
+                : e((string) __('ui.player_proposals.tab_label')),
         ]);
     }
 

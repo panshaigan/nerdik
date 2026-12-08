@@ -10,6 +10,7 @@ use App\Models\Slot;
 use App\Models\User;
 use App\Notifications\ProposalSubmittedNotification;
 use App\Services\Events\EventMaintainerService;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 class ActivityProposalFlowService
@@ -35,7 +36,7 @@ class ActivityProposalFlowService
 
         $managers = app(EventMaintainerService::class)->managingUsers($event);
         foreach ($managers as $manager) {
-            $manager->notify(new ProposalSubmittedNotification($proposal));
+            Notification::sendNow($manager, new ProposalSubmittedNotification($proposal));
         }
     }
 

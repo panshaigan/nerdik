@@ -99,8 +99,10 @@ class CreateScheduledActivityForm extends Component
 
         $this->modalOpen = true;
         $this->resetForm();
+        $this->applyEventDatetimeDefaults($event);
         $this->applyVenueDefaults($event);
         $this->applyPlayerProposalTagPrefill();
+        $this->formBootKey++;
 
         $this->js(<<<'JS'
             queueMicrotask(() => {
@@ -290,5 +292,21 @@ class CreateScheduledActivityForm extends Component
         }
 
         $this->name = $tag->displayLabel();
+    }
+
+    private function applyEventDatetimeDefaults(Event $event): void
+    {
+        if ($event->starts_at === null) {
+            return;
+        }
+
+        $this->starts_at = format_datetime_local_input($event->starts_at);
+
+        $defaultEnd = $event->starts_at->copy()->addHours(4);
+        if ($event->ends_at !== null && $defaultEnd->gt($event->ends_at)) {
+            $defaultEnd = $event->ends_at->copy();
+        }
+
+        $this->ends_at = format_datetime_local_input($defaultEnd);
     }
 }
