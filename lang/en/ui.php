@@ -1745,7 +1745,6 @@ return [
         'hidden_badge' => 'Hidden',
         'editing_post' => 'Editing message',
         'body_required' => 'Enter a message.',
-        'profanity_rejected' => 'Your message was blocked by automated moderation.',
         'rate_limited' => 'You are posting too quickly. Wait a moment and try again.',
         'cannot_read' => 'You cannot view this discussion.',
         'login_to_post' => 'Sign in to join the discussion.',

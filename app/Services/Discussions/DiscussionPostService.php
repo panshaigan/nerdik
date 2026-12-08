@@ -21,7 +21,6 @@ final class DiscussionPostService
 {
     public function __construct(
         private readonly DiscussionAccessService $access,
-        private readonly DiscussionProfanityValidator $profanity,
         private readonly DiscussionPostRateLimiter $rateLimiter,
         private readonly DiscussionMentionParser $mentionParser,
         private readonly DiscussionNotificationDispatcher $notifications,
@@ -43,8 +42,6 @@ final class DiscussionPostService
                 'body' => [__('ui.discussions.body_required')],
             ]);
         }
-
-        $this->profanity->assertCleanPlainText(strip_tags($body));
 
         if ($replyToId !== null) {
             $reply = DiscussionPost::query()
@@ -87,8 +84,6 @@ final class DiscussionPostService
                 'body' => [__('ui.discussions.body_required')],
             ]);
         }
-
-        $this->profanity->assertCleanPlainText(strip_tags($body));
 
         $this->rateLimiter->hit($actor);
 

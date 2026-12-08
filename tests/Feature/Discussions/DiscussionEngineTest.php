@@ -13,6 +13,7 @@ use App\Models\Activity;
 use App\Models\ActivitySeries;
 use App\Models\ActivityUser;
 use App\Models\Discussion;
+use App\Models\DiscussionBlockedTerm;
 use App\Models\DiscussionPost;
 use App\Models\Event;
 use App\Models\EventSeries;
@@ -28,6 +29,7 @@ use App\Services\Discussions\DiscussionProvisionerService;
 use App\Services\Discussions\DiscussionSettingsService;
 use App\Support\Discussions\DiscussionPostCount;
 use App\Support\Discussions\DiscussionTabLabel;
+use App\Support\RichText;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Notification;
@@ -94,9 +96,9 @@ class DiscussionEngineTest extends TestCase
         ]);
     }
 
-    public function test_profanity_list_rejects_post(): void
+    public function test_profanity_is_stored_and_masked_on_display(): void
     {
-        Config::set('discussions.blocked_terms', ['badword']);
+        DiscussionBlockedTerm::factory()->create(['word' => 'badword']);
 
         $user = User::factory()->create();
         $activity = Activity::factory()->selfHosted()->create(['created_by' => $user->id]);
@@ -105,14 +107,16 @@ class DiscussionEngineTest extends TestCase
             'write_audience' => DiscussionAudience::Everyone,
         ]);
 
-        $this->expectException(ValidationException::class);
-
-        app(DiscussionPostService::class)->create(
+        $post = app(DiscussionPostService::class)->create(
             $discussion,
             $activity,
             $user,
             '<p>This contains badword here</p>',
         );
+
+        $this->assertStringContainsString('badword', $post->body);
+        $this->assertStringContainsString('b*****d', (string) RichText::html($post->body, false, 'discussion'));
+        $this->assertStringNotContainsString('badword', (string) RichText::html($post->body, false, 'discussion'));
     }
 
     public function test_reply_notifies_parent_author(): void

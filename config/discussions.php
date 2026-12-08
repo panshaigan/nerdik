@@ -28,17 +28,14 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Profanity / blocked terms (automoderation)
+    | Profanity / blocked terms
     |--------------------------------------------------------------------------
     |
-    | Case-insensitive substring match against plain text after HTML is stripped.
-    | Tests should override via Config::set in fixtures.
+    | Words live in the `discussion_blocked_terms` table (Filament: Blocked words).
+    | Matching is whole-word and case-insensitive; hits are masked on display
+    | (c******d). “WTF” is never masked.
     |
     */
-
-    'blocked_terms' => [
-        // Placeholder — extend in production or locale-specific config.
-    ],
 
     /*
     |--------------------------------------------------------------------------

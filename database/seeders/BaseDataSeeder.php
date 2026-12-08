@@ -18,6 +18,7 @@ class BaseDataSeeder extends Seeder
             ActivityTypeSeeder::class,
             CountrySeeder::class,
             TagSeeder::class,
+            DiscussionBlockedTermSeeder::class,
         ]);
     }
 }

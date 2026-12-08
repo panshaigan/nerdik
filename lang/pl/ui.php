@@ -1746,7 +1746,6 @@ return [
         'hidden_badge' => 'Ukryta',
         'editing_post' => 'Edycja wiadomości',
         'body_required' => 'Wpisz treść wiadomości.',
-        'profanity_rejected' => 'Wiadomość została zablokowana przez automoderację.',
         'rate_limited' => 'Piszesz zbyt często. Odczekaj chwilę i spróbuj ponownie.',
         'cannot_read' => 'Nie możesz przeglądać tej dyskusji.',
         'login_to_post' => 'Zaloguj się, aby pisać w dyskusji.',

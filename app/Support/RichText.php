@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\Discussions\DiscussionCensor;
 use DOMDocument;
 use DOMElement;
 use Illuminate\Support\HtmlString;
@@ -47,6 +48,10 @@ final class RichText
         $clean = Purify::config($profile)->clean($stored);
         $clean = is_string($clean) ? $clean : '';
 
+        if ($profile === 'discussion') {
+            $clean = app(DiscussionCensor::class)->maskHtml($clean);
+        }
+
         return new HtmlString(self::enhanceImages($clean, $prioritizeFirstImage));
     }
 
@@ -61,6 +66,10 @@ final class RichText
 
         $clean = Purify::config($profile)->clean($stored);
         $plain = trim(strip_tags(is_string($clean) ? $clean : ''));
+
+        if ($profile === 'discussion') {
+            $plain = app(DiscussionCensor::class)->maskPlainText($plain);
+        }
 
         return Str::limit($plain, $limit);
     }
