@@ -50,13 +50,6 @@
                         @elseif ($freeSlots->isEmpty())
                             <span class="min-w-0 text-sm text-base-content/55 sm:flex-1">{{ __('ui.events.no_compatible_slots') }}</span>
                         @else
-                            @php
-                                $acceptSlotSelectOptions = $freeSlots->map(fn ($s) => [
-                                    'id' => $s->id,
-                                    'name' => $s->proposalAcceptOptionLabel(),
-                                    'short' => (string) $s->name,
-                                ])->values()->all();
-                            @endphp
                             <div
                                 class="w-full min-w-0 sm:flex-1"
                                 wire:key="proposal-accept-{{ $proposal->id }}"
@@ -67,46 +60,11 @@
                                         wire:model="proposalAcceptSlotId.{{ $proposal->id }}"
                                         class="w-full min-w-0"
                                         data-ui="event-show-proposal-slot-native"
-                                        x-data="{
-                                            applyOpenLabels() {
-                                                for (const option of this.$el.options) {
-                                                    const full = option.dataset.full;
-                                                    if (full) {
-                                                        option.textContent = full;
-                                                    }
-                                                }
-                                            },
-                                            applyClosedLabels() {
-                                                for (const option of this.$el.options) {
-                                                    const full = option.dataset.full;
-                                                    const short = option.dataset.short;
-                                                    if (! full) {
-                                                        continue;
-                                                    }
-                                                    option.textContent = option.selected && short ? short : full;
-                                                }
-                                            },
-                                        }"
-                                        x-init="applyClosedLabels()"
-                                        x-on:focus="applyOpenLabels()"
-                                        x-on:mousedown="applyOpenLabels()"
-                                        x-on:blur="applyClosedLabels()"
-                                        x-on:change="applyClosedLabels()"
                                     >
-                                        <option
-                                            value=""
-                                            data-full="{{ __('ui.events.choose_slot_or_auto') }}"
-                                            data-short="{{ __('ui.events.choose_slot_or_auto') }}"
-                                        >
-                                            {{ __('ui.events.choose_slot_or_auto') }}
-                                        </option>
-                                        @foreach ($acceptSlotSelectOptions as $acceptSlotOption)
-                                            <option
-                                                value="{{ $acceptSlotOption['id'] }}"
-                                                data-full="{{ $acceptSlotOption['name'] }}"
-                                                data-short="{{ $acceptSlotOption['short'] }}"
-                                            >
-                                                {{ $acceptSlotOption['name'] }}
+                                        <option value="">{{ __('ui.events.choose_slot_or_auto') }}</option>
+                                        @foreach ($freeSlots as $acceptSlot)
+                                            <option value="{{ $acceptSlot->id }}">
+                                                {{ $acceptSlot->proposalAcceptOptionLabel() }}
                                             </option>
                                         @endforeach
                                     </select>

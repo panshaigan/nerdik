@@ -74,7 +74,19 @@
 
     [data-ui='event-show-proposal-slot-select'] .select > select {
         min-width: 0;
+        width: 100%;
+        max-width: 100%;
+        margin-inline: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         background-image: none;
+    }
+
+    [data-ui='event-show-proposal-slot-select'] .select > select option {
+        overflow: visible;
+        text-overflow: unset;
+        white-space: normal;
     }
 
     [data-ui='event-show-proposal-slot-select'] .select::picker-icon,
