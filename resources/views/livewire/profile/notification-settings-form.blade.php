@@ -240,7 +240,7 @@ new class extends Component
                 <h3 class="font-medium text-base-content">{{ __('ui.profile.notifications.'.$section['group_key']) }}</h3>
                 <div class="overflow-hidden rounded-lg border border-base-300 bg-base-200/40">
                     <div class="hidden border-b border-base-300 px-4 py-3 text-sm font-medium text-base-content md:grid md:grid-cols-[minmax(0,1fr)_5rem_5rem_5rem] md:items-center md:gap-4">
-                        <span>{{ __('ui.profile.notifications.col_kind') }}</span>
+                        <span aria-hidden="true"></span>
                         <span class="text-center">{{ __('ui.profile.notifications.in_app_short') }}</span>
                         <span class="text-center">{{ __('ui.profile.notifications.email_short') }}</span>
                         <span class="text-center">{{ __('ui.profile.notifications.push_short') }}</span>

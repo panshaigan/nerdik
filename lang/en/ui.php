@@ -591,11 +591,11 @@ return [
         'tab_avatar' => 'Avatar',
         'tab_images' => 'My images',
         'tab_availability' => 'Availability',
-        'tab_play_preferences' => 'preferences',
+        'tab_play_preferences' => 'Preferences',
         'tab_notifications' => 'Notifications',
         'tab_advanced' => 'Advanced',
         'play_preferences' => [
-            'title' => 'preferences',
+            'title' => 'Preferences',
         ],
         'availability' => [
             'title' => 'Meeting availability',
@@ -761,7 +761,6 @@ return [
         'delete_account_confirm_button' => 'Delete account',
         'notifications' => [
             'title' => 'Notification settings',
-            'col_kind' => 'What we notify you about',
             'in_app_short' => 'In-app',
             'email_short' => 'Email',
             'push_short' => 'Phone',

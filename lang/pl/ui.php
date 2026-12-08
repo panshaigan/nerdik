@@ -761,7 +761,6 @@ return [
         'delete_account_confirm_button' => 'Usuń konto',
         'notifications' => [
             'title' => 'Ustawienia powiadomień',
-            'col_kind' => 'Rodzaj powiadomienia',
             'in_app_short' => 'W aplikacji',
             'email_short' => 'E-mail',
             'push_short' => 'Telefon',

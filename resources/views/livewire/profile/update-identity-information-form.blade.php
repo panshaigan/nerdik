@@ -135,22 +135,26 @@ new class extends Component
                 error-field="name"
                 inline
             />
-            <div class="space-y-2">
-                <x-select
-                    wire:model.live="organization_id"
-                    label="{{ __('ui.profile.organization') }}"
-                    :options="$organizationOptions"
-                    :placeholder="__('ui.common.none')"
-                    placeholder-value=""
-                    error-field="organization_id"
-                    inline
-                    :disabled="count($organizationOptions) === 0"
-                    :hint="count($organizationOptions) === 0 ? __('ui.organizations.empty') : null"
-                />
+            <x-select
+                wire:model.live="organization_id"
+                label="{{ __('ui.profile.organization') }}"
+                :options="$organizationOptions"
+                :placeholder="__('ui.common.none')"
+                placeholder-value=""
+                error-field="organization_id"
+                inline
+                :disabled="count($organizationOptions) === 0"
+                :hint="count($organizationOptions) === 0 ? __('ui.organizations.empty') : null"
+            />
+
+            <div
+                class="flex min-w-0 flex-col justify-end gap-2 pt-1 sm:pt-8"
+                data-ui="profile-organization-edit-wrap"
+            >
                 @if ($editableProfileOrganization !== null)
                     <x-button
                         :link="route('organizations.edit', $editableProfileOrganization)"
-                        class="btn-outline btn-sm"
+                        class="btn-outline btn-sm w-full sm:w-auto"
                         icon="o-pencil"
                         wire:navigate
                         :aria-label="__('ui.organizations.edit').': '.$editableProfileOrganization->name"
@@ -161,23 +165,24 @@ new class extends Component
                 @endif
             </div>
 
-            <x-select
-                wire:model="timezone"
-                name="timezone"
-                label="{{ __('ui.profile.timezone_label') }}"
-                :options="$timezoneOptions"
-                error-field="timezone"
-                inline
-            />
-
-            <x-select
-                wire:model="time_display_format"
-                name="time_display_format"
-                label="{{ __('ui.profile.time_display_format_label') }}"
-                :options="TimeDisplayFormat::optionsForSelect()"
-                error-field="time_display_format"
-                inline
-            />
+            <div class="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2">
+                <x-select
+                    wire:model="timezone"
+                    name="timezone"
+                    label="{{ __('ui.profile.timezone_label') }}"
+                    :options="$timezoneOptions"
+                    error-field="timezone"
+                    inline
+                />
+                <x-select
+                    wire:model="time_display_format"
+                    name="time_display_format"
+                    label="{{ __('ui.profile.time_display_format_label') }}"
+                    :options="TimeDisplayFormat::optionsForSelect()"
+                    error-field="time_display_format"
+                    inline
+                />
+            </div>
         </div>
 
         <div class="flex items-center justify-end gap-4">

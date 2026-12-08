@@ -55,6 +55,24 @@
         background-color: var(--ui-field-bg);
     }
 
+    /**
+     * Native <select> closed state: clip long option text inside DaisyUI .select chrome.
+     */
+    .ui-select-truncate-closed.select {
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+    }
+
+    .ui-select-truncate-closed.select > select {
+        min-width: 0;
+        flex: 1 1 0%;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
     /*
      * Flatpickr moves focus into the calendar (often appended to body), so
      * :focus-within drops while the picker is open. Keep the floated label

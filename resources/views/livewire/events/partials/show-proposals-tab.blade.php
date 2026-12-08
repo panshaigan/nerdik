@@ -18,7 +18,7 @@
                 @endphp
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                     <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span class="relative inline-block min-w-0 max-w-full">
                                 <button
                                     type="button"
@@ -29,7 +29,16 @@
                                     {{ $pa->name }}
                                 </button>
                             </span>
-                            <span class="text-sm text-base-content/70"> · {{ __('ui.common.by') }} {{ $proposal->creator?->displayName() }}</span>
+                            @if ($proposal->creator !== null)
+                                <span class="text-sm text-base-content/70">{{ __('ui.common.by') }}</span>
+                                <x-user-badge
+                                    :user="$proposal->creator"
+                                    size="sm"
+                                    name-class="text-sm font-medium text-base-content/80"
+                                    class="min-w-0 max-w-full"
+                                    :contact-wire-key="'event-proposal-'.$proposal->id"
+                                />
+                            @endif
                         </div>
                     </div>
                     <div
@@ -47,13 +56,17 @@
                                     'name' => $s->proposalAcceptOptionLabel(),
                                 ])->values()->all();
                             @endphp
-                            <div class="min-w-0 flex-1" wire:key="proposal-accept-{{ $proposal->id }}">
+                            <div
+                                class="min-w-0 flex-1"
+                                wire:key="proposal-accept-{{ $proposal->id }}"
+                                data-ui="event-show-proposal-slot-select"
+                            >
                                 <x-select
                                     wire:model="proposalAcceptSlotId.{{ $proposal->id }}"
                                     :options="$acceptSlotSelectOptions"
                                     :placeholder="__('ui.events.choose_slot_or_auto')"
                                     placeholder-value=""
-                                    class="select-sm w-full min-w-0"
+                                    class="select-sm ui-select-truncate-closed w-full min-w-0 max-w-full"
                                     :error-field="'proposalAcceptSlot.'.$proposal->id"
                                 />
                             </div>
