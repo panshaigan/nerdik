@@ -118,7 +118,11 @@
 
         @auth
             @if ($canWrite)
-                <script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js" referrerpolicy="origin"></script>
+                @once
+                    @push('scripts')
+                        <script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js" referrerpolicy="origin"></script>
+                    @endpush
+                @endonce
                 <div class="overflow-visible border-t border-base-300 pt-4" data-ui="discussion-composer">
                     @if ($replyToId)
                         <div class="mb-2 flex items-center justify-between text-xs text-base-content/70">

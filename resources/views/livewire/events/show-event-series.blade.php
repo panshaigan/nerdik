@@ -430,13 +430,14 @@
                 </x-tab>
 
                 <x-tab name="discussion" :label="$discussionTabLabel" class="!p-0" data-ui="event-series-tab-discussion" icon="o-chat-bubble-left-right">
-                    <livewire:discussions.discussion-panel
-                        discussable-type="event_series"
-                        :discussable-id="$series->id"
-                        :active-tab="$tab"
-                        :focus-post-id="$post"
-                        wire:key="event-series-discussion-{{ $series->id }}"
-                    />
+                    @if (in_array('discussion', $mountedTabs, true))
+                        <livewire:discussions.discussion-panel
+                            discussable-type="event_series"
+                            :discussable-id="$series->id"
+                            :focus-post-id="$post"
+                            wire:key="event-series-discussion-{{ $series->id }}"
+                        />
+                    @endif
                 </x-tab>
             </x-ui.tabs-with-toolbar>
         </div>

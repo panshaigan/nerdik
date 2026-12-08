@@ -29,7 +29,7 @@
                 :user="$post->user"
                 size="sm"
                 avatar-only
-                :contact-popover="false"
+                :contact-wire-key="'discussion-post-'.$post->id"
                 class="shrink-0"
             />
             <span class="text-sm font-semibold text-base-content">{{ $post->user?->displayName() }}</span>

@@ -55,6 +55,13 @@ class ShowActivity extends Component
 
     public ?int $post = null;
 
+    /**
+     * Tab keys whose Livewire children stay mounted after first visit.
+     *
+     * @var list<string>
+     */
+    public array $mountedTabs = [];
+
     protected array $queryString = [
         'tab' => ['except' => 'info'],
         'post' => ['except' => null],
@@ -71,6 +78,7 @@ class ShowActivity extends Component
 
         $this->activityId = $activity->id;
         $this->tab = $this->normalizeTab($this->tab);
+        $this->mountedTabs = [$this->tab];
     }
 
     public function updatedTab(string $value): void
@@ -79,6 +87,13 @@ class ShowActivity extends Component
 
         if ($normalized !== $value) {
             $this->tab = $normalized;
+
+            return;
+        }
+
+        $isNewTab = ! in_array($normalized, $this->mountedTabs, true);
+        if ($isNewTab) {
+            $this->mountedTabs[] = $normalized;
 
             return;
         }

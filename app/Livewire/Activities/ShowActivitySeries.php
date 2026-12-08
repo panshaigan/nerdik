@@ -52,6 +52,9 @@ class ShowActivitySeries extends Component
 
     public ?int $post = null;
 
+    /** @var list<string> */
+    public array $mountedTabs = [];
+
     protected array $queryString = [
         'tab' => ['except' => 'activities'],
         'post' => ['except' => null],
@@ -69,11 +72,19 @@ class ShowActivitySeries extends Component
 
         $this->activitySeriesId = $activitySeries->id;
         $this->tab = $this->normalizeTab($this->tab);
+        $this->mountedTabs = [$this->tab];
     }
 
     public function updatedTab(string $value): void
     {
-        $this->tab = $this->normalizeTab($value);
+        $normalized = $this->normalizeTab($value);
+        if ($normalized !== $this->tab) {
+            $this->tab = $normalized;
+        }
+
+        if (! in_array($this->tab, $this->mountedTabs, true)) {
+            $this->mountedTabs[] = $this->tab;
+        }
     }
 
     protected function resetSeriesListingPages(): void
