@@ -56,56 +56,64 @@
                                     'name' => $s->proposalAcceptOptionLabel(),
                                     'short' => (string) $s->name,
                                 ])->values()->all();
-                                $proposalSlotAlpineOptions = collect($acceptSlotSelectOptions)
-                                    ->map(fn (array $option): array => [
-                                        'id' => $option['id'],
-                                        'short' => $option['short'],
-                                    ])
-                                    ->values()
-                                    ->all();
                             @endphp
                             <div
-                                class="ui-proposal-slot-select-display w-full min-w-0 sm:flex-1"
+                                class="w-full min-w-0 sm:flex-1"
                                 wire:key="proposal-accept-{{ $proposal->id }}"
                                 data-ui="event-show-proposal-slot-select"
-                                x-data="{
-                                    slotOptions: @js($proposalSlotAlpineOptions),
-                                    placeholder: @js(__('ui.events.choose_slot_or_auto')),
-                                    selected: '',
-                                    closedLabel() {
-                                        if (this.selected === '' || this.selected === null) {
-                                            return this.placeholder;
-                                        }
-
-                                        const match = this.slotOptions.find(
-                                            (option) => String(option.id) === String(this.selected),
-                                        );
-
-                                        return match ? match.short : this.placeholder;
-                                    },
-                                    syncFromNativeSelect() {
-                                        const select = this.$el.querySelector('select');
-                                        this.selected = select?.value ?? '';
-                                    },
-                                }"
-                                x-init="syncFromNativeSelect()"
-                                x-on:change="syncFromNativeSelect()"
                             >
-                                <div class="ui-proposal-slot-select-native relative min-w-0">
-                                    <span
-                                        class="ui-proposal-slot-closed-label pointer-events-none absolute inset-y-0 start-3 end-12 z-[1] flex items-center truncate text-sm text-base-content"
-                                        x-text="closedLabel()"
-                                        aria-hidden="true"
-                                    ></span>
-                                    <x-select
+                                <label class="select select-sm w-full min-w-0">
+                                    <select
                                         wire:model="proposalAcceptSlotId.{{ $proposal->id }}"
-                                        :options="$acceptSlotSelectOptions"
-                                        :placeholder="__('ui.events.choose_slot_or_auto')"
-                                        placeholder-value=""
-                                        class="select-sm ui-select-truncate-closed ui-proposal-slot-select-control w-full min-w-0 max-w-full"
-                                        :error-field="'proposalAcceptSlot.'.$proposal->id"
-                                    />
-                                </div>
+                                        class="w-full min-w-0"
+                                        data-ui="event-show-proposal-slot-native"
+                                        x-data="{
+                                            applyOpenLabels() {
+                                                for (const option of this.$el.options) {
+                                                    const full = option.dataset.full;
+                                                    if (full) {
+                                                        option.textContent = full;
+                                                    }
+                                                }
+                                            },
+                                            applyClosedLabels() {
+                                                for (const option of this.$el.options) {
+                                                    const full = option.dataset.full;
+                                                    const short = option.dataset.short;
+                                                    if (! full) {
+                                                        continue;
+                                                    }
+                                                    option.textContent = option.selected && short ? short : full;
+                                                }
+                                            },
+                                        }"
+                                        x-init="applyClosedLabels()"
+                                        x-on:focus="applyOpenLabels()"
+                                        x-on:mousedown="applyOpenLabels()"
+                                        x-on:blur="applyClosedLabels()"
+                                        x-on:change="applyClosedLabels()"
+                                    >
+                                        <option
+                                            value=""
+                                            data-full="{{ __('ui.events.choose_slot_or_auto') }}"
+                                            data-short="{{ __('ui.events.choose_slot_or_auto') }}"
+                                        >
+                                            {{ __('ui.events.choose_slot_or_auto') }}
+                                        </option>
+                                        @foreach ($acceptSlotSelectOptions as $acceptSlotOption)
+                                            <option
+                                                value="{{ $acceptSlotOption['id'] }}"
+                                                data-full="{{ $acceptSlotOption['name'] }}"
+                                                data-short="{{ $acceptSlotOption['short'] }}"
+                                            >
+                                                {{ $acceptSlotOption['name'] }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </label>
+                                @error('proposalAcceptSlot.'.$proposal->id)
+                                    <div class="text-error">{{ $message }}</div>
+                                @enderror
                             </div>
                         @endif
                         <div class="flex shrink-0 items-center gap-2" data-ui="event-show-proposal-action-buttons">
