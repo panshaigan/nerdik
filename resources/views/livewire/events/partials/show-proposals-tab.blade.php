@@ -32,6 +32,8 @@
                 $pa = $proposal->activity;
                 $proposalBadgeItems = $proposalBadgeItemsByProposalId[(int) $proposal->id] ?? [];
                 $freeSlots = $freeSlotsAllForProposals->filter(fn ($s) => $s->fitsProposalActivity($pa))->values();
+                $canAcceptWithExistingSlot = $freeSlotsAllForProposals->isNotEmpty() && $freeSlots->isNotEmpty();
+                $canAcceptByCreatingSlot = $freeSlotsAllForProposals->isEmpty();
             @endphp
             <li class="mb-3 space-y-3 rounded-xl border border-primary/25 bg-base-200/40 p-4 sm:p-6">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
@@ -63,8 +65,8 @@
                         class="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:min-w-[12rem] sm:max-w-[min(100%,28rem)] sm:shrink sm:flex-row sm:items-center sm:justify-end sm:gap-2"
                         data-ui="event-show-proposal-actions"
                     >
-                        @if ($freeSlotsAllForProposals->isEmpty())
-                            <span class="min-w-0 text-sm text-base-content/55 sm:flex-1">{{ __('ui.events.no_free_slots') }}</span>
+                        @if ($canAcceptByCreatingSlot)
+                            <span class="min-w-0 text-sm text-base-content/55 sm:flex-1">{{ __('ui.events.accept_proposal_create_slot_hint') }}</span>
                         @elseif ($freeSlots->isEmpty())
                             <span class="min-w-0 text-sm text-base-content/55 sm:flex-1">{{ __('ui.events.no_compatible_slots') }}</span>
                         @else
@@ -93,7 +95,7 @@
                             </div>
                         @endif
                         <div class="flex shrink-0 items-center gap-2" data-ui="event-show-proposal-action-buttons">
-                            @if (! $freeSlotsAllForProposals->isEmpty() && ! $freeSlots->isEmpty())
+                            @if ($canAcceptWithExistingSlot)
                                 <x-button
                                     type="button"
                                     class="btn-success btn-square btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
@@ -102,6 +104,19 @@
                                     wire:click="acceptPendingProposal({{ $proposal->id }})"
                                     wire:loading.attr="disabled"
                                     data-ui="event-show-proposal-accept"
+                                >
+                                    <span class="sr-only">{{ __('ui.events.accept') }}</span>
+                                    <x-icon name="o-check" class="h-5 w-5" />
+                                </x-button>
+                            @elseif ($canAcceptByCreatingSlot)
+                                <x-button
+                                    type="button"
+                                    class="btn-success btn-square btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
+                                    :tooltip="__('ui.events.accept')"
+                                    :aria-label="__('ui.events.accept')"
+                                    wire:click="openAcceptCreateSlotModal({{ $proposal->id }})"
+                                    wire:loading.attr="disabled"
+                                    data-ui="event-show-proposal-accept-create-slot"
                                 >
                                     <span class="sr-only">{{ __('ui.events.accept') }}</span>
                                     <x-icon name="o-check" class="h-5 w-5" />

@@ -262,4 +262,81 @@ class ActivityProposalDecisionServiceTest extends TestCase
         $this->assertSame(ActivityProposalStatus::Pending, $proposal->fresh()->status);
         $this->assertNull($slot->fresh()->activity_id);
     }
+
+    #[Test]
+    public function accept_by_creating_slot_creates_fitted_slot_and_accepts_proposal(): void
+    {
+        $owner = User::factory()->create();
+        $proposer = User::factory()->create();
+        $eventStart = now()->addDays(3)->startOfHour();
+        $event = Event::factory()->create([
+            'created_by' => $owner->id,
+            'starts_at' => $eventStart,
+            'ends_at' => $eventStart->copy()->addHours(8),
+        ]);
+        $filledActivity = Activity::factory()->create($this->fittingActivityAttributes($owner));
+        Slot::factory()->create(array_merge(
+            $this->fittingSlotAttributes($event),
+            ['activity_id' => $filledActivity->id, 'name' => 'Taken'],
+        ));
+        $activity = Activity::factory()->create(array_merge(
+            $this->fittingActivityAttributes($proposer),
+            ['duration_in_minutes' => 120, 'name' => 'New session'],
+        ));
+        $proposal = ActivityProposal::factory()->create([
+            'activity_id' => $activity->id,
+            'event_id' => $event->id,
+            'created_by' => $proposer->id,
+            'status' => ActivityProposalStatus::Pending,
+        ]);
+
+        $slotStartLocal = format_datetime_local_input($eventStart->copy()->addHour());
+
+        app(ActivityProposalDecisionService::class)->acceptByCreatingSlot(
+            $proposal,
+            $owner,
+            'Library table',
+            $slotStartLocal,
+        );
+
+        $proposal->refresh();
+        $activity->refresh();
+        $newSlot = Slot::query()->where('event_id', $event->id)->whereNull('deleted_at')->where('name', 'Library table')->first();
+
+        $this->assertNotNull($newSlot);
+        $this->assertSame(ActivityProposalStatus::Accepted, $proposal->status);
+        $this->assertSame($newSlot->id, (int) $proposal->accepted_slot_id);
+        $this->assertSame($activity->id, (int) $newSlot->activity_id);
+        $this->assertSame(Activity::HOSTING_MODE_SCHEDULED_ON_EVENT, (int) $activity->hosting_mode);
+    }
+
+    #[Test]
+    public function accept_by_creating_slot_fails_when_an_empty_slot_already_exists(): void
+    {
+        $owner = User::factory()->create();
+        $event = Event::factory()->create(['created_by' => $owner->id]);
+        $activity = Activity::factory()->create($this->fittingActivityAttributes($owner));
+        Slot::factory()->create($this->fittingSlotAttributes($event));
+        $proposal = ActivityProposal::factory()->create([
+            'activity_id' => $activity->id,
+            'event_id' => $event->id,
+            'created_by' => $owner->id,
+            'status' => ActivityProposalStatus::Pending,
+        ]);
+
+        try {
+            app(ActivityProposalDecisionService::class)->acceptByCreatingSlot(
+                $proposal,
+                $owner,
+                'Extra',
+                format_datetime_local_input(now()->addDay()),
+            );
+            $this->fail('Expected ValidationException when an empty slot exists.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('slot_id', $e->errors());
+        }
+
+        $this->assertSame(ActivityProposalStatus::Pending, $proposal->fresh()->status);
+        $this->assertSame(1, Slot::query()->where('event_id', $event->id)->count());
+    }
 }

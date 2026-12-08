@@ -7,8 +7,11 @@ use App\Models\Activity;
 use App\Models\ActivityProposal;
 use App\Models\Event;
 use App\Models\Slot;
+use App\Models\User;
 use App\Notifications\ProposalAcceptedNotification;
 use App\Notifications\ProposalRejectedNotification;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ActivityProposalDecisionService
@@ -16,6 +19,7 @@ class ActivityProposalDecisionService
     public function __construct(
         private readonly ActivityHostingModeService $hostingModes,
         private readonly SlotParticipationConstraintService $participationConstraints,
+        private readonly SlotFormService $slotForms,
     ) {}
 
     /**
@@ -85,6 +89,99 @@ class ActivityProposalDecisionService
         if (! $creatorManagesEvent) {
             $creator?->notify(new ProposalAcceptedNotification($proposal->fresh(['activity', 'event'])));
         }
+    }
+
+    /**
+     * Accept by creating a new empty slot fitted to the activity, then assigning the proposal.
+     * Used when the event has no empty slots. Caller must ensure the proposal is still pending.
+     *
+     * @throws ValidationException
+     */
+    public function acceptByCreatingSlot(
+        ActivityProposal $proposal,
+        User $actor,
+        string $slotName,
+        string $startsAtLocal,
+    ): void {
+        $proposal->loadMissing('activity');
+        $event = $proposal->event;
+        $activity = $proposal->activity;
+
+        if ($event->slots()->whereNull('activity_id')->exists()) {
+            throw ValidationException::withMessages([
+                'slot_id' => [__('ui.events.accept_proposal_use_existing_empty_slot')],
+            ]);
+        }
+
+        $name = trim($slotName);
+        if ($name === '') {
+            throw ValidationException::withMessages([
+                'slot_name' => [__('validation.required', ['attribute' => 'slot_name'])],
+            ]);
+        }
+
+        $startUtc = parse_datetime_to_utc($startsAtLocal);
+        if ($startUtc === null) {
+            throw ValidationException::withMessages([
+                'starts_at' => [__('validation.date', ['attribute' => 'starts_at'])],
+            ]);
+        }
+
+        $durationMinutes = max(0, (int) ($activity->duration_in_minutes ?? 0));
+        $endUtc = $durationMinutes > 0
+            ? $startUtc->copy()->addMinutes($durationMinutes)
+            : $startUtc->copy();
+
+        $this->assertNewSlotTimesWithinEvent($event, $startUtc, $endUtc);
+
+        $placeId = $this->resolvePlaceIdForNewProposalSlot($event, $activity);
+
+        DB::transaction(function () use (
+            $proposal,
+            $event,
+            $activity,
+            $actor,
+            $name,
+            $startUtc,
+            $endUtc,
+            $placeId,
+        ): void {
+            if ($event->slots()->whereNull('activity_id')->lockForUpdate()->exists()) {
+                throw ValidationException::withMessages([
+                    'slot_id' => [__('ui.events.accept_proposal_use_existing_empty_slot')],
+                ]);
+            }
+
+            $maxCapacity = $activity->physicalHeadcountForSlotCapacity();
+
+            $slot = Slot::create([
+                'event_id' => $event->id,
+                'created_by' => $actor->id,
+                'name' => $name,
+                'starts_at' => $startUtc->toDateTimeString(),
+                'ends_at' => $endUtc->toDateTimeString(),
+                'place_id' => $placeId,
+                'activity_id' => null,
+                'max_capacity' => $maxCapacity,
+                'requires_approval' => false,
+                'forces_participation_settings' => false,
+            ]);
+
+            if ($activity->activity_type_id !== null) {
+                $slot->setActivityTypes([(int) $activity->activity_type_id]);
+            }
+
+            $slot->refresh();
+            $slot->load('activityTypes');
+
+            if (! $slot->fitsProposalActivity($activity)) {
+                throw ValidationException::withMessages([
+                    'starts_at' => [__('ui.status.slot_activity_type_or_duration_mismatch')],
+                ]);
+            }
+
+            $this->accept($proposal, $slot->id);
+        });
     }
 
     /**
@@ -165,5 +262,52 @@ class ActivityProposalDecisionService
         }
 
         return $candidates->random();
+    }
+
+    private function resolvePlaceIdForNewProposalSlot(Event $event, Activity $activity): ?int
+    {
+        $event->loadMissing('places');
+        $activityPlaceId = $activity->place_id;
+        if ($activityPlaceId !== null) {
+            $linked = $event->places->contains(fn ($place) => (int) $place->id === (int) $activityPlaceId);
+            if ($linked) {
+                return (int) $activityPlaceId;
+            }
+        }
+
+        $venues = $this->slotForms->venuesForEventMassForm($event);
+        if ($venues->isEmpty()) {
+            return null;
+        }
+
+        $firstVenueId = (int) $venues->first()->id;
+        $this->slotForms->assertVenuePresentWhenEventHasPlaces($event, $firstVenueId);
+
+        return $firstVenueId;
+    }
+
+    private function assertNewSlotTimesWithinEvent(Event $event, CarbonInterface $startUtc, CarbonInterface $endUtc): void
+    {
+        if ($endUtc->lt($startUtc)) {
+            throw ValidationException::withMessages([
+                'starts_at' => [__('ui.slots.ends_after_start')],
+            ]);
+        }
+
+        $eventStart = $event->starts_at !== null ? $event->starts_at->copy()->utc() : null;
+        $eventEnd = $event->ends_at ?? $event->starts_at;
+        $eventEndUtc = $eventEnd !== null ? $eventEnd->copy()->utc() : null;
+
+        if ($eventStart !== null && $startUtc->lt($eventStart)) {
+            throw ValidationException::withMessages([
+                'starts_at' => [__('ui.events.accept_proposal_slot_outside_event')],
+            ]);
+        }
+
+        if ($eventEndUtc !== null && $endUtc->gt($eventEndUtc)) {
+            throw ValidationException::withMessages([
+                'starts_at' => [__('ui.events.accept_proposal_slot_outside_event')],
+            ]);
+        }
     }
 }

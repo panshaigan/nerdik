@@ -52,6 +52,14 @@ class EventShowProposalsTab extends Component
 
     public bool $showIgnoredProposals = false;
 
+    public bool $acceptCreateSlotModalOpen = false;
+
+    public ?int $acceptCreateSlotProposalId = null;
+
+    public string $acceptCreateSlotName = '';
+
+    public string $acceptCreateSlotStartsAt = '';
+
     public function placeholder(): string
     {
         return <<<'HTML'
@@ -157,6 +165,93 @@ class EventShowProposalsTab extends Component
         $syncEvent->load(['slots.activity']);
         app(SlotScheduleSyncService::class)->syncSlotEndsForEvent($syncEvent);
 
+        $this->dispatch('slot-mutations-refresh');
+        $this->dispatch('event-show-shell-refresh');
+        $this->success(__('ui.status.proposal_accepted'));
+    }
+
+    public function openAcceptCreateSlotModal(int $proposalId): void
+    {
+        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        abort_unless(auth()->user()?->canModifyEntity($event), 403);
+
+        $proposal = $this->pendingReviewProposalOrFail($proposalId);
+
+        if ($proposal === null) {
+            return;
+        }
+
+        $proposal->loadMissing('activity');
+
+        if ($event->slots()->whereNull('activity_id')->exists()) {
+            $this->warning(__('ui.events.accept_proposal_use_existing_empty_slot'));
+
+            return;
+        }
+
+        $this->acceptCreateSlotProposalId = $proposalId;
+        $this->acceptCreateSlotName = (string) ($proposal->activity?->name ?? '');
+        $this->acceptCreateSlotStartsAt = $event->starts_at !== null
+            ? format_datetime_local_input($event->starts_at)
+            : '';
+        $this->acceptCreateSlotModalOpen = true;
+        $this->resetValidation();
+    }
+
+    public function closeAcceptCreateSlotModal(): void
+    {
+        $this->acceptCreateSlotModalOpen = false;
+        $this->acceptCreateSlotProposalId = null;
+        $this->acceptCreateSlotName = '';
+        $this->acceptCreateSlotStartsAt = '';
+        $this->resetValidation();
+    }
+
+    public function saveAcceptCreateSlot(ActivityProposalDecisionService $decisions): void
+    {
+        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        abort_unless(auth()->user()?->canModifyEntity($event), 403);
+
+        $proposalId = $this->acceptCreateSlotProposalId;
+        if ($proposalId === null) {
+            return;
+        }
+
+        $proposal = $this->pendingReviewProposalOrFail($proposalId);
+
+        if ($proposal === null) {
+            $this->closeAcceptCreateSlotModal();
+
+            return;
+        }
+
+        $user = auth()->user();
+        if ($user === null) {
+            return;
+        }
+
+        try {
+            $decisions->acceptByCreatingSlot(
+                $proposal,
+                $user,
+                $this->acceptCreateSlotName,
+                $this->acceptCreateSlotStartsAt,
+            );
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $field => $messages) {
+                foreach ($messages as $message) {
+                    $this->addError('acceptCreateSlot.'.$field, $message);
+                }
+            }
+
+            return;
+        }
+
+        $syncEvent = Event::query()->visibleTo($user)->whereKey($this->eventId)->firstOrFail();
+        $syncEvent->load(['slots.activity']);
+        app(SlotScheduleSyncService::class)->syncSlotEndsForEvent($syncEvent);
+
+        $this->closeAcceptCreateSlotModal();
         $this->dispatch('slot-mutations-refresh');
         $this->dispatch('event-show-shell-refresh');
         $this->success(__('ui.status.proposal_accepted'));
@@ -295,12 +390,40 @@ class EventShowProposalsTab extends Component
             }
         }
 
+        $acceptCreateSlotEndsAtPreview = null;
+        $acceptCreateSlotDurationMinutes = null;
+        if ($this->acceptCreateSlotModalOpen && $this->acceptCreateSlotProposalId !== null) {
+            $modalProposal = $pendingProposals->firstWhere('id', $this->acceptCreateSlotProposalId)
+                ?? ActivityProposal::query()
+                    ->whereKey($this->acceptCreateSlotProposalId)
+                    ->where('event_id', $this->eventId)
+                    ->with('activity')
+                    ->first();
+            $modalActivity = $modalProposal?->activity;
+            if ($modalActivity !== null) {
+                $acceptCreateSlotDurationMinutes = max(0, (int) ($modalActivity->duration_in_minutes ?? 0));
+                $startUtc = parse_datetime_to_utc($this->acceptCreateSlotStartsAt);
+                if ($startUtc !== null) {
+                    $endUtc = $acceptCreateSlotDurationMinutes > 0
+                        ? $startUtc->copy()->addMinutes($acceptCreateSlotDurationMinutes)
+                        : $startUtc->copy();
+                    $acceptCreateSlotEndsAtPreview = format_datetime_in_user_tz($endUtc);
+                }
+            }
+        }
+
         return view('livewire.events.event-show-proposals-tab', [
             'event' => $event,
             'pendingProposals' => $pendingProposals,
             'ignoredProposals' => $ignoredProposals,
             'proposalBadgeItemsByProposalId' => $proposalBadgeItemsByProposalId,
             'freeSlotsAllForProposals' => $freeSlotsAllForProposals,
+            'eventDatetimeBounds' => [
+                'starts_at' => $event->starts_at ? format_datetime_local_input($event->starts_at) : null,
+                'ends_at' => $event->ends_at ? format_datetime_local_input($event->ends_at) : null,
+            ],
+            'acceptCreateSlotEndsAtPreview' => $acceptCreateSlotEndsAtPreview,
+            'acceptCreateSlotDurationMinutes' => $acceptCreateSlotDurationMinutes,
         ]);
     }
 }

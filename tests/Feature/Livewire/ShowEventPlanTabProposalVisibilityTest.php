@@ -124,7 +124,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
             ->assertDontSee($copy['title']);
     }
 
-    public function test_plan_tab_hides_propose_ctas_during_active_enrollment_window_when_no_empty_slots(): void
+    public function test_plan_tab_shows_propose_ctas_during_active_enrollment_window_when_no_empty_slots(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-05-05 12:00:00', 'UTC'));
         $user = User::factory()->create();
@@ -150,8 +150,8 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
         Livewire::withoutLazyLoading()
             ->actingAs($user)
             ->test(EventShowPlanTab::class, ['eventId' => $event->id])
-            ->assertViewHas('canShowPlanActivityProposalUi', false)
-            ->assertDontSee($copy['cta']);
+            ->assertViewHas('canShowPlanActivityProposalUi', true)
+            ->assertSee($copy['cta']);
     }
 
     public function test_plan_tab_shows_propose_ctas_during_active_enrollment_window_when_empty_slots_remain(): void
@@ -219,7 +219,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
             ->assertSee($copy['title']);
     }
 
-    public function test_plan_tab_hides_propose_ctas_during_active_enrollment_window_when_all_slots_are_filled(): void
+    public function test_plan_tab_shows_propose_ctas_during_active_enrollment_window_when_all_slots_are_filled(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-05-05 12:00:00', 'UTC'));
         $user = User::factory()->create();
@@ -253,8 +253,8 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
         Livewire::withoutLazyLoading()
             ->actingAs($user)
             ->test(EventShowPlanTab::class, ['eventId' => $event->id])
-            ->assertViewHas('canShowPlanActivityProposalUi', false)
-            ->assertDontSee($copy['cta']);
+            ->assertViewHas('canShowPlanActivityProposalUi', true)
+            ->assertSee($copy['cta']);
     }
 
     public function test_empty_slots_are_visible_by_default_outside_restricted_windows(): void
