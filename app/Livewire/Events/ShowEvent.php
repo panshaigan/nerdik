@@ -431,6 +431,8 @@ class ShowEvent extends Component
             'listingMedia',
             'places',
             'enrollmentWindows',
+            'slots.activityTypes',
+            'slots.activity.activityType',
         ]);
 
         $user = auth()->user();
@@ -474,14 +476,7 @@ class ShowEvent extends Component
         $interestedPeopleCount = $eventShowReadCache->eventInterestedCount((int) $event->id);
 
         $canShowPlanActivityProposalUi = $event->allowsActivityProposalUi(now());
-        $proposalTypesPhrase = (string) __('ui.activities.propose_noun_fallback');
-        if ($canShowPlanActivityProposalUi) {
-            $freeSlots = $event->slots()
-                ->whereNull('activity_id')
-                ->with('activityTypes')
-                ->get();
-            $proposalTypesPhrase = app(EventProposalTypeCopy::class)->typesPhraseForFreeSlots($freeSlots);
-        }
+        $proposalTypesPhrase = app(EventProposalTypeCopy::class)->typesPhraseForEvent($event);
 
         $slotNameSuggestions = [];
         $slotMassVenues = collect();

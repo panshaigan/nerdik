@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Livewire\Browse\BrowseEvents;
+use App\Models\ActivityType;
 use App\Models\Event;
 use App\Models\EventEnrollmentWindow;
+use App\Models\Slot;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -132,15 +134,49 @@ class ListingCardEventPreviewTest extends TestCase
             'ends_at' => Carbon::parse('2026-05-10 20:00:00', 'UTC'),
         ]);
 
+        $fallback = (string) __('ui.activities.propose_noun_fallback');
+        $proposeLabel = __('ui.events.propose_activity', ['types' => $fallback]);
+
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
             ->test(BrowseEvents::class)
             ->call('openListingEventPreview', $event->id)
             ->assertViewHas('previewEventCanProposeActivity', true)
-            ->assertSee(__('ui.events.propose_activity_short'))
+            ->assertViewHas('previewEventProposalTypesPhrase', $fallback)
+            ->assertSee($proposeLabel)
             ->assertSeeHtml('data-ui="listing-event-preview-propose"')
             ->assertSee('proposal_event_id='.$event->id, false)
             ->assertDontSeeHtml('data-ui="listing-event-preview-propose-guest"');
+    }
+
+    public function test_open_listing_event_preview_uses_typed_propose_nouns_from_slots(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-05-01 12:00:00', 'UTC'));
+        $host = User::factory()->create();
+        $viewer = User::factory()->create();
+        $event = Event::factory()->public()->create([
+            'created_by' => $host->id,
+            'starts_at' => Carbon::parse('2026-05-10 12:00:00', 'UTC'),
+            'ends_at' => Carbon::parse('2026-05-10 20:00:00', 'UTC'),
+        ]);
+        $rpgType = ActivityType::query()->where('slug', ActivityType::SLUG_RPG)->first()
+            ?? ActivityType::factory()->create(['slug' => ActivityType::SLUG_RPG]);
+        $slot = Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => null,
+            'name' => 'RPG slot',
+        ]);
+        $slot->activityTypes()->sync([$rpgType->id]);
+
+        $rpgNoun = (string) __('ui.activities.propose_nouns.rpg');
+        $proposeLabel = __('ui.events.propose_activity', ['types' => $rpgNoun]);
+
+        Livewire::withoutLazyLoading()
+            ->actingAs($viewer)
+            ->test(BrowseEvents::class)
+            ->call('openListingEventPreview', $event->id)
+            ->assertViewHas('previewEventProposalTypesPhrase', $rpgNoun)
+            ->assertSee($proposeLabel);
     }
 
     public function test_open_listing_event_preview_guest_propose_cta_links_to_login(): void
@@ -156,11 +192,14 @@ class ListingCardEventPreviewTest extends TestCase
         $planReturn = route('events.show', ['event' => $event, 'tab' => 'plan'], false);
         $guestProposeUrl = login_url($planReturn);
 
+        $fallback = (string) __('ui.activities.propose_noun_fallback');
+        $proposeLabel = __('ui.events.propose_activity', ['types' => $fallback]);
+
         Livewire::withoutLazyLoading()
             ->test(BrowseEvents::class)
             ->call('openListingEventPreview', $event->id)
             ->assertViewHas('previewEventCanProposeActivity', true)
-            ->assertSee(__('ui.events.propose_activity_short'))
+            ->assertSee($proposeLabel)
             ->assertSeeHtml('data-ui="listing-event-preview-propose-guest"')
             ->assertSee($guestProposeUrl, false)
             ->assertDontSeeHtml('data-ui="listing-event-preview-propose"');

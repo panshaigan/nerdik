@@ -4,33 +4,40 @@ declare(strict_types=1);
 
 namespace App\Support\Events;
 
+use App\Models\Activity;
 use App\Models\ActivityType;
+use App\Models\Event;
 use App\Models\Slot;
 use Illuminate\Support\Collection;
 
 /**
- * Builds locale-aware propose-noun phrases from free event slots' allowed activity types.
+ * Builds locale-aware propose-noun phrases from an event programme's known activity types.
  */
 final class EventProposalTypeCopy
 {
     private const MAX_LISTED_NOUNS = 3;
 
-    /**
-     * @param  Collection<int, Slot>  $freeSlots
-     */
-    public function typesPhraseForFreeSlots(Collection $freeSlots): string
+    public function typesPhraseForEvent(Event $event): string
     {
-        if ($freeSlots->isEmpty()) {
+        if (! $event->relationLoaded('slots')) {
+            $event->load(['slots.activityTypes', 'slots.activity.activityType']);
+        } else {
+            $event->slots->loadMissing(['activityTypes', 'activity.activityType']);
+        }
+
+        return $this->typesPhraseForSlots($event->slots);
+    }
+
+    /**
+     * @param  Collection<int, Slot>  $slots
+     */
+    public function typesPhraseForSlots(Collection $slots): string
+    {
+        if ($slots->isEmpty()) {
             return (string) __('ui.activities.propose_noun_fallback');
         }
 
-        foreach ($freeSlots as $slot) {
-            if ($this->slotAcceptsAnyActivityType($slot)) {
-                return (string) __('ui.activities.propose_noun_fallback');
-            }
-        }
-
-        $nouns = $this->distinctProposeNounsFromSlots($freeSlots);
+        $nouns = $this->distinctProposeNounsFromSlots($slots);
 
         if ($nouns === []) {
             return (string) __('ui.activities.propose_noun_fallback');
@@ -39,34 +46,18 @@ final class EventProposalTypeCopy
         return $this->joinNouns($nouns);
     }
 
-    private function slotAcceptsAnyActivityType(Slot $slot): bool
-    {
-        if ($slot->relationLoaded('activityTypes')) {
-            return $slot->getRelationValue('activityTypes')->isEmpty();
-        }
-
-        return $slot->activityTypes()->count() === 0;
-    }
-
     /**
-     * @param  Collection<int, Slot>  $freeSlots
+     * @param  Collection<int, Slot>  $slots
      * @return list<string>
      */
-    private function distinctProposeNounsFromSlots(Collection $freeSlots): array
+    private function distinctProposeNounsFromSlots(Collection $slots): array
     {
         $slugOrder = array_flip(ActivityType::slugs());
         $slugs = [];
 
-        foreach ($freeSlots as $slot) {
-            $types = $slot->relationLoaded('activityTypes')
-                ? $slot->getRelationValue('activityTypes')
-                : $slot->activityTypes;
-
-            foreach ($types as $type) {
-                $slug = $type->slug ?? null;
-                if (is_string($slug) && $slug !== '') {
-                    $slugs[$slug] = true;
-                }
+        foreach ($slots as $slot) {
+            foreach ($this->typeSlugsForSlot($slot) as $slug) {
+                $slugs[$slug] = true;
             }
         }
 
@@ -89,6 +80,43 @@ final class EventProposalTypeCopy
         }
 
         return $nouns;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function typeSlugsForSlot(Slot $slot): array
+    {
+        $slugs = [];
+
+        $allowedTypes = $slot->relationLoaded('activityTypes')
+            ? $slot->getRelationValue('activityTypes')
+            : $slot->activityTypes;
+
+        if ($allowedTypes->isNotEmpty()) {
+            foreach ($allowedTypes as $type) {
+                $slug = $type->slug ?? null;
+                if (is_string($slug) && $slug !== '') {
+                    $slugs[] = $slug;
+                }
+            }
+        }
+
+        $activity = $slot->relationLoaded('activity')
+            ? $slot->getRelationValue('activity')
+            : $slot->activity;
+
+        if ($activity instanceof Activity) {
+            $activityType = $activity->relationLoaded('activityType')
+                ? $activity->getRelationValue('activityType')
+                : $activity->activityType;
+            $slug = $activityType?->slug;
+            if (is_string($slug) && $slug !== '') {
+                $slugs[] = $slug;
+            }
+        }
+
+        return $slugs;
     }
 
     /**

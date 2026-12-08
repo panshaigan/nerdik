@@ -563,11 +563,7 @@ class EventShowPlanTab extends Component
 
         $canShowPlanActivityProposalUi = $event->allowsActivityProposalUi(now());
 
-        $freeSlots = $event->slots
-            ->filter(fn (Slot $slot): bool => $slot->activity === null)
-            ->values();
-
-        $proposalTypesPhrase = app(EventProposalTypeCopy::class)->typesPhraseForFreeSlots($freeSlots);
+        $proposalTypesPhrase = app(EventProposalTypeCopy::class)->typesPhraseForEvent($event);
 
         $slotCardBadgeItemsByActivityId = [];
         $slotTypeBadgeItemsBySlotId = [];

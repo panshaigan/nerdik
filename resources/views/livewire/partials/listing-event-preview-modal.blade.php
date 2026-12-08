@@ -107,7 +107,7 @@
                             wire:navigate
                             data-ui="listing-event-preview-propose"
                         >
-                            {{ __('ui.events.propose_activity_short') }}
+                            {{ __('ui.events.propose_activity', ['types' => $previewEventProposalTypesPhrase]) }}
                         </x-button>
                     @else
                         <x-button
@@ -116,7 +116,7 @@
                             class="btn-primary btn-sm sm:btn-md ui-action ui-action-propose"
                             data-ui="listing-event-preview-propose-guest"
                         >
-                            {{ __('ui.events.propose_activity_short') }}
+                            {{ __('ui.events.propose_activity', ['types' => $previewEventProposalTypesPhrase]) }}
                         </x-button>
                     @endauth
                 @endif

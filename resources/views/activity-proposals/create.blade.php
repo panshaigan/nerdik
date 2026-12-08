@@ -1,7 +1,10 @@
+@php
+    $proposalTypesPhrase = app(\App\Support\Events\EventProposalTypeCopy::class)->typesPhraseForEvent($event);
+@endphp
 <x-app-layout>
     <x-slot name="header">
         <h2 class="text-xl font-semibold leading-tight text-base-content">
-            {{ __('ui.proposals.propose_activity') }} · {{ $event->name }}
+            {{ __('ui.events.propose_activity', ['types' => $proposalTypesPhrase]) }} · {{ $event->name }}
         </h2>
     </x-slot>
 

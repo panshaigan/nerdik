@@ -25,5 +25,6 @@
         'previewEventLocationPlaces' => $previewEventLocationPlaces ?? [],
         'previewEventCoverPicture' => $previewEventCoverPicture ?? \App\Support\Ui\ListingCardPicture::empty(),
         'previewEventCanProposeActivity' => $previewEventCanProposeActivity ?? false,
+        'previewEventProposalTypesPhrase' => $previewEventProposalTypesPhrase ?? (string) __('ui.activities.propose_noun_fallback'),
     ])
 @endif

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Concerns;
 
 use App\Models\Event;
+use App\Support\Events\EventProposalTypeCopy;
 use App\Support\Ui\BrowseListingCardPresenter;
 use App\Support\Ui\ListingCardPicture;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,6 +53,7 @@ trait WithEventPreviewModal
      *     previewEventLocationPlaces: list<array{url: string, label: string}>,
      *     previewEventCoverPicture: ListingCardPicture,
      *     previewEventCanProposeActivity: bool,
+     *     previewEventProposalTypesPhrase: string,
      * }
      */
     protected function resolveEventPreviewViewData(BrowseListingCardPresenter $presenter): array
@@ -71,6 +73,7 @@ trait WithEventPreviewModal
                 'previewEventLocationPlaces' => [],
                 'previewEventCoverPicture' => ListingCardPicture::empty(),
                 'previewEventCanProposeActivity' => false,
+                'previewEventProposalTypesPhrase' => (string) __('ui.activities.propose_noun_fallback'),
             ];
         }
 
@@ -83,6 +86,7 @@ trait WithEventPreviewModal
                 'previewEventLocationPlaces' => [],
                 'previewEventCoverPicture' => ListingCardPicture::empty(),
                 'previewEventCanProposeActivity' => false,
+                'previewEventProposalTypesPhrase' => (string) __('ui.activities.propose_noun_fallback'),
             ];
         }
 
@@ -96,6 +100,7 @@ trait WithEventPreviewModal
             'previewEventLocationPlaces' => $cardViewData->locationPlaces,
             'previewEventCoverPicture' => $cardViewData->coverPicture,
             'previewEventCanProposeActivity' => $previewEvent->allowsActivityProposalUi(),
+            'previewEventProposalTypesPhrase' => app(EventProposalTypeCopy::class)->typesPhraseForEvent($previewEvent),
         ];
     }
 
