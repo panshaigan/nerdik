@@ -11,15 +11,20 @@ use App\Filament\Admin\Resources\Users\UserResource;
 use App\Filament\Tables\Columns\IdColumn;
 use App\Models\Activity;
 use App\Models\DiscussionPost;
+use App\Models\DiscussionReport;
 use App\Models\Event;
 use App\Models\User;
 use App\Services\ContentModerationService;
 use App\Services\Discussions\DiscussionPostService;
+use App\Support\Discussions\DiscussionSubjectUrl;
+use App\Support\RichText;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Resources\Concerns\HasTabs;
@@ -33,6 +38,8 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 use UnitEnum;
 
@@ -88,7 +95,7 @@ class ModerateContent extends Page implements HasTable
             'profiles' => Tab::make('Profiles'),
             'activities' => Tab::make('Activities'),
             'events' => Tab::make('Events'),
-            'discussions' => Tab::make('Discussions'),
+            'discussions' => Tab::make('Reported posts'),
         ];
     }
 
@@ -133,7 +140,7 @@ class ModerateContent extends Page implements HasTable
                     ->whereNull('deleted_at'),
             ),
             'discussions' => DiscussionPost::query()
-                ->with(['user', 'discussion.discussable'])
+                ->with(['user', 'discussion.discussable', 'reports.reporter'])
                 ->withCount('reports')
                 ->where(function (Builder $query): void {
                     $query->whereNotNull('hidden_at')
@@ -429,6 +436,10 @@ class ModerateContent extends Page implements HasTable
                 TextColumn::make('user.nickname')
                     ->label('Author')
                     ->searchable(),
+                TextColumn::make('body')
+                    ->label('Message')
+                    ->formatStateUsing(fn (?string $state): string => Str::limit(trim(strip_tags((string) $state)), 80))
+                    ->wrap(),
                 TextColumn::make('discussion.discussable_type')
                     ->label('Subject type'),
                 TextColumn::make('reports_count')
@@ -442,7 +453,16 @@ class ModerateContent extends Page implements HasTable
                     ->dateTime()
                     ->sortable(),
             ])
+            ->recordUrl(null)
+            ->recordAction('view')
             ->recordActions([
+                Action::make('view')
+                    ->label('View')
+                    ->icon(Heroicon::OutlinedEye)
+                    ->color('gray')
+                    ->modalHeading(fn (DiscussionPost $record): string => 'Reported post #'.$record->getKey())
+                    ->modalSubmitAction(false)
+                    ->schema($this->reportedPostViewSchema()),
                 Action::make('hide')
                     ->label('Hide')
                     ->icon(Heroicon::OutlinedEyeSlash)
@@ -473,7 +493,65 @@ class ModerateContent extends Page implements HasTable
                             ->success()
                             ->send();
                     }),
+                Action::make('viewPublic')
+                    ->label('View public')
+                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                    ->url(fn (DiscussionPost $record): string => DiscussionSubjectUrl::forPost($record), shouldOpenInNewTab: true),
             ]);
+    }
+
+    /**
+     * @return array<int, TextEntry|RepeatableEntry>
+     */
+    private function reportedPostViewSchema(): array
+    {
+        return [
+            TextEntry::make('user.nickname')
+                ->label('Author'),
+            TextEntry::make('subject')
+                ->label('Subject')
+                ->state(function (DiscussionPost $record): string {
+                    $subject = $record->discussion?->discussable;
+                    if (! $subject instanceof Model) {
+                        return '—';
+                    }
+
+                    $type = class_basename($subject);
+                    $name = $subject->getAttribute('name');
+
+                    return is_string($name) && $name !== ''
+                        ? "{$type}: {$name}"
+                        : $type;
+                }),
+            TextEntry::make('body')
+                ->label('Message')
+                ->html()
+                ->prose()
+                ->formatStateUsing(fn (?string $state): string => RichText::html($state)->toHtml())
+                ->columnSpanFull(),
+            RepeatableEntry::make('reports')
+                ->label('Reports')
+                ->state(fn (DiscussionPost $record): array => $record->reports
+                    ->map(fn (DiscussionReport $report): array => [
+                        'reporter' => $report->reporter?->nickname ?? '—',
+                        'note' => $report->note,
+                        'created_at' => $report->created_at,
+                    ])
+                    ->all())
+                ->schema([
+                    TextEntry::make('reporter')
+                        ->label('Reporter'),
+                    TextEntry::make('note')
+                        ->placeholder('—'),
+                    TextEntry::make('created_at')
+                        ->label('Reported at')
+                        ->dateTime(),
+                ])
+                ->columnSpanFull(),
+            TextEntry::make('hidden_at')
+                ->dateTime()
+                ->placeholder('—'),
+        ];
     }
 
     private function editEventTextAction(): Action

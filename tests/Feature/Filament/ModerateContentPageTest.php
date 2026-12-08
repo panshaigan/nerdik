@@ -8,7 +8,10 @@ use App\Enums\ActivityLogoSource;
 use App\Enums\AvatarSource;
 use App\Filament\Admin\Pages\ModerateContent;
 use App\Models\Activity;
+use App\Models\DiscussionPost;
+use App\Models\DiscussionReport;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -76,6 +79,33 @@ final class ModerateContentPageTest extends TestCase
             ->assertOk()
             ->assertCanSeeTableRecords([$chosen])
             ->assertCanNotSeeTableRecords([$fallback]);
+    }
+
+    #[Test]
+    public function reported_posts_tab_opens_message_content_from_the_row(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $post = DiscussionPost::factory()->create([
+            'body' => '<p>Unique reported message body</p>',
+        ]);
+        DiscussionReport::factory()->create([
+            'post_id' => $post->id,
+            'note' => 'Looks like spam',
+        ]);
+
+        $component = Livewire::actingAs($admin)
+            ->test(ModerateContent::class)
+            ->set('activeTab', 'discussions')
+            ->assertOk()
+            ->assertCanSeeTableRecords([$post])
+            ->assertSee('Unique reported message body')
+            ->mountAction(TestAction::make('view')->table($post))
+            ->assertActionMounted(TestAction::make('view')->table($post));
+
+        $modalHtml = $component->getMountedActionModalHtml();
+
+        $this->assertStringContainsString('Unique reported message body', $modalHtml);
+        $this->assertStringContainsString('Looks like spam', $modalHtml);
     }
 
     #[Test]
