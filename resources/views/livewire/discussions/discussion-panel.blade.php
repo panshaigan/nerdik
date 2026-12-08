@@ -111,6 +111,7 @@
                                 id="discussion-edit-editor-{{ $discussableType }}-{{ $discussableId }}-{{ $editingPostId }}"
                                 wire:model="editBody"
                                 :gpl-license="true"
+                                :mentions="true"
                                 :config="$discussionEditorConfig"
                                 data-ui="discussion-edit-editor"
                             />
@@ -131,6 +132,7 @@
                                 id="discussion-composer-editor-{{ $discussableType }}-{{ $discussableId }}"
                                 wire:model="composerBody"
                                 :gpl-license="true"
+                                :mentions="true"
                                 :config="$discussionEditorConfig"
                                 data-ui="discussion-composer-editor"
                             />
@@ -148,7 +150,6 @@
                     @endif
                 </div>
 
-                @include('livewire.discussions.partials.mention-autocomplete-script')
             @elseif ($discussion->isLocked())
                 <p class="text-sm text-base-content/60">{{ __('ui.discussions.locked_cannot_post') }}</p>
             @endif

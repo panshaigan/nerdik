@@ -26,6 +26,7 @@ class Editor extends MaryEditor
         ?bool $omitError = false,
         ?bool $firstErrorOnly = false,
         ?string $uploadUrl = null,
+        public bool $mentions = false,
     ) {
         parent::__construct(
             id: $id,

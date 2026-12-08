@@ -162,6 +162,38 @@
                         @endif
 
                         setup: (editor) => {
+                            @if ($mentions)
+                                editor.ui.registry.addAutocompleter('nerdikMentions', {
+                                    trigger: '@',
+                                    minChars: 0,
+                                    columns: 1,
+                                    fetch: (pattern) => this.$wire.mentionSuggestions(pattern).then((items) => (
+                                        (Array.isArray(items) ? items : []).map((item) => ({
+                                            type: 'autocompleteitem',
+                                            value: item.name,
+                                            text: item.name,
+                                            meta: item.id,
+                                        }))
+                                    )).catch(() => []),
+                                    onAction: (api, rng, value, meta) => {
+                                        editor.selection.setRng(rng);
+                                        const token = String(meta ?? '');
+                                        const label = editor.dom.encode(String(value ?? ''));
+                                        let html = label + ' ';
+
+                                        if (token.startsWith('audience:')) {
+                                            const key = token.slice('audience:'.length).replace(/[^a-z0-9_]/g, '');
+                                            html = '<span class=\'mention mention-audience-' + key + '\'>' + label + '</span>&nbsp;';
+                                        } else if (token.startsWith('user:')) {
+                                            html = '<span class=\'mention mention-user\'>' + label + '</span>&nbsp;';
+                                        }
+
+                                        editor.insertContent(html);
+                                        api.hide();
+                                    },
+                                });
+                            @endif
+
                             editor.on('keyup', () => this.value = editor.getContent());
                             editor.on('change', () => this.value = editor.getContent());
                             editor.on('undo', () => this.value = editor.getContent());

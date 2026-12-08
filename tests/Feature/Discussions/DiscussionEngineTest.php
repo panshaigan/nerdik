@@ -179,6 +179,28 @@ class DiscussionEngineTest extends TestCase
         ])->assertOk();
     }
 
+    public function test_discussion_composer_loads_mention_autocompleter_with_the_editor(): void
+    {
+        $host = User::factory()->create();
+        $activity = Activity::factory()->selfHosted()->create([
+            'created_by' => $host->id,
+        ]);
+
+        Livewire::actingAs($host)
+            ->test(DiscussionPanel::class, [
+                'discussableType' => 'activity',
+                'discussableId' => $activity->id,
+            ])
+            ->assertSee("addAutocompleter('nerdikMentions'", false)
+            ->call('mentionSuggestions', $host->nickname)
+            ->assertReturned(function (array $items) use ($host): bool {
+                return collect($items)->contains(
+                    fn (array $item): bool => $item['id'] === 'user:'.$host->id
+                        && $item['name'] === '@'.$host->nickname,
+                );
+            });
+    }
+
     public function test_event_discussion_submit_accepts_editor_body_argument(): void
     {
         $user = User::factory()->create();
