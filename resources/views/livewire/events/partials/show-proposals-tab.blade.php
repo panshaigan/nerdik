@@ -42,7 +42,7 @@
                         </div>
                     </div>
                     <div
-                        class="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:max-w-md sm:shrink-0 sm:justify-end"
+                        class="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:min-w-[12rem] sm:max-w-[min(100%,28rem)] sm:shrink sm:justify-end"
                         data-ui="event-show-proposal-actions"
                     >
                         @if ($freeSlotsAllForProposals->isEmpty())

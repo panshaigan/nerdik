@@ -236,10 +236,12 @@ new class extends Component
 
     <form id="ui-profile-notifications-form" wire:submit="updateNotificationSettings" novalidate class="ui-form ui-form-profile-notifications mt-6 space-y-8" data-ui="profile-notifications-form">
         @foreach (\App\Enums\NotificationPreferenceKey::uiSections() as $section)
-            <div class="space-y-3">
-                <h3 class="font-medium text-base-content">{{ __('ui.profile.notifications.'.$section['group_key']) }}</h3>
-                <div class="overflow-hidden rounded-lg border border-base-300 bg-base-200/40">
-                    <div class="hidden border-b border-base-300 px-4 py-3 text-sm font-medium text-base-content md:grid md:grid-cols-[minmax(0,1fr)_5rem_5rem_5rem] md:items-center md:gap-4">
+            <div class="space-y-3" data-ui="profile-notifications-section-group">
+                <h3 class="text-base font-semibold tracking-tight text-base-content">
+                    {{ __('ui.profile.notifications.'.$section['group_key']) }}
+                </h3>
+                <div class="overflow-hidden rounded-lg border border-base-300 bg-base-100/50">
+                    <div class="hidden border-b border-base-300 bg-base-200/50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-base-content/55 md:grid md:grid-cols-[minmax(0,1fr)_5rem_5rem_5rem] md:items-center md:gap-4">
                         <span aria-hidden="true"></span>
                         <span class="text-center">{{ __('ui.profile.notifications.in_app_short') }}</span>
                         <span class="text-center">{{ __('ui.profile.notifications.email_short') }}</span>
@@ -251,7 +253,7 @@ new class extends Component
                                 $pkey = $preferenceKeyEnum->value;
                             @endphp
                             <div wire:key="{{ $pkey }}" class="flex flex-col gap-3 p-4 md:grid md:grid-cols-[minmax(0,1fr)_5rem_5rem_5rem] md:items-center md:gap-4">
-                                <p class="text-sm text-base-content">{{ __('ui.profile.notifications.keys.'.$pkey) }}</p>
+                                <p class="text-sm leading-snug text-base-content/85">{{ __('ui.profile.notifications.keys.'.$pkey) }}</p>
                                 <div class="flex items-center gap-6 md:contents">
                                     <label class="flex items-center gap-2 md:justify-center">
                                         <span class="text-xs text-base-content/70 md:sr-only">{{ __('ui.profile.notifications.in_app_short') }}</span>

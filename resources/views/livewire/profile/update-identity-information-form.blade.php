@@ -148,13 +148,13 @@ new class extends Component
             />
 
             <div
-                class="flex min-w-0 flex-col justify-end gap-2 pt-1 sm:pt-8"
+                class="flex min-w-0 self-stretch flex-col justify-end"
                 data-ui="profile-organization-edit-wrap"
             >
                 @if ($editableProfileOrganization !== null)
                     <x-button
                         :link="route('organizations.edit', $editableProfileOrganization)"
-                        class="btn-outline btn-sm w-full sm:w-auto"
+                        class="btn-ghost btn-sm w-fit max-w-full"
                         icon="o-pencil"
                         wire:navigate
                         :aria-label="__('ui.organizations.edit').': '.$editableProfileOrganization->name"

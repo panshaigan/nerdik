@@ -58,19 +58,33 @@
     /**
      * Native <select> closed state: clip long option text inside DaisyUI .select chrome.
      */
+    [data-ui='event-show-proposal-slot-select'] {
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+    }
+
+    [data-ui='event-show-proposal-slot-select'] :is(fieldset, .w-full, .floating-label) {
+        min-width: 0;
+        max-width: 100%;
+    }
+
     .ui-select-truncate-closed.select {
+        display: flex;
         min-width: 0;
         max-width: 100%;
         overflow: hidden;
     }
 
     .ui-select-truncate-closed.select > select {
+        width: 100%;
         min-width: 0;
-        flex: 1 1 0%;
         max-width: 100%;
+        flex: 1 1 auto;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        padding-inline-end: 2.75rem;
     }
 
     /*
