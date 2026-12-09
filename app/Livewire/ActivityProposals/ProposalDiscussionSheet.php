@@ -34,6 +34,20 @@ class ProposalDiscussionSheet extends Component
         }
     }
 
+    public function hydrate(): void
+    {
+        if (! $this->modalOpen) {
+            $this->clearViewingPresence();
+
+            return;
+        }
+
+        $user = Auth::user();
+        if ($user instanceof User && $this->activeProposalId !== null) {
+            ProposalDiscussionPresence::markViewing($user, $this->activeProposalId);
+        }
+    }
+
     #[On('open-proposal-discussion')]
     public function openFromEvent(int $proposalId, ?int $focusPostId = null): void
     {

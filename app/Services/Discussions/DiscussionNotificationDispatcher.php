@@ -10,6 +10,7 @@ use App\Models\ActivityProposal;
 use App\Models\DiscussionPost;
 use App\Models\User;
 use App\Notifications\DiscussionNotification;
+use App\Notifications\ProposalDiscussionNotification;
 use App\Support\Discussions\DiscussionContextRegistry;
 use App\Support\Discussions\ProposalDiscussionPresence;
 use Illuminate\Database\Eloquent\Model;
@@ -160,15 +161,16 @@ final class DiscussionNotificationDispatcher
                 continue;
             }
 
-            $notification = new DiscussionNotification($post, $actor, $reason);
-
             if ($proposalId > 0) {
-                Notification::sendNow($user, $notification);
+                Notification::sendNow(
+                    $user,
+                    new ProposalDiscussionNotification($post, $actor, $reason),
+                );
 
                 continue;
             }
 
-            Notification::send($user, $notification);
+            Notification::send($user, new DiscussionNotification($post, $actor, $reason));
         }
     }
 }

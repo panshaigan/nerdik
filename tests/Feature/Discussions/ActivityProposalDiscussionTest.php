@@ -11,7 +11,8 @@ use App\Models\Activity;
 use App\Models\ActivityProposal;
 use App\Models\Event;
 use App\Models\User;
-use App\Notifications\DiscussionNotification;
+use App\Models\UserProfile;
+use App\Notifications\ProposalDiscussionNotification;
 use App\Services\Discussions\DiscussionAccessService;
 use App\Services\Discussions\DiscussionDefaultAudienceService;
 use App\Services\Discussions\DiscussionPostService;
@@ -100,8 +101,8 @@ class ActivityProposalDiscussionTest extends TestCase
 
         app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'Hello organizer');
 
-        Notification::assertSentTo($organizer, DiscussionNotification::class);
-        Notification::assertNotSentTo($host, DiscussionNotification::class);
+        Notification::assertSentTo($organizer, ProposalDiscussionNotification::class);
+        Notification::assertNotSentTo($host, ProposalDiscussionNotification::class);
     }
 
     public function test_new_post_skips_notification_when_recipient_has_proposal_sheet_open(): void
@@ -116,7 +117,39 @@ class ActivityProposalDiscussionTest extends TestCase
 
         app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'Hello organizer');
 
-        Notification::assertNotSentTo($organizer, DiscussionNotification::class);
+        Notification::assertNotSentTo($organizer, ProposalDiscussionNotification::class);
+    }
+
+    public function test_proposal_message_notifies_in_app_even_when_discussions_in_app_disabled(): void
+    {
+        Notification::fake();
+
+        ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        UserProfile::query()->updateOrCreate(
+            ['user_id' => $organizer->id],
+            [
+                'notification_preferences' => [
+                    'discussions' => [
+                        'in_app' => false,
+                        'email' => true,
+                        'push' => false,
+                    ],
+                ],
+            ],
+        );
+        $organizer->load('profile');
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+
+        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'Hello organizer');
+
+        Notification::assertSentTo($organizer, ProposalDiscussionNotification::class);
+
+        $notification = Notification::sent($organizer, ProposalDiscussionNotification::class)->first();
+        $this->assertNotNull($notification);
+        $this->assertContains('database', $notification->via($organizer));
+        $this->assertContains('broadcast', $notification->via($organizer));
     }
 
     public function test_discussion_redirect_sends_organizer_to_event_proposals(): void

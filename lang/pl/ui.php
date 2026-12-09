@@ -1278,6 +1278,7 @@ return [
         'my_proposals' => 'Moje propozycje',
         'open_discussion' => 'Otwórz rozmowę z organizatorem',
         'open_discussion_with_host' => 'Otwórz rozmowę z prowadzącym',
+        'discussion_message_toast' => 'Nowa wiadomość o propozycji od :actor',
         'activity' => 'Aktywność',
         'event' => 'Wydarzenie',
         'status' => 'Status',

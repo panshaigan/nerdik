@@ -1278,6 +1278,7 @@ return [
         'my_proposals' => 'My proposals',
         'open_discussion' => 'Open discussion with organizer',
         'open_discussion_with_host' => 'Open discussion with host',
+        'discussion_message_toast' => 'New proposal message from :actor',
         'activity' => 'Activity',
         'event' => 'Event',
         'status' => 'Status',
