@@ -361,6 +361,23 @@ class ActivityProposalDiscussionTest extends TestCase
             ->assertRedirect($expectedUrl);
     }
 
+    public function test_host_notification_open_url_redirects_to_the_discussion(): void
+    {
+        ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+        $post = app(DiscussionPostService::class)->create($discussion, $proposal, $organizer, 'Hello host');
+
+        $notification = $host->fresh()->unreadNotifications()->first();
+        $this->assertNotNull($notification);
+
+        $this->actingAs($host)
+            ->get(route('notifications.open', $notification->id))
+            ->assertRedirect(DiscussionSubjectUrl::forPost($post));
+
+        $this->assertNotNull($notification->fresh()->read_at);
+    }
+
     public function test_proposal_notification_payload_includes_toast_url_and_broadcast_type(): void
     {
         ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();

@@ -52,6 +52,24 @@ class NotificationDropdownTest extends TestCase
         $this->assertSame(0, $user->fresh()->unreadNotifications()->count());
     }
 
+    public function test_notification_open_url_follows_the_inbox_click_path(): void
+    {
+        $user = User::factory()->create();
+        $proposal = ActivityProposal::factory()->create()->load(['activity', 'event']);
+
+        $visible = DatabaseNotificationFactory::new()
+            ->for($user, 'notifiable')
+            ->fromNotification(new ProposalSubmittedNotification($proposal), $user)
+            ->unread()
+            ->create();
+
+        $this->actingAs($user)
+            ->get(route('notifications.open', $visible->id))
+            ->assertRedirect($visible->data['url']);
+
+        $this->assertNotNull($visible->fresh()->read_at);
+    }
+
     public function test_dropdown_only_shows_the_latest_preview_limit(): void
     {
         $user = User::factory()->create();

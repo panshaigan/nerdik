@@ -12,6 +12,26 @@ function isProposalDiscussionPayload(payload) {
         || (typeof type === 'string' && type.includes('ProposalDiscussionNotification'));
 }
 
+function notificationRecordId(notification, payload) {
+    const candidates = [notification?.id, payload?.id, payload?.notification_id];
+
+    for (const value of candidates) {
+        if (typeof value === 'string' && value.trim() !== '') {
+            return value.trim();
+        }
+    }
+
+    return null;
+}
+
+function notificationOpenHref(notificationId) {
+    if (typeof notificationId !== 'string' || notificationId === '') {
+        return null;
+    }
+
+    return `/notifications/${encodeURIComponent(notificationId)}/open`;
+}
+
 function notificationToastHref(payload) {
     const rawUrl = payload?.url;
 
@@ -117,7 +137,8 @@ export function subscribeToUserNotifications() {
                 || payload?.activity_name
                 || payload?.event_name
                 || '';
-            const toastHref = notificationToastHref(payload);
+            const notificationId = notificationRecordId(notification, payload);
+            const toastHref = notificationOpenHref(notificationId) ?? notificationToastHref(payload);
 
             window.toast({
                 toast: {
@@ -129,6 +150,7 @@ export function subscribeToUserNotifications() {
                     timeout: 4000,
                     noProgress: false,
                     href: toastHref,
+                    notificationId,
                 },
             });
         }

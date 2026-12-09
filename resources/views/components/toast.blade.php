@@ -101,6 +101,8 @@
 
                 if (typeof href === 'string' && href !== '') {
                     window.location.assign(href);
+
+                    return;
                 }
 
                 this.close();
@@ -118,8 +120,8 @@
             @click="activate()"
             @keydown.enter.prevent="activate()"
             role="button"
-            :tabindex="toast.href ? 0 : -1"
-            :aria-label="toast.href ? '{{ __('ui.notifications.open') }}' : null"
+            :tabindex="(toast.href || toast.notificationId) ? 0 : -1"
+            :aria-label="(toast.href || toast.notificationId) ? '{{ __('ui.notifications.open') }}' : null"
         >
             <div class="alert gap-2" :class="toast.css">
                 <div x-html="toast.icon" class="hidden sm:inline-block"></div>

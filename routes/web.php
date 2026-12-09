@@ -16,6 +16,7 @@ use App\Http\Controllers\FeedbackEditorImageController;
 use App\Http\Controllers\FeedbackEditorUploadController;
 use App\Http\Controllers\GeocodeController;
 use App\Http\Controllers\InterestController;
+use App\Http\Controllers\OpenDatabaseNotificationController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\PageAliasRedirectController;
 use App\Http\Controllers\ParticipationController;
@@ -186,6 +187,8 @@ Route::middleware(['auth'])->group(function () {
 
     Route::view('requests', 'requests.index')->name('requests.index');
     Route::view('notifications', 'notifications.index')->name('notifications.index');
+    Route::get('notifications/{notification}/open', OpenDatabaseNotificationController::class)
+        ->name('notifications.open');
 
     Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])
         ->name('push-subscriptions.store');
