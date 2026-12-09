@@ -115,6 +115,13 @@ class EventShowProposalsTab extends Component
         $this->organizerProposalRefreshTick++;
     }
 
+    #[On('slot-mutations-refresh')]
+    public function refreshOrganizerInboxAfterSlotMutation(): void
+    {
+        $this->organizerProposalRefreshTick++;
+        $this->syncShowIgnoredWhenOnlyIgnoredRemain();
+    }
+
     public function acceptPendingProposal(int $proposalId, ActivityProposalDecisionService $decisions): void
     {
         $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();

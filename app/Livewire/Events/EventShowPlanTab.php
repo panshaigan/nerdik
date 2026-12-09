@@ -337,7 +337,8 @@ class EventShowPlanTab extends Component
             return;
         }
 
-        $this->refreshAfterSlotMutation();
+        $this->dispatch('slot-mutations-refresh');
+        $this->dispatch('event-show-shell-refresh');
         $this->success(__('ui.status.activity_detached_from_slot'));
     }
 
