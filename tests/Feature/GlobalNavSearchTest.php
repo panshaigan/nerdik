@@ -53,7 +53,7 @@ class GlobalNavSearchTest extends TestCase
         $this->assertSame($closerEvent->id, $results['events'][0]['id'] ?? null);
         $this->assertSame($fartherEvent->id, $results['events'][1]['id'] ?? null);
         $this->assertSame(
-            'Nav Date Sort Event Near — '.format_in_user_tz($closerEvent->starts_at, 'Y-m-d H:i'),
+            'Nav Date Sort Event Near ('.format_in_user_tz($closerEvent->starts_at, 'Y-m-d').')',
             $results['events'][0]['label'] ?? null
         );
     }
@@ -119,10 +119,10 @@ class GlobalNavSearchTest extends TestCase
 
         $nearLabel = collect($results['activities'])->firstWhere('id', $closerActivity->id)['label'] ?? null;
         $this->assertSame(
-            'Nav Date Sort Activity Near — '.format_in_user_tz(
+            'Nav Date Sort Activity Near ('.format_in_user_tz(
                 $frozenNow->copy()->addHours(6),
-                'Y-m-d H:i'
-            ),
+                'Y-m-d'
+            ).')',
             $nearLabel
         );
         $this->assertSame('Nav Date Sort Activity Undated', collect($results['activities'])->firstWhere('id', $undatedActivity->id)['label'] ?? null);

@@ -197,7 +197,7 @@ final class GlobalNavSearch
             return $name;
         }
 
-        return $name.' — '.format_in_user_tz($startsAt, 'Y-m-d H:i');
+        return $name.' ('.format_in_user_tz($startsAt, 'Y-m-d').')';
     }
 
     /**
