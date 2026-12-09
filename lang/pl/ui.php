@@ -1072,7 +1072,7 @@ return [
             'rpg' => 'Mistrz gry',
         ],
         'host' => 'Prowadzący',
-        'edit_activity' => 'Edytuj',
+        'edit_activity' => 'Edytuj aktywność',
         'create_activity' => 'Utwórz aktywność',
         'form_activity_series' => 'Cykl aktywności',
         'form_activity_series_optional' => 'Cykl aktywności (opcjonalnie)',

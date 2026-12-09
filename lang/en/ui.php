@@ -1072,7 +1072,7 @@ return [
             'rpg' => 'Game Master',
         ],
         'host' => 'Host',
-        'edit_activity' => 'Edit',
+        'edit_activity' => 'Edit activity',
         'create_activity' => 'Create activity',
         'form_activity_series' => 'Activity series',
         'form_activity_series_optional' => 'Activity series (optional)',
