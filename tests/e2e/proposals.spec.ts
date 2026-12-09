@@ -11,6 +11,8 @@ test('player proposes an activity from the event plan', async ({ page }) => {
     await waitForLivewireIdle(page);
 
     await page.locator('[data-ui="event-show-propose"]').click();
+    await expect(page.getByRole('menuitem', { name: 'As the host' })).toBeVisible();
+    await page.getByRole('menuitem', { name: 'As the host' }).click();
     await page.waitForURL(/\/activities\/create/);
     await waitForLivewireIdle(page);
 

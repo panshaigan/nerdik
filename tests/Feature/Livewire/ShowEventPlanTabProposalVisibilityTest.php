@@ -78,9 +78,9 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
             ->assertViewHas('canShowPlanActivityProposalUi', true)
             ->assertSee($copy['cta'])
             ->assertSee($copy['title'])
-            ->assertSeeHtml('data-ui="event-show-propose-guest"')
+            ->assertSeeHtml('data-ui="propose-activity-menu-host-guest"')
             ->assertSee($loginHref, false)
-            ->assertDontSeeHtml('data-ui="event-show-propose"');
+            ->assertDontSeeHtml('data-ui="propose-activity-menu-host"');
     }
 
     public function test_guest_does_not_see_propose_ctas_after_event_has_started(): void

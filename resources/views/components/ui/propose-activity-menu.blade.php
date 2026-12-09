@@ -13,14 +13,16 @@
     $eventId = (int) $eventId;
     $guestHostHref = $guestReturnPath !== null ? login_url($guestReturnPath) : login_url();
     $guestPlayerHref = $guestHostHref;
+    $triggerDataUi = $attributes->get('data-ui');
 @endphp
 
 <div
-    {{ $attributes->class('relative inline-flex') }}
+    {{ $attributes->except('data-ui')->class('relative inline-flex') }}
     x-data="{
         isOpen: false,
         openUpward: @js((bool) $openUpward),
         menuStyle: '',
+        ignoreScrollClose: false,
         toggle() {
             if (this.isOpen) {
                 this.close();
@@ -28,10 +30,14 @@
             }
             this.$dispatch('ui-overflow-menu-open', { el: this.$el });
             this.isOpen = true;
+            this.ignoreScrollClose = true;
             this.$nextTick(() => {
                 requestAnimationFrame(() => {
                     this.updatePosition();
-                    requestAnimationFrame(() => this.updatePosition());
+                    requestAnimationFrame(() => {
+                        this.updatePosition();
+                        this.ignoreScrollClose = false;
+                    });
                 });
             });
         },
@@ -82,7 +88,7 @@
     x-on:keydown.escape.window="close()"
     x-on:click.window="onWindowClick($event)"
     x-on:resize.window="$data.isOpen && updatePosition()"
-    x-on:scroll.window.passive="$data.isOpen && close()"
+    x-on:scroll.window.passive="!$data.ignoreScrollClose && $data.isOpen && close()"
     data-ui="propose-activity-menu"
 >
     <button
@@ -92,6 +98,7 @@
         x-on:click.stop="toggle()"
         x-bind:aria-expanded="!!$data.isOpen"
         aria-haspopup="menu"
+        @if (filled($triggerDataUi)) data-ui="{{ $triggerDataUi }}" @endif
     >
         <span>{{ $label }}</span>
         <x-icon name="o-chevron-down" class="h-4 w-4 shrink-0 opacity-80" />
@@ -112,7 +119,8 @@
                 @if ($hostHrefAlpine)
                     <x-ui.overflow-menu-item
                         icon="o-microphone"
-                        x-bind:href="proposeActivityHref()"
+                        :href="$hostHref ?: '#'"
+                        x-bind:href="$store.eventPlanProposeHref"
                         wire:navigate
                         data-ui="propose-activity-menu-host"
                     >

@@ -34,6 +34,7 @@
             return base + '?' + existing.toString();
         }
     }"
+    x-effect="Alpine.store('eventPlanProposeHref', proposeActivityHref())"
 >
     @php
         $hasEventDescription = filled(rich_text_excerpt($event->description));
@@ -542,6 +543,9 @@
         @endforelse
     </ul>
     @if ($canShowPlanActivityProposalUi ?? false)
+        @php
+            $proposeActivityUrl = null;
+        @endphp
         @auth
             @php
                 $proposeActivityUrl = ! empty($proposalSlotIds)
@@ -569,6 +573,7 @@
                             <x-ui.propose-activity-menu
                                 :event-id="$event->id"
                                 :label="__('ui.events.propose_activity', ['types' => $proposalTypesPhrase])"
+                                :host-href="$proposeActivityUrl ?? null"
                                 host-href-alpine
                                 :guest-return-path="$proposeReturnPath"
                                 button-class="btn-primary ui-action ui-action-propose"

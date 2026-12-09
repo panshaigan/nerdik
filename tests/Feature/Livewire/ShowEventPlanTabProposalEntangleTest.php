@@ -29,5 +29,6 @@ class ShowEventPlanTabProposalEntangleTest extends TestCase
         $this->assertStringNotContainsString('entangle(\'proposalSlotIds\').live', $html);
         $this->assertStringContainsString('proposeActivityHref()', $html);
         $this->assertStringContainsString('proposeActivityBaseUrl:', $html);
+        $this->assertMatchesRegularExpression('/<a\b[^>]*\bdata-ui="propose-activity-menu-host"/', $html);
     }
 }
