@@ -19,12 +19,114 @@ use App\Models\User;
 use App\Support\Browse\BrowseSearchUrl;
 use App\Support\Search\GlobalNavSearch as GlobalNavSearchService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Tests\TestCase;
 
 class GlobalNavSearchTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_event_suggestions_sort_by_closest_start_date_and_include_date_in_label(): void
+    {
+        $frozenNow = Carbon::parse('2026-06-15 12:00:00', 'UTC');
+        $this->travelTo($frozenNow);
+
+        $owner = User::factory()->create();
+
+        $fartherEvent = Event::factory()->public()->create([
+            'name' => 'Nav Date Sort Event Far',
+            'created_by' => $owner->id,
+            'starts_at' => $frozenNow->copy()->addDays(10),
+            'ends_at' => $frozenNow->copy()->addDays(11),
+        ]);
+
+        $closerEvent = Event::factory()->public()->create([
+            'name' => 'Nav Date Sort Event Near',
+            'created_by' => $owner->id,
+            'starts_at' => $frozenNow->copy()->addDay(),
+            'ends_at' => $frozenNow->copy()->addDays(2),
+        ]);
+
+        $results = GlobalNavSearchService::search('Nav Date Sort Event', null);
+
+        $this->assertSame($closerEvent->id, $results['events'][0]['id'] ?? null);
+        $this->assertSame($fartherEvent->id, $results['events'][1]['id'] ?? null);
+        $this->assertSame(
+            'Nav Date Sort Event Near — '.format_in_user_tz($closerEvent->starts_at, 'Y-m-d H:i'),
+            $results['events'][0]['label'] ?? null
+        );
+    }
+
+    public function test_activity_suggestions_sort_by_closest_schedule_start_and_include_date_in_label(): void
+    {
+        $frozenNow = Carbon::parse('2026-06-15 12:00:00', 'UTC');
+        $this->travelTo($frozenNow);
+
+        $owner = User::factory()->create();
+        $event = Event::factory()->public()->create([
+            'created_by' => $owner->id,
+            'starts_at' => $frozenNow->copy()->addDays(20),
+            'ends_at' => $frozenNow->copy()->addDays(21),
+        ]);
+
+        $fartherActivity = Activity::factory()->scheduled()->create([
+            'name' => 'Nav Date Sort Activity Far',
+            'created_by' => $owner->id,
+            'updated_by' => $owner->id,
+        ]);
+
+        Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $fartherActivity->id,
+            'starts_at' => $frozenNow->copy()->addDays(8),
+            'ends_at' => $frozenNow->copy()->addDays(9),
+        ]);
+
+        $closerActivity = Activity::factory()->scheduled()->create([
+            'name' => 'Nav Date Sort Activity Near',
+            'created_by' => $owner->id,
+            'updated_by' => $owner->id,
+        ]);
+
+        Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $closerActivity->id,
+            'starts_at' => $frozenNow->copy()->addHours(6),
+            'ends_at' => $frozenNow->copy()->addHours(8),
+        ]);
+
+        $undatedActivity = Activity::factory()->scheduled()->create([
+            'name' => 'Nav Date Sort Activity Undated',
+            'created_by' => $owner->id,
+            'updated_by' => $owner->id,
+        ]);
+
+        Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $undatedActivity->id,
+            'starts_at' => null,
+            'ends_at' => null,
+        ]);
+
+        $results = GlobalNavSearchService::search('Nav Date Sort Activity', null);
+
+        $activityIds = array_column($results['activities'], 'id');
+        $this->assertSame(
+            [$closerActivity->id, $fartherActivity->id, $undatedActivity->id],
+            $activityIds
+        );
+
+        $nearLabel = collect($results['activities'])->firstWhere('id', $closerActivity->id)['label'] ?? null;
+        $this->assertSame(
+            'Nav Date Sort Activity Near — '.format_in_user_tz(
+                $frozenNow->copy()->addHours(6),
+                'Y-m-d H:i'
+            ),
+            $nearLabel
+        );
+        $this->assertSame('Nav Date Sort Activity Undated', collect($results['activities'])->firstWhere('id', $undatedActivity->id)['label'] ?? null);
+    }
 
     public function test_guest_sees_public_event_and_activity_suggestions(): void
     {

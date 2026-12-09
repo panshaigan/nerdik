@@ -15,6 +15,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Support\Browse\BrowseSearchUrl;
 use App\Support\Catalog\CatalogQuery;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -95,11 +96,12 @@ final class GlobalNavSearch
         $normalized = mb_strtolower(trim($query));
         $like = '%'.$normalized.'%';
         $prefix = $normalized.'%';
+        $now = now();
 
         $builder = Event::query()
             ->whereNull('events.cancelled_at')
             ->visibleTo($user)
-            ->select(['events.id', 'events.name', 'events.slug'])
+            ->select(['events.id', 'events.name', 'events.slug', 'events.starts_at'])
             ->where(function (Builder $outer) use ($like, $normalized): void {
                 $outer->whereRaw('unaccent(LOWER(events.name)) LIKE unaccent(LOWER(?))', [$like])
                     ->orWhereRaw('unaccent(LOWER(COALESCE(events.description, \'\'))) LIKE unaccent(LOWER(?))', [$like]);
@@ -117,16 +119,18 @@ final class GlobalNavSearch
                     WHEN unaccent(LOWER(events.name)) LIKE unaccent(LOWER(?)) THEN 1
                     ELSE 2
                 END ASC,
+                CASE WHEN events.starts_at IS NULL THEN 1 ELSE 0 END ASC,
+                ABS(EXTRACT(EPOCH FROM (events.starts_at - ?::timestamp))) ASC,
                 events.name ASC
                 ',
-                [$normalized, $prefix]
+                [$normalized, $prefix, $now]
             )
             ->limit($limit);
 
         return $builder->get()->map(static fn (Event $event): array => [
             'kind' => 'event',
             'id' => (int) $event->id,
-            'label' => (string) $event->name,
+            'label' => self::suggestionLabelWithStart((string) $event->name, $event->starts_at),
             'url' => route('events.show', $event),
         ])->all();
     }
@@ -139,11 +143,14 @@ final class GlobalNavSearch
         $normalized = mb_strtolower(trim($query));
         $like = '%'.$normalized.'%';
         $prefix = $normalized.'%';
+        $now = now();
+        $scheduleStartsAtSql = Activity::scheduleStartsAtSql();
 
         $builder = Activity::query()
             ->whereNull('activities.cancelled_at')
             ->visibleTo($user)
             ->select(['activities.id', 'activities.name', 'activities.slug'])
+            ->selectRaw("({$scheduleStartsAtSql}) as nav_schedule_starts_at")
             ->where(function (Builder $outer) use ($like, $normalized): void {
                 $outer->whereRaw('unaccent(LOWER(activities.name)) LIKE unaccent(LOWER(?))', [$like])
                     ->orWhereRaw('unaccent(LOWER(COALESCE(activities.description, \'\'))) LIKE unaccent(LOWER(?))', [$like]);
@@ -155,24 +162,42 @@ final class GlobalNavSearch
                 }
             })
             ->orderByRaw(
-                '
+                "
                 CASE
                     WHEN unaccent(LOWER(activities.name)) = unaccent(LOWER(?)) THEN 0
                     WHEN unaccent(LOWER(activities.name)) LIKE unaccent(LOWER(?)) THEN 1
                     ELSE 2
                 END ASC,
+                CASE WHEN ({$scheduleStartsAtSql}) IS NULL THEN 1 ELSE 0 END ASC,
+                ABS(EXTRACT(EPOCH FROM (({$scheduleStartsAtSql}) - ?::timestamp))) ASC,
                 activities.name ASC
-                ',
-                [$normalized, $prefix]
+                ",
+                [$normalized, $prefix, $now]
             )
             ->limit($limit);
 
-        return $builder->get()->map(static fn (Activity $activity): array => [
-            'kind' => 'activity',
-            'id' => (int) $activity->id,
-            'label' => (string) $activity->name,
-            'url' => route('activities.show', $activity),
-        ])->all();
+        return $builder->get()->map(static function (Activity $activity): array {
+            $scheduleStartsAt = $activity->getAttributes()['nav_schedule_starts_at'] ?? null;
+
+            return [
+                'kind' => 'activity',
+                'id' => (int) $activity->id,
+                'label' => self::suggestionLabelWithStart((string) $activity->name, $scheduleStartsAt),
+                'url' => route('activities.show', $activity),
+            ];
+        })->all();
+    }
+
+    /**
+     * @param  CarbonInterface|\DateTimeInterface|string|null  $startsAt
+     */
+    private static function suggestionLabelWithStart(string $name, mixed $startsAt): string
+    {
+        if ($startsAt === null || $startsAt === '') {
+            return $name;
+        }
+
+        return $name.' — '.format_in_user_tz($startsAt, 'Y-m-d H:i');
     }
 
     /**
