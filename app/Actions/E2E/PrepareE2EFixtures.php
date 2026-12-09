@@ -61,6 +61,10 @@ final class PrepareE2EFixtures
 
     public const PENDING_PROPOSAL_ACTIVITY_SLUG = 'e2e-playwright-pending-proposal';
 
+    public const DISCUSSION_PROPOSAL_ACTIVITY_NAME = 'E2E Playwright Discussion Proposal';
+
+    public const DISCUSSION_PROPOSAL_ACTIVITY_SLUG = 'e2e-playwright-discussion-proposal';
+
     public const PLACE_NAME = 'E2E Playwright Venue';
 
     public const PLACE_SLUG = 'e2e-playwright-venue';
@@ -87,6 +91,7 @@ final class PrepareE2EFixtures
             self::WAITLIST_ACTIVITY_SLUG,
             self::DRAFT_ACTIVITY_SLUG,
             self::PENDING_PROPOSAL_ACTIVITY_SLUG,
+            self::DISCUSSION_PROPOSAL_ACTIVITY_SLUG,
         ];
     }
 
@@ -124,7 +129,20 @@ final class PrepareE2EFixtures
         $emptySlot = $this->upsertEmptySlot($event, $place, $organizer);
         $waitlistActivity = $this->upsertWaitlistActivity($organizer, $event, $place);
         $draftActivity = $this->upsertDraftActivity($player);
-        $pendingProposal = $this->upsertPendingProposal($player, $event, $place);
+        $pendingProposal = $this->upsertPendingProposal(
+            $player,
+            $event,
+            $place,
+            self::PENDING_PROPOSAL_ACTIVITY_NAME,
+            self::PENDING_PROPOSAL_ACTIVITY_SLUG,
+        );
+        $discussionProposal = $this->upsertPendingProposal(
+            $player,
+            $event,
+            $place,
+            self::DISCUSSION_PROPOSAL_ACTIVITY_NAME,
+            self::DISCUSSION_PROPOSAL_ACTIVITY_SLUG,
+        );
         $notification = $this->upsertOrganizerNotification($organizer, $pendingProposal);
         $publicGroup = $this->upsertPublicGroup($organizer, $player);
         $playPreferenceTag = $this->upsertPlayerPlayPreferences($player, $organizer);
@@ -180,6 +198,11 @@ final class PrepareE2EFixtures
                 'activity_name' => $pendingProposal->activity->name,
                 'activity_slug' => $pendingProposal->activity->slug,
                 'proposal_id' => $pendingProposal->id,
+            ],
+            'discussion_proposal' => [
+                'activity_name' => $discussionProposal->activity->name,
+                'activity_slug' => $discussionProposal->activity->slug,
+                'proposal_id' => $discussionProposal->id,
             ],
             'notification' => [
                 'id' => $notification->id,
@@ -458,14 +481,19 @@ final class PrepareE2EFixtures
         );
     }
 
-    private function upsertPendingProposal(User $player, Event $event, Place $place): ActivityProposal
-    {
+    private function upsertPendingProposal(
+        User $player,
+        Event $event,
+        Place $place,
+        string $activityName,
+        string $activitySlug,
+    ): ActivityProposal {
         $typeId = $this->defaultActivityTypeId();
 
         $activity = Activity::query()->updateOrCreate(
-            ['slug' => self::PENDING_PROPOSAL_ACTIVITY_SLUG],
+            ['slug' => $activitySlug],
             [
-                'name' => self::PENDING_PROPOSAL_ACTIVITY_NAME,
+                'name' => $activityName,
                 'description' => 'Playwright pending proposal fixture activity.',
                 'activity_type_id' => $typeId,
                 'hosting_mode' => Activity::HOSTING_MODE_PROPOSED_TO_EVENT,

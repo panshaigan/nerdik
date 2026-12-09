@@ -11,6 +11,7 @@ export type E2EFixtures = {
     waitlist_activity: { name: string; slug: string; path: string };
     draft_activity: { name: string; slug: string; path: string };
     pending_proposal: { activity_name: string; activity_slug: string; proposal_id: number };
+    discussion_proposal: { activity_name: string; activity_slug: string; proposal_id: number };
     notification: { id: string; expected_path: string };
     place: { name: string; latitude: number; longitude: number };
     map: { path: string };

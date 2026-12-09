@@ -6,6 +6,49 @@ export async function waitForLivewireIdle(page: Page): Promise<void> {
     await expect(page.locator('html')).not.toHaveClass(/ui-navigating/, { timeout: 20_000 });
 }
 
+async function discussionPanelLocator(page: Page): Promise<Locator> {
+    const proposalSheetOpen = page.locator('[data-proposal-discussion-sheet-open="1"]');
+    if ((await proposalSheetOpen.count()) > 0) {
+        return proposalSheetOpen.locator('[data-ui="discussion-panel"]');
+    }
+
+    return page.locator('[data-ui="discussion-panel"]').first();
+}
+
+export async function submitDiscussionPost(page: Page, html: string): Promise<void> {
+    const panel = await discussionPanelLocator(page);
+    await expect(panel).toBeVisible({ timeout: 20_000 });
+
+    await panel.evaluate(async (panelEl, body) => {
+        if (typeof window.Livewire === 'undefined') {
+            throw new Error('Livewire is not loaded');
+        }
+
+        const echo = (window.Echo ?? {}) as { socketId?: () => string };
+        window.Echo = echo;
+        echo.socketId = () => '1234.5678';
+
+        const host = panelEl.closest('[wire\\:id]');
+        const wireId = host?.getAttribute('wire:id');
+        if (!wireId) {
+            throw new Error('Discussion panel Livewire host not found');
+        }
+
+        const component = window.Livewire.find(wireId);
+        if (!component) {
+            throw new Error(`Livewire component ${wireId} not found`);
+        }
+
+        try {
+            await component.call('submitPost', body);
+        } catch (error) {
+            throw new Error(`submitPost failed: ${JSON.stringify(error)}`);
+        }
+    }, html);
+
+    await waitForLivewireIdle(page);
+}
+
 export async function clickDatabaseNotification(page: Page, notificationId: string): Promise<void> {
     await page
         .locator(`[data-ui="nav-notification-item"][wire\\:key="nav-notification-${notificationId}"]`)

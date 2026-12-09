@@ -95,6 +95,14 @@ final class PrepareE2ECommandTest extends TestCase
         $this->assertNotNull($pendingProposal);
         $this->assertSame(ActivityProposalStatus::Pending, $pendingProposal->status);
 
+        $discussionProposal = ActivityProposal::query()
+            ->whereHas('activity', fn ($q) => $q->where('slug', PrepareE2EFixtures::DISCUSSION_PROPOSAL_ACTIVITY_SLUG))
+            ->first();
+        $this->assertNotNull($discussionProposal);
+        $this->assertSame(ActivityProposalStatus::Pending, $discussionProposal->status);
+        $this->assertNotNull($decoded['discussion_proposal']['proposal_id'] ?? null);
+        $this->assertSame($discussionProposal->id, $decoded['discussion_proposal']['proposal_id']);
+
         $this->assertTrue(
             DatabaseNotification::query()
                 ->where('notifiable_id', $organizer->id)
