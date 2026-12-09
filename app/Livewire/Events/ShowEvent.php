@@ -110,6 +110,13 @@ class ShowEvent extends Component
             $this->tab = 'plan';
             $this->mountedTabs = [$this->tab];
         }
+
+        if (request()->filled('proposal_discussion') && $user !== null && $user->canModifyEntity($event)) {
+            $this->tab = 'proposals';
+            if (! in_array('proposals', $this->mountedTabs, true)) {
+                $this->mountedTabs[] = 'proposals';
+            }
+        }
     }
 
     public function updatedTab(string $value): void

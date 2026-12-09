@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Discussions;
 
+use App\Models\ActivityProposal;
 use App\Models\Discussion;
 use App\Support\Discussions\DiscussionSubject;
 use Illuminate\Database\Eloquent\Collection;
@@ -18,6 +19,10 @@ final class DiscussionProvisionerService
 
     public function defaultFor(Model $subject): Discussion
     {
+        if ($subject instanceof ActivityProposal && $subject->isPlayerKind()) {
+            throw new \InvalidArgumentException('Unsupported discussion subject.');
+        }
+
         if (! DiscussionSubject::supports($subject)) {
             throw new \InvalidArgumentException('Unsupported discussion subject.');
         }

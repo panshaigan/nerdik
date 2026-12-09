@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Discussions;
 
 use App\Models\Activity;
+use App\Models\ActivityProposal;
 use App\Models\ActivitySeries;
 use App\Models\Discussion;
 use App\Models\Event;
@@ -50,11 +51,19 @@ final class DiscussionMentionSuggestionService
 
         $userQuery = User::query();
 
+        if ($subject instanceof ActivityProposal) {
+            if ($contextUserIds->isEmpty()) {
+                return $items;
+            }
+
+            $userQuery->whereIn('id', $contextUserIds->all());
+        }
+
         if ($needle !== '') {
             $userQuery->whereRaw('LOWER(nickname) LIKE ?', ['%'.addcslashes($needle, '%_\\').'%']);
         }
 
-        if ($contextUserIds->isNotEmpty()) {
+        if ($contextUserIds->isNotEmpty() && ! $subject instanceof ActivityProposal) {
             $placeholders = implode(', ', array_fill(0, $contextUserIds->count(), '?'));
             $userQuery->orderByRaw(
                 'CASE WHEN id IN ('.$placeholders.') THEN 0 ELSE 1 END',

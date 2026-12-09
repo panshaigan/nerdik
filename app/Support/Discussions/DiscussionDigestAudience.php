@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Discussions;
 
 use App\Models\Activity;
+use App\Models\ActivityProposal;
 use App\Models\ActivitySeries;
 use App\Models\Event;
 use App\Models\EventSeries;
@@ -44,6 +45,10 @@ final class DiscussionDigestAudience
                 ->map(static fn ($id): int => (int) $id)
                 ->unique()
                 ->values();
+        }
+
+        if ($subject instanceof ActivityProposal) {
+            return app(DiscussionContextRegistry::class)->contextUserIds($subject);
         }
 
         return collect();

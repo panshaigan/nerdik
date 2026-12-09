@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ActivityProposalStatus;
 use App\Models\ActivityProposal;
 use App\Services\ActivityProposalDecisionService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -50,5 +51,31 @@ class ActivityProposalController extends Controller
 
         return redirect()->route('events.show', $event)
             ->with('status', __('ui.status.proposal_rejected'));
+    }
+
+    public function discussion(Request $request, ActivityProposal $proposal): RedirectResponse
+    {
+        $user = Auth::user();
+        abort_unless($user !== null, 403);
+        abort_unless($proposal->isHostKind(), 404);
+        abort_unless($proposal->isVisibleTo($user), 403);
+
+        $proposal->loadMissing('event');
+
+        $params = ['proposal_discussion' => $proposal->id];
+        if ($request->filled('proposal_post')) {
+            $params['proposal_post'] = (int) $request->query('proposal_post');
+        }
+
+        $event = $proposal->event;
+        if ($event !== null && $user->canModifyEntity($event)) {
+            return redirect()->route('events.show', [
+                'event' => $event,
+                'tab' => 'proposals',
+                ...$params,
+            ]);
+        }
+
+        return redirect()->route('activity-proposals.index', $params);
     }
 }

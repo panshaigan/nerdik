@@ -5,6 +5,7 @@ namespace App\Livewire\Events;
 use App\Domain\ActivityBadges\ActivityBadgeGroupBuilder;
 use App\Domain\ActivityBadges\ActivityBadgeGroupConfig;
 use App\Enums\ActivityProposalStatus;
+use App\Livewire\ActivityProposals\ProposalDiscussionSheet;
 use App\Models\ActivityProposal;
 use App\Models\Event;
 use App\Models\Place;
@@ -93,6 +94,12 @@ class EventShowProposalsTab extends Component
     public function openActivityPreview(int $activityId): void
     {
         $this->dispatch('open-event-activity-preview', activityId: $activityId);
+    }
+
+    public function openProposalDiscussion(int $proposalId): void
+    {
+        $this->dispatch('open-proposal-discussion', proposalId: $proposalId)
+            ->to(ProposalDiscussionSheet::class);
     }
 
     #[On('event-proposal-submitted-broadcast')]

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Discussions;
 
 use App\Models\Activity;
+use App\Models\ActivityProposal;
 use App\Models\ActivitySeries;
 use App\Models\DiscussionPost;
 use App\Models\Event;
@@ -22,14 +23,13 @@ final class DiscussionSubjectUrl
             return route('notifications.index', [], false);
         }
 
-        $params = ['tab' => 'discussion', 'post' => $post->id];
-
         return match ($subject::class) {
-            Event::class => route('events.show', ['event' => $subject, ...$params], false),
-            Activity::class => route('activities.show', ['activity' => $subject, ...$params], false),
-            Group::class => route('groups.show', ['group' => $subject, ...$params], false),
-            EventSeries::class => route('event-series.show', ['eventSeries' => $subject, ...$params], false),
-            ActivitySeries::class => route('activity-series.show', ['activitySeries' => $subject, ...$params], false),
+            Event::class => route('events.show', ['event' => $subject, 'tab' => 'discussion', 'post' => $post->id], false),
+            Activity::class => route('activities.show', ['activity' => $subject, 'tab' => 'discussion', 'post' => $post->id], false),
+            Group::class => route('groups.show', ['group' => $subject, 'tab' => 'discussion', 'post' => $post->id], false),
+            EventSeries::class => route('event-series.show', ['eventSeries' => $subject, 'tab' => 'discussion', 'post' => $post->id], false),
+            ActivitySeries::class => route('activity-series.show', ['activitySeries' => $subject, 'tab' => 'discussion', 'post' => $post->id], false),
+            ActivityProposal::class => route('activity-proposals.discussion', ['proposal' => $subject, 'proposal_post' => $post->id], false),
             default => route('notifications.index', [], false),
         };
     }

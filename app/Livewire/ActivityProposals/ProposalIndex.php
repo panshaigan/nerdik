@@ -8,17 +8,21 @@ use Livewire\Component;
 
 class ProposalIndex extends Component
 {
+    public function openProposalDiscussion(int $proposalId): void
+    {
+        $this->dispatch('open-proposal-discussion', proposalId: $proposalId)
+            ->to(ProposalDiscussionSheet::class);
+    }
+
     public function render()
     {
         $userId = Auth::id();
         abort_unless($userId !== null, 403);
 
         $proposals = ActivityProposal::query()
-            ->where(function ($query) use ($userId): void {
-                $query->where('created_by', $userId)
-                    ->orWhereHas('event', fn ($eventQuery) => $eventQuery->managedByUser($userId));
-            })
-            ->with(['activity', 'event', 'creator', 'acceptedSlot', 'tag.translations'])
+            ->host()
+            ->where('created_by', $userId)
+            ->with(['activity', 'event', 'creator', 'acceptedSlot'])
             ->orderBy('created_at', 'desc')
             ->get();
 

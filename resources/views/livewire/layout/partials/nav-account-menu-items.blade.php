@@ -95,6 +95,22 @@
 <li>
     <a
         wire:navigate
+        href="{{ route('activity-proposals.index') }}"
+        data-ui="nav-my-proposals"
+        @if ($closeOnClick)
+            @click="close()"
+        @endif
+        @if ($variant === 'drawer')
+            class="{{ $drawerLinkClass(request()->routeIs('activity-proposals.index')) }}"
+        @endif
+    >
+        <x-icon name="o-clipboard-document-list" class="h-4 w-4 shrink-0" />
+        {{ __('ui.nav.my_proposals') }}
+    </a>
+</li>
+<li>
+    <a
+        wire:navigate
         href="{{ BrowseSearchUrl::myActivities() }}"
         @if ($closeOnClick)
             @click="close()"

@@ -86,6 +86,32 @@ class ActivityProposal extends Model
         return $this->kind === ActivityProposalKind::Host;
     }
 
+    public function isVisibleTo(?User $user): bool
+    {
+        return static::query()->whereKey($this->getKey())->visibleTo($user)->exists();
+    }
+
+    /** @param Builder<ActivityProposal> $query */
+    public function scopeVisibleTo(Builder $query, ?User $user): void
+    {
+        if ($user?->is_admin) {
+            return;
+        }
+
+        if ($user === null) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $userId = (int) $user->id;
+
+        $query->where(function (Builder $visibility) use ($userId): void {
+            $visibility->where('activity_proposals.created_by', $userId)
+                ->orWhereHas('event', fn (Builder $event) => $event->managedByUser($userId));
+        });
+    }
+
     public function displaySubjectName(?string $locale = null): string
     {
         if ($this->isPlayerKind()) {

@@ -6,6 +6,7 @@ namespace App\Notifications;
 
 use App\Enums\DiscussionNotificationReason;
 use App\Enums\NotificationPreferenceKey;
+use App\Models\ActivityProposal;
 use App\Models\DiscussionPost;
 use App\Models\User;
 use App\Notifications\Concerns\BroadcastsWithDatabasePayload;
@@ -102,6 +103,10 @@ class DiscussionNotification extends Notification implements ShouldQueue, Should
     private function discussionSubjectLabel(): string
     {
         $subject = $this->post->discussion->discussable;
+
+        if ($subject instanceof ActivityProposal) {
+            return $subject->displaySubjectName();
+        }
 
         return $subject !== null && isset($subject->name)
             ? (string) $subject->name

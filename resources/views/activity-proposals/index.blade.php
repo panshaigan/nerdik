@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="text-xl font-semibold leading-tight text-base-content">
-            {{ __('ui.proposals.activity_proposals') }}
+            {{ __('ui.proposals.my_proposals') }}
         </h2>
     </x-slot>
 

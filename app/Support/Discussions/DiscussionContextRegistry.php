@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Discussions;
 
 use App\Models\Activity;
+use App\Models\ActivityProposal;
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,9 @@ final class DiscussionContextRegistry
 {
     public function supportsContext(Model $subject): bool
     {
-        return $subject instanceof Activity || $subject instanceof Group;
+        return $subject instanceof Activity
+            || $subject instanceof Group
+            || ($subject instanceof ActivityProposal && $subject->isHostKind());
     }
 
     /**
@@ -66,6 +69,22 @@ final class DiscussionContextRegistry
             return $subject->users()
                 ->pluck('users.id')
                 ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->values();
+        }
+
+        if ($subject instanceof ActivityProposal) {
+            $hostId = (int) ($subject->created_by ?? 0);
+            $subject->loadMissing('event');
+            $event = $subject->event;
+            $maintainerIds = $event !== null
+                ? $event->maintainers()->pluck('users.id')->map(static fn ($id): int => (int) $id)
+                : collect();
+            $ownerId = $event !== null ? (int) ($event->created_by ?? 0) : 0;
+
+            return collect($hostId > 0 ? [$hostId] : [])
+                ->merge($ownerId > 0 ? [$ownerId] : [])
+                ->merge($maintainerIds)
                 ->unique()
                 ->values();
         }

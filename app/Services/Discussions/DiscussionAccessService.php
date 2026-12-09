@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Discussions;
 
 use App\Enums\DiscussionAudience;
+use App\Models\ActivityProposal;
 use App\Models\Discussion;
 use App\Models\DiscussionPost;
 use App\Models\User;
@@ -21,6 +22,10 @@ final class DiscussionAccessService
     public function canManageSettings(Model $subject, ?User $user): bool
     {
         if ($user === null) {
+            return false;
+        }
+
+        if ($subject instanceof ActivityProposal) {
             return false;
         }
 

@@ -7,6 +7,7 @@ namespace App\Services\Discussions;
 use App\Enums\DiscussionAudience;
 use App\Enums\GroupVisibility;
 use App\Models\Activity;
+use App\Models\ActivityProposal;
 use App\Models\ActivitySeries;
 use App\Models\Event;
 use App\Models\EventSeries;
@@ -36,6 +37,11 @@ final class DiscussionDefaultAudienceService
         if ($subject instanceof Event || $subject instanceof EventSeries || $subject instanceof ActivitySeries) {
             $read = DiscussionAudience::Everyone;
             $write = DiscussionAudience::Everyone;
+        }
+
+        if ($subject instanceof ActivityProposal) {
+            $read = DiscussionAudience::Context;
+            $write = DiscussionAudience::Context;
         }
 
         return $this->applyPublicCeiling($subject, $read, $write);
@@ -71,6 +77,10 @@ final class DiscussionDefaultAudienceService
 
     public function canOfferEveryoneRead(Model $subject): bool
     {
+        if ($subject instanceof ActivityProposal) {
+            return false;
+        }
+
         if ($subject instanceof Group) {
             return true;
         }

@@ -22,7 +22,7 @@ class LivewireSecurityHardeningTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_proposal_index_only_shows_proposals_owned_by_user_or_users_events(): void
+    public function test_proposal_index_only_shows_host_proposals_created_by_user(): void
     {
         $user = User::factory()->create();
         $otherUser = User::factory()->create();
@@ -39,7 +39,7 @@ class LivewireSecurityHardeningTest extends TestCase
             'status' => ActivityProposalStatus::Pending,
         ]);
 
-        $proposalForOwnedEvent = ActivityProposal::factory()->create([
+        ActivityProposal::factory()->create([
             'activity_id' => $activity->id,
             'event_id' => $ownedEvent->id,
             'created_by' => $otherUser->id,
@@ -58,9 +58,8 @@ class LivewireSecurityHardeningTest extends TestCase
             ->test(ProposalIndex::class)
             ->viewData('proposals');
 
-        $this->assertCount(2, $proposals);
+        $this->assertCount(1, $proposals);
         $this->assertTrue($proposals->contains('id', $userOwnedProposal->id));
-        $this->assertTrue($proposals->contains('id', $proposalForOwnedEvent->id));
     }
 
     public function test_accept_pending_proposal_validates_slot_id_before_use(): void

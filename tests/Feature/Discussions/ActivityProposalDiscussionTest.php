@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Discussions;
+
+use App\Enums\DiscussionAudience;
+use App\Livewire\ActivityProposals\ProposalDiscussionSheet;
+use App\Livewire\Events\EventShowProposalsTab;
+use App\Models\Activity;
+use App\Models\ActivityProposal;
+use App\Models\Event;
+use App\Models\User;
+use App\Notifications\DiscussionNotification;
+use App\Services\Discussions\DiscussionAccessService;
+use App\Services\Discussions\DiscussionDefaultAudienceService;
+use App\Services\Discussions\DiscussionPostService;
+use App\Services\Discussions\DiscussionProvisionerService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use InvalidArgumentException;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class ActivityProposalDiscussionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * @return array{host: User, organizer: User, event: Event, proposal: ActivityProposal}
+     */
+    private function hostProposalFixture(): array
+    {
+        $host = User::factory()->create();
+        $organizer = User::factory()->create();
+        $event = Event::factory()->create(['created_by' => $organizer->id]);
+        $activity = Activity::factory()->proposed()->create(['created_by' => $host->id]);
+
+        $proposal = ActivityProposal::factory()->create([
+            'activity_id' => $activity->id,
+            'event_id' => $event->id,
+            'created_by' => $host->id,
+        ]);
+
+        return compact('host', 'organizer', 'event', 'proposal');
+    }
+
+    public function test_defaults_are_private_context_audience(): void
+    {
+        $proposal = $this->hostProposalFixture()['proposal'];
+
+        $defaults = app(DiscussionDefaultAudienceService::class)->defaultsFor($proposal);
+
+        $this->assertSame(DiscussionAudience::Context, $defaults['read']);
+        $this->assertSame(DiscussionAudience::Context, $defaults['write']);
+        $this->assertFalse(app(DiscussionDefaultAudienceService::class)->canOfferEveryoneRead($proposal));
+    }
+
+    public function test_player_kind_cannot_be_provisioned(): void
+    {
+        $proposal = ActivityProposal::factory()->player()->create();
+
+        $this->expectException(InvalidArgumentException::class);
+
+        app(DiscussionProvisionerService::class)->defaultFor($proposal);
+    }
+
+    public function test_host_and_organizer_can_read_and_write(): void
+    {
+        ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+        $access = app(DiscussionAccessService::class);
+
+        $this->assertTrue($access->canReadDiscussion($discussion, $host));
+        $this->assertTrue($access->canWriteDiscussion($discussion, $host));
+        $this->assertTrue($access->canReadDiscussion($discussion, $organizer));
+        $this->assertTrue($access->canWriteDiscussion($discussion, $organizer));
+        $this->assertFalse($access->canManageSettings($proposal, $organizer));
+    }
+
+    public function test_stranger_cannot_read_proposal_discussion(): void
+    {
+        ['proposal' => $proposal] = $this->hostProposalFixture();
+        $outsider = User::factory()->create();
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+
+        $this->assertFalse(app(DiscussionAccessService::class)->canReadDiscussion($discussion, $outsider));
+    }
+
+    public function test_new_post_notifies_other_context_member(): void
+    {
+        Notification::fake();
+
+        ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+
+        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'Hello organizer');
+
+        Notification::assertSentTo($organizer, DiscussionNotification::class);
+        Notification::assertNotSentTo($host, DiscussionNotification::class);
+    }
+
+    public function test_discussion_redirect_sends_organizer_to_event_proposals(): void
+    {
+        ['organizer' => $organizer, 'event' => $event, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        $this->actingAs($organizer)
+            ->get(route('activity-proposals.discussion', $proposal))
+            ->assertRedirect(route('events.show', [
+                'event' => $event,
+                'tab' => 'proposals',
+                'proposal_discussion' => $proposal->id,
+            ]));
+    }
+
+    public function test_discussion_redirect_sends_host_to_my_proposals(): void
+    {
+        ['host' => $host, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        $this->actingAs($host)
+            ->get(route('activity-proposals.discussion', $proposal))
+            ->assertRedirect(route('activity-proposals.index', [
+                'proposal_discussion' => $proposal->id,
+            ]));
+    }
+
+    public function test_organizer_can_open_proposal_discussion_from_inbox(): void
+    {
+        ['organizer' => $organizer, 'event' => $event, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        Livewire::actingAs($organizer)
+            ->test(EventShowProposalsTab::class, ['eventId' => $event->id])
+            ->call('openProposalDiscussion', $proposal->id)
+            ->assertDispatched('open-proposal-discussion');
+    }
+
+    public function test_discussion_sheet_opens_for_visible_proposal(): void
+    {
+        ['host' => $host, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        Livewire::actingAs($host)
+            ->test(ProposalDiscussionSheet::class)
+            ->call('openDiscussion', $proposal->id)
+            ->assertSet('modalOpen', true)
+            ->assertSet('activeProposalId', $proposal->id);
+    }
+}

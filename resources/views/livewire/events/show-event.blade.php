@@ -356,6 +356,12 @@
     </div>
     </div>
 
+    @if (($canManageEvent ?? false) && ($hasOrganizerProposalInbox ?? false))
+        <livewire:activity-proposals.proposal-discussion-sheet
+            wire:key="event-proposal-discussion-sheet-{{ $eventId }}"
+        />
+    @endif
+
     @if ($canManageEvent ?? false)
         <livewire:entity-links.manage-entity-links
             :linkable="$event"

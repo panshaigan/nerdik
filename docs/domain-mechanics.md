@@ -70,6 +70,12 @@ If no fitting slot exists, proposal remains pending.
 - Unignore clears `ignored_at` and returns the proposal to the organizer inbox.
 - Accept/reject trigger status updates and notifications to the proposal creator; ignore/unignore do not.
 
+### Private discussion (host proposals only)
+
+- Each **host** `ActivityProposal` may have a private discussion thread between the proposing host and the event’s review team (owner and co-organizers).
+- Access is context-only (not the public activity/event discussion). Either side can open it from the organizer proposals inbox or the host **My proposals** list, in an overlay sheet with live updates.
+- New posts notify the other participant(s). Player game requests do not get this thread.
+
 ## Organizer Schedule Without Proposal
 
 Event organizers (and co-organizers) can create a scheduled activity and its slot in one modal from the event page. That path does not go through `ActivityProposal`; the activity is created already in `SCHEDULED_ON_EVENT`.

@@ -6,6 +6,7 @@ namespace App\Services\Discussions;
 
 use App\Enums\DiscussionMentionKind;
 use App\Enums\DiscussionNotificationReason;
+use App\Models\ActivityProposal;
 use App\Models\DiscussionPost;
 use App\Models\User;
 use App\Notifications\DiscussionNotification;
@@ -82,6 +83,15 @@ final class DiscussionNotificationDispatcher
                     if ((int) $userId !== (int) $actor->id) {
                         $recipients->put((int) $userId, DiscussionNotificationReason::Mention);
                     }
+                }
+            }
+        }
+
+        if ($subject instanceof ActivityProposal && $subject->isHostKind()) {
+            foreach ($this->contextRegistry->contextUserIds($subject) as $userId) {
+                $userId = (int) $userId;
+                if ($userId !== (int) $actor->id) {
+                    $recipients->put($userId, DiscussionNotificationReason::Reply);
                 }
             }
         }

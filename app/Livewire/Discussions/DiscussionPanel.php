@@ -65,16 +65,20 @@ class DiscussionPanel extends Component
 
     public int $streamTick = 0;
 
+    public bool $compactComposer = false;
+
     public function mount(
         string $discussableType,
         int $discussableId,
         string $activeTab = 'discussion',
         ?int $focusPostId = null,
+        bool $compactComposer = false,
     ): void {
         $this->discussableType = $discussableType;
         $this->discussableId = $discussableId;
         $this->activeTab = $activeTab;
         $this->focusPostId = $focusPostId;
+        $this->compactComposer = $compactComposer;
 
         $discussion = $this->discussion();
         $this->readAudience = $discussion->read_audience->value;
@@ -309,8 +313,11 @@ class DiscussionPanel extends Component
      */
     public function discussionEditorConfig(): array
     {
+        $height = $this->compactComposer ? 140 : 220;
+        $mobileHeight = $this->compactComposer ? 200 : 360;
+
         return [
-            'height' => 220,
+            'height' => $height,
             'menubar' => false,
             'statusbar' => false,
             'toolbar' => 'bold italic underline | bullist numlist | link blockquote removeformat',
@@ -318,7 +325,7 @@ class DiscussionPanel extends Component
             'quickbars_selection_toolbar' => false,
             'plugins' => 'lists link autolink',
             'mobile' => [
-                'height' => 360,
+                'height' => $mobileHeight,
                 'menubar' => false,
                 'statusbar' => false,
                 'toolbar' => 'bold italic underline | bullist numlist',

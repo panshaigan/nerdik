@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Discussions;
 
 use App\Models\Activity;
+use App\Models\ActivityProposal;
 use App\Models\ActivitySeries;
 use App\Models\Event;
 use App\Models\EventSeries;
@@ -24,12 +25,21 @@ final class DiscussionSubject
             Activity::class,
             ActivitySeries::class,
             Group::class,
+            ActivityProposal::class,
         ];
     }
 
     public static function supports(Model $subject): bool
     {
-        return in_array($subject::class, self::supportedClasses(), true);
+        if (! in_array($subject::class, self::supportedClasses(), true)) {
+            return false;
+        }
+
+        if ($subject instanceof ActivityProposal) {
+            return $subject->isHostKind();
+        }
+
+        return true;
     }
 
     public static function morphType(Model $subject): string
@@ -58,6 +68,7 @@ final class DiscussionSubject
             Activity::class => 'activities.show',
             ActivitySeries::class => 'activity-series.show',
             Group::class => 'groups.show',
+            ActivityProposal::class => 'activity-proposals.discussion',
             default => throw new \InvalidArgumentException('Unsupported discussion subject.'),
         };
     }
@@ -67,6 +78,7 @@ final class DiscussionSubject
         return match ($subject::class) {
             Event::class, Activity::class, Group::class => $subject,
             EventSeries::class, ActivitySeries::class => $subject,
+            ActivityProposal::class => $subject,
             default => $subject->getKey(),
         };
     }
