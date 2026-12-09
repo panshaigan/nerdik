@@ -6,7 +6,6 @@ namespace App\Livewire\ActivityProposals;
 
 use App\Models\ActivityProposal;
 use App\Models\User;
-use App\Support\Discussions\ProposalDiscussionPresence;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
@@ -34,20 +33,6 @@ class ProposalDiscussionSheet extends Component
         }
     }
 
-    public function hydrate(): void
-    {
-        if (! $this->modalOpen) {
-            $this->clearViewingPresence();
-
-            return;
-        }
-
-        $user = Auth::user();
-        if ($user instanceof User && $this->activeProposalId !== null) {
-            ProposalDiscussionPresence::markViewing($user, $this->activeProposalId);
-        }
-    }
-
     #[On('open-proposal-discussion')]
     public function openFromEvent(int $proposalId, ?int $focusPostId = null): void
     {
@@ -61,7 +46,6 @@ class ProposalDiscussionSheet extends Component
 
     public function closeDiscussion(): void
     {
-        $this->clearViewingPresence();
         $this->modalOpen = false;
         $this->activeProposalId = null;
         $this->focusPostId = null;
@@ -70,7 +54,6 @@ class ProposalDiscussionSheet extends Component
     public function updatedModalOpen(bool $value): void
     {
         if (! $value) {
-            $this->clearViewingPresence();
             $this->activeProposalId = null;
             $this->focusPostId = null;
         }
@@ -120,17 +103,5 @@ class ProposalDiscussionSheet extends Component
         $this->activeProposalId = (int) $proposal->id;
         $this->focusPostId = $focusPostId;
         $this->modalOpen = true;
-
-        ProposalDiscussionPresence::markViewing($user, (int) $proposal->id);
-    }
-
-    private function clearViewingPresence(): void
-    {
-        $user = Auth::user();
-        if (! $user instanceof User || $this->activeProposalId === null) {
-            return;
-        }
-
-        ProposalDiscussionPresence::clearViewing($user, $this->activeProposalId);
     }
 }

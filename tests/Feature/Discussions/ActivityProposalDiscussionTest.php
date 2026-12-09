@@ -6,6 +6,7 @@ namespace Tests\Feature\Discussions;
 
 use App\Enums\DiscussionAudience;
 use App\Livewire\ActivityProposals\ProposalDiscussionSheet;
+use App\Livewire\Discussions\DiscussionPanel;
 use App\Livewire\Events\EventShowProposalsTab;
 use App\Models\Activity;
 use App\Models\ActivityProposal;
@@ -17,7 +18,7 @@ use App\Services\Discussions\DiscussionAccessService;
 use App\Services\Discussions\DiscussionDefaultAudienceService;
 use App\Services\Discussions\DiscussionPostService;
 use App\Services\Discussions\DiscussionProvisionerService;
-use App\Support\Discussions\ProposalDiscussionPresence;
+use App\Support\Discussions\DiscussionSubjectUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
@@ -105,19 +106,40 @@ class ActivityProposalDiscussionTest extends TestCase
         Notification::assertNotSentTo($host, ProposalDiscussionNotification::class);
     }
 
-    public function test_new_post_skips_notification_when_recipient_has_proposal_sheet_open(): void
+    public function test_livewire_submit_writes_in_app_notification_for_other_party(): void
     {
-        Notification::fake();
-
         ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
 
+        app(DiscussionProvisionerService::class)->defaultFor($proposal);
+
+        Livewire::actingAs($host)
+            ->test(DiscussionPanel::class, [
+                'discussableType' => 'activity_proposal',
+                'discussableId' => $proposal->id,
+                'compactComposer' => true,
+            ])
+            ->call('submitPost', '<p>Hello from the sheet</p>')
+            ->assertHasNoErrors();
+
+        $organizer->refresh();
+        $this->assertSame(1, $organizer->unreadNotifications()->count());
+        $this->assertSame(
+            'proposal_discussion',
+            $organizer->unreadNotifications()->first()?->data['type'] ?? null,
+        );
+        $this->assertSame(0, $host->fresh()->unreadNotifications()->count());
+    }
+
+    public function test_proposal_notification_url_is_buildable(): void
+    {
+        ['host' => $host, 'proposal' => $proposal] = $this->hostProposalFixture();
         $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+        $post = app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'Hello');
 
-        ProposalDiscussionPresence::markViewing($organizer, (int) $proposal->id);
+        $url = DiscussionSubjectUrl::forPost($post);
 
-        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'Hello organizer');
-
-        Notification::assertNotSentTo($organizer, ProposalDiscussionNotification::class);
+        $this->assertNotSame('', $url);
+        $this->assertStringContainsString((string) $proposal->id, $url);
     }
 
     public function test_proposal_message_notifies_in_app_even_when_discussions_in_app_disabled(): void
@@ -195,5 +217,18 @@ class ActivityProposalDiscussionTest extends TestCase
             ->call('openDiscussion', $proposal->id)
             ->assertSet('modalOpen', true)
             ->assertSet('activeProposalId', $proposal->id);
+    }
+
+    public function test_new_post_persists_database_notification_without_fake(): void
+    {
+        ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+
+        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'Hello organizer');
+
+        $this->assertSame(1, $organizer->fresh()->unreadNotifications()->count());
+        $data = $organizer->unreadNotifications()->first()?->data ?? [];
+        $this->assertSame('proposal_discussion', $data['type'] ?? null);
     }
 }

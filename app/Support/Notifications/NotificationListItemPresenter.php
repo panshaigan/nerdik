@@ -49,6 +49,7 @@ final class NotificationListItemPresenter
             'feedback_received' => [$this->toastTitle($data), 'o-chat-bubble-left-right'],
             'feedback_replied' => [$this->toastTitle($data), 'o-chat-bubble-bottom-center-text'],
             'admin_custom_message' => [$this->toastTitle($data), 'o-megaphone'],
+            'discussion', 'proposal_discussion' => [$this->toastTitle($data), 'o-chat-bubble-left-right'],
             default => [$this->fallbackTitle($data), 'o-bell'],
         };
     }
@@ -70,6 +71,7 @@ final class NotificationListItemPresenter
             'feedback_received', 'feedback_replied', 'admin_custom_message' => $this->toastSubtitle($data),
             'activity_participant_left', 'activity_participant_joined', 'activity_removed_by_host' => $this->toastSubtitle($data, $activity, $event),
             'proposal_submitted' => $this->toastSubtitle($data, $activity, $event),
+            'discussion', 'proposal_discussion' => $this->discussionNotificationSubtitle($data),
             default => $this->joinLabelParts($activity, $event) ?? $this->toastSubtitle($data, $activity, $event),
         };
     }
@@ -227,5 +229,18 @@ final class NotificationListItemPresenter
     private function fallbackTitle(array $data): string
     {
         return $this->toastTitle($data);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function discussionNotificationSubtitle(array $data): ?string
+    {
+        $subjectLabel = trim((string) ($data['subject_label'] ?? ''));
+        if ($subjectLabel !== '') {
+            return $subjectLabel;
+        }
+
+        return $this->toastSubtitle($data);
     }
 }

@@ -12,6 +12,7 @@ use App\Notifications\Concerns\BroadcastsWithDatabasePayload;
 use App\Notifications\Concerns\SendsWebPushFromDatabasePayload;
 use App\Support\Discussions\DiscussionSubjectUrl;
 use App\Support\RichText;
+use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Notification;
 use NotificationChannels\WebPush\WebPushChannel;
 
@@ -29,6 +30,12 @@ class ProposalDiscussionNotification extends Notification
         public User $actor,
         public DiscussionNotificationReason $reason,
     ) {}
+
+    public function toBroadcast(object $notifiable): BroadcastMessage
+    {
+        return (new BroadcastMessage($this->toArray($notifiable)))
+            ->onConnection('sync');
+    }
 
     /**
      * @return list<string>

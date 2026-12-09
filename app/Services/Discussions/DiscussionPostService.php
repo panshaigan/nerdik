@@ -64,10 +64,10 @@ final class DiscussionPostService
             $mentionRows = $this->resolveMentions($discussion, $subject, $body);
             $this->syncMentions($post, $mentionRows);
 
-            $this->notifications->dispatchForNewPost($post->fresh(['mentions', 'discussion.discussable', 'replyTo']), $actor);
-
-            return $post->fresh(['user', 'replyTo', 'mentions']);
+            return $post->fresh(['mentions', 'discussion.discussable', 'replyTo', 'user']);
         });
+
+        $this->notifications->dispatchForNewPost($post, $actor);
 
         DiscussionBroadcaster::changed($discussion->id, DiscussionPostBroadcastAction::Created);
 
