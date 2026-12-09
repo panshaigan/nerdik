@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Events;
 
+use App\Livewire\ActivityProposals\ProposalDiscussionSheet;
 use App\Livewire\Concerns\WithUiConfirmModal;
 use App\Livewire\EntityLinks\ManageEntityLinks;
 use App\Models\Event;
@@ -129,6 +130,12 @@ class ShowEvent extends Component
             if (! in_array('proposals', $this->mountedTabs, true)) {
                 $this->mountedTabs[] = 'proposals';
             }
+
+            $this->dispatch(
+                'open-proposal-discussion',
+                proposalId: (int) $this->proposal_discussion,
+                focusPostId: $this->proposal_post,
+            )->to(ProposalDiscussionSheet::class);
         }
     }
 

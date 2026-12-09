@@ -1,6 +1,7 @@
 <div data-ui="my-proposals-index">
     <livewire:activity-proposals.proposal-discussion-sheet
-        :open-on-load="false"
+        :initial-proposal-id="$proposalDiscussionId"
+        :initial-focus-post-id="$proposalPostId"
         wire:key="my-proposals-discussion-sheet"
     />
 

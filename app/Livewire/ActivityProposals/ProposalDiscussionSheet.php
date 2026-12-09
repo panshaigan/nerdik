@@ -25,15 +25,8 @@ class ProposalDiscussionSheet extends Component
     #[Locked]
     public string $discussableType = 'activity_proposal';
 
-    public function mount(
-        ?int $initialProposalId = null,
-        ?int $initialFocusPostId = null,
-        bool $openOnLoad = true,
-    ): void {
-        if (! $openOnLoad) {
-            return;
-        }
-
+    public function mount(?int $initialProposalId = null, ?int $initialFocusPostId = null): void
+    {
         $proposalId = $initialProposalId;
         if ($proposalId === null && request()->filled('proposal_discussion')) {
             $proposalId = (int) request()->query('proposal_discussion');
@@ -45,32 +38,38 @@ class ProposalDiscussionSheet extends Component
         }
 
         if ($proposalId !== null) {
-            $this->openForProposal($proposalId, $focusPostId, announce: false);
+            $this->openForProposal($proposalId, $focusPostId);
         }
     }
 
     #[On('open-proposal-discussion')]
     public function openFromEvent(int $proposalId, ?int $focusPostId = null): void
     {
-        $this->openForProposal($proposalId, $focusPostId, announce: true);
+        $this->openForProposal($proposalId, $focusPostId);
     }
 
     public function openDiscussion(int $proposalId): void
     {
-        $this->openForProposal($proposalId, null, announce: true);
+        $this->openForProposal($proposalId, null);
     }
 
     public function closeDiscussion(): void
     {
-        if (! $this->modalOpen && $this->activeProposalId === null) {
-            return;
-        }
-
         $this->clearPresence();
         $this->modalOpen = false;
         $this->activeProposalId = null;
         $this->focusPostId = null;
         $this->dispatch('proposal-discussion-closed');
+    }
+
+    public function updatedModalOpen(bool $value): void
+    {
+        if (! $value) {
+            $this->clearPresence();
+            $this->activeProposalId = null;
+            $this->focusPostId = null;
+            $this->dispatch('proposal-discussion-closed');
+        }
     }
 
     public function touchPresence(): void
@@ -126,7 +125,7 @@ class ProposalDiscussionSheet extends Component
         ]);
     }
 
-    private function openForProposal(int $proposalId, ?int $focusPostId, bool $announce): void
+    private function openForProposal(int $proposalId, ?int $focusPostId): void
     {
         $user = Auth::user();
         abort_unless($user instanceof User, 403);
@@ -143,15 +142,11 @@ class ProposalDiscussionSheet extends Component
             return;
         }
 
-        $alreadyOpen = $this->modalOpen && $this->activeProposalId === (int) $proposal->id;
-
         $this->activeProposalId = (int) $proposal->id;
         $this->focusPostId = $focusPostId;
         $this->modalOpen = true;
         ProposalDiscussionPresence::markViewing($user, (int) $proposal->id);
 
-        if ($announce && ! $alreadyOpen) {
-            $this->dispatch('proposal-discussion-opened', proposalId: (int) $proposal->id);
-        }
+        $this->dispatch('proposal-discussion-opened', proposalId: (int) $proposal->id);
     }
 }

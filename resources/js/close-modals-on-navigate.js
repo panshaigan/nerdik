@@ -48,11 +48,6 @@ function closeMaryModalsInDocument(root = document, { removeDuringNavigate = fal
             return;
         }
 
-        // Deep links render a dialog already open. Only close those when leaving the page.
-        if (! removeDuringNavigate && dialog.hasAttribute('data-open-on-arrival')) {
-            return;
-        }
-
         resetMaryModalDialog(dialog);
 
         if (removeDuringNavigate && document.documentElement.classList.contains('ui-navigating')) {

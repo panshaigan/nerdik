@@ -17,10 +17,7 @@
         :tooltip="$tooltip"
         :aria-label="$tooltip"
         wire:click="openProposalDiscussion({{ (int) $proposalId }})"
-        x-on:click.stop="
-            opening = true;
-            window.dispatchEvent(new CustomEvent('proposal-discussion-opening', { detail: { proposalId } }));
-        "
+        x-on:click.stop="opening = true"
         data-ui="{{ $dataUi }}"
     >
         <span class="sr-only">{{ $tooltip }}</span>
