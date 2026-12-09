@@ -23,6 +23,7 @@ use App\Services\Discussions\DiscussionDefaultAudienceService;
 use App\Services\Discussions\DiscussionPostService;
 use App\Services\Discussions\DiscussionProvisionerService;
 use App\Support\Discussions\DiscussionSubjectUrl;
+use App\Support\Discussions\ProposalDiscussionPresence;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
@@ -96,7 +97,26 @@ class ActivityProposalDiscussionTest extends TestCase
         $this->assertFalse(app(DiscussionAccessService::class)->canReadDiscussion($discussion, $outsider));
     }
 
-    public function test_new_post_notifies_recipient_even_if_they_previously_opened_the_sheet(): void
+    public function test_open_sheet_skips_notification_for_messages_the_viewer_can_see(): void
+    {
+        Notification::fake();
+
+        ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+
+        Livewire::actingAs($organizer)
+            ->test(ProposalDiscussionSheet::class)
+            ->call('openDiscussion', $proposal->id);
+
+        $this->assertTrue(ProposalDiscussionPresence::isViewing($organizer, (int) $proposal->id));
+
+        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'While sheet open');
+
+        Notification::assertNotSentTo($organizer, ProposalDiscussionNotification::class);
+    }
+
+    public function test_closing_sheet_allows_notification_for_later_messages(): void
     {
         Notification::fake();
 
@@ -109,12 +129,14 @@ class ActivityProposalDiscussionTest extends TestCase
             ->call('openDiscussion', $proposal->id)
             ->call('closeDiscussion');
 
+        $this->assertFalse(ProposalDiscussionPresence::isViewing($organizer, (int) $proposal->id));
+
         app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'After close');
 
         Notification::assertSentTo($organizer, ProposalDiscussionNotification::class);
     }
 
-    public function test_new_post_still_notifies_when_recipient_panel_is_mounted(): void
+    public function test_mounting_discussion_panel_alone_does_not_suppress_notification(): void
     {
         Notification::fake();
 
@@ -129,9 +151,24 @@ class ActivityProposalDiscussionTest extends TestCase
                 'compactComposer' => true,
             ]);
 
-        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'While panel open');
+        $this->assertFalse(ProposalDiscussionPresence::isViewing($organizer, (int) $proposal->id));
+
+        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'Panel without sheet');
 
         Notification::assertSentTo($organizer, ProposalDiscussionNotification::class);
+    }
+
+    public function test_leave_presence_endpoint_clears_viewing_flag(): void
+    {
+        ['organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        ProposalDiscussionPresence::markViewing($organizer, (int) $proposal->id);
+
+        $this->actingAs($organizer)
+            ->post(route('activity-proposals.discussion.leave-presence', $proposal))
+            ->assertNoContent();
+
+        $this->assertFalse(ProposalDiscussionPresence::isViewing($organizer, (int) $proposal->id));
     }
 
     public function test_new_post_notifies_other_context_member(): void

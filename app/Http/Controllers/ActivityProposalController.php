@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Enums\ActivityProposalStatus;
 use App\Models\ActivityProposal;
+use App\Models\User;
 use App\Services\ActivityProposalDecisionService;
+use App\Support\Discussions\ProposalDiscussionPresence;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
@@ -77,5 +80,17 @@ class ActivityProposalController extends Controller
         }
 
         return redirect()->route('activity-proposals.index', $params);
+    }
+
+    public function leaveDiscussionPresence(ActivityProposal $proposal): Response
+    {
+        $user = Auth::user();
+        abort_unless($user instanceof User, 403);
+        abort_unless($proposal->isHostKind(), 404);
+        abort_unless($proposal->isVisibleTo($user), 403);
+
+        ProposalDiscussionPresence::clearViewing($user, (int) $proposal->id);
+
+        return response()->noContent();
     }
 }

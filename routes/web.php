@@ -155,6 +155,8 @@ Route::middleware(['auth'])->group(function () {
     Route::view('activity-proposals', 'activity-proposals.index')->name('activity-proposals.index');
     Route::get('activity-proposals/{proposal}/discussion', [ActivityProposalController::class, 'discussion'])
         ->name('activity-proposals.discussion');
+    Route::post('activity-proposals/{proposal}/discussion/leave-presence', [ActivityProposalController::class, 'leaveDiscussionPresence'])
+        ->name('activity-proposals.discussion.leave-presence');
     Route::post('activity-proposals/{proposal}/accept', [ActivityProposalController::class, 'accept'])->name('activity-proposals.accept');
     Route::post('activity-proposals/{proposal}/reject', [ActivityProposalController::class, 'reject'])->name('activity-proposals.reject');
 

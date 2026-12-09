@@ -6,10 +6,12 @@ namespace App\Livewire\ActivityProposals;
 
 use App\Models\ActivityProposal;
 use App\Models\User;
+use App\Support\Discussions\ProposalDiscussionPresence;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 class ProposalDiscussionSheet extends Component
@@ -53,6 +55,7 @@ class ProposalDiscussionSheet extends Component
 
     public function closeDiscussion(): void
     {
+        $this->clearPresence();
         $this->modalOpen = false;
         $this->activeProposalId = null;
         $this->focusPostId = null;
@@ -62,9 +65,33 @@ class ProposalDiscussionSheet extends Component
     public function updatedModalOpen(bool $value): void
     {
         if (! $value) {
+            $this->clearPresence();
             $this->activeProposalId = null;
             $this->focusPostId = null;
             $this->dispatch('proposal-discussion-closed');
+        }
+    }
+
+    public function touchPresence(): void
+    {
+        if (! $this->modalOpen || $this->activeProposalId === null) {
+            return;
+        }
+
+        $user = Auth::user();
+        if ($user instanceof User) {
+            ProposalDiscussionPresence::markViewing($user, $this->activeProposalId);
+        }
+    }
+
+    #[Renderless]
+    public function clearPresence(): void
+    {
+        $user = Auth::user();
+        $proposalId = $this->activeProposalId;
+
+        if ($user instanceof User && $proposalId !== null) {
+            ProposalDiscussionPresence::clearViewing($user, $proposalId);
         }
     }
 
@@ -118,6 +145,7 @@ class ProposalDiscussionSheet extends Component
         $this->activeProposalId = (int) $proposal->id;
         $this->focusPostId = $focusPostId;
         $this->modalOpen = true;
+        ProposalDiscussionPresence::markViewing($user, (int) $proposal->id);
 
         $this->dispatch('proposal-discussion-opened', proposalId: (int) $proposal->id);
     }

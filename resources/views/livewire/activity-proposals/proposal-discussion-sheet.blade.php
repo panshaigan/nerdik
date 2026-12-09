@@ -1,6 +1,33 @@
 <div
     data-ui="proposal-discussion-sheet"
-    x-data="{ pending: false }"
+    x-data="{
+        pending: false,
+        leavePresence(proposalId) {
+            const id = Number(proposalId);
+            if (! Number.isFinite(id) || id <= 0) {
+                return;
+            }
+
+            const token = document.querySelector('meta[name=\'csrf-token\']')?.getAttribute('content') ?? '';
+            fetch('/activity-proposals/' + String(id) + '/discussion/leave-presence', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': token,
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                keepalive: true,
+                credentials: 'same-origin',
+            }).catch(() => {});
+        },
+        clearViewingPresence() {
+            const id = Number($wire.activeProposalId);
+            if ($wire.modalOpen && id > 0) {
+                $wire.clearPresence();
+                this.leavePresence(id);
+            }
+        },
+    }"
     x-on:proposal-discussion-opening.window="
         pending = true;
         clearTimeout($el._proposalDiscussionOpeningTimer);
@@ -14,6 +41,8 @@
         pending = false;
         clearTimeout($el._proposalDiscussionOpeningTimer);
     "
+    x-on:livewire:navigating.window="clearViewingPresence()"
+    x-on:pagehide.window="clearViewingPresence()"
     x-init="
         const params = new URLSearchParams(window.location.search);
         const proposalId = Number(params.get('proposal_discussion') || '0');
@@ -46,6 +75,7 @@
         data-ui="overlay-sheet proposal-discussion-sheet"
     >
         @if ($modalOpen && $proposal !== null)
+            <div wire:poll.10s="touchPresence" class="hidden" aria-hidden="true"></div>
             <div
                 class="flex min-h-0 flex-1 flex-col overflow-visible"
                 data-ui="proposal-discussion-sheet-body"
