@@ -80,6 +80,7 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference,
             'is_event_organizer' => 'boolean',
             'is_deleted' => 'boolean',
             'locale' => AppLocale::class,
+            'blocked_at' => 'datetime',
         ];
     }
 
@@ -89,6 +90,19 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference,
     public function isDeleted(): bool
     {
         return $this->is_deleted === true;
+    }
+
+    /**
+     * Whether an administrator has blocked this account from signing in.
+     */
+    public function isBlocked(): bool
+    {
+        return $this->blocked_at !== null;
+    }
+
+    public function blockedBy(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'blocked_by');
     }
 
     public function profile(): HasOne
@@ -308,7 +322,7 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference,
      */
     public function canBeImpersonated(): bool
     {
-        return $this->is_admin !== true;
+        return $this->is_admin !== true && ! $this->isBlocked();
     }
 
     /**

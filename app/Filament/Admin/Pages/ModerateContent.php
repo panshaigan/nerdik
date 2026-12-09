@@ -7,6 +7,7 @@ namespace App\Filament\Admin\Pages;
 use App\Filament\Admin\Enums\AdminNavigationGroup;
 use App\Filament\Admin\Resources\Activities\ActivityResource;
 use App\Filament\Admin\Resources\Events\EventResource;
+use App\Filament\Admin\Resources\Users\Actions\UserPlatformBlockActions;
 use App\Filament\Admin\Resources\Users\UserResource;
 use App\Filament\Tables\Columns\IdColumn;
 use App\Models\Activity;
@@ -188,6 +189,8 @@ class ModerateContent extends Page implements HasTable
                 $this->removeProfilePictureAction(),
                 $this->replaceProfilePlaceholderAction(),
                 $this->editProfileTextAction(),
+                UserPlatformBlockActions::block(),
+                UserPlatformBlockActions::unblock(),
                 EditAction::make()
                     ->url(fn (User $record): string => UserResource::getUrl('edit', ['record' => $record])),
             ]);

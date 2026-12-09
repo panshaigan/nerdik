@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Concerns\EnsuresRecaptchaVerifiedWhenEnabled;
+use App\Models\User;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -29,6 +30,14 @@ new #[Layout('layouts.guest')] class extends Component
         ]);
 
         $this->ensurePasswordResetLinkIsNotRateLimited();
+
+        $user = User::query()->where('email', $this->email)->first();
+        if ($user instanceof User && $user->isBlocked()) {
+            $this->addError('email', __('ui.auth.account_blocked'));
+            $this->resetRecaptchaAfterFailure();
+
+            return;
+        }
 
         RateLimiter::hit($this->passwordResetThrottleKey());
 

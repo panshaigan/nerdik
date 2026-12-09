@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Forms;
 
+use App\Models\User;
+use App\Services\UserPlatformBlockService;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -35,6 +37,15 @@ class LoginForm extends Form
 
             throw ValidationException::withMessages([
                 'form.email' => trans('auth.failed'),
+            ]);
+        }
+
+        $user = Auth::user();
+        if ($user instanceof User && app(UserPlatformBlockService::class)->isBlocked($user)) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'form.email' => __('ui.auth.account_blocked'),
             ]);
         }
 

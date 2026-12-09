@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Resources\Users\Tables;
 
+use App\Filament\Admin\Resources\Users\Actions\UserPlatformBlockActions;
 use App\Filament\Admin\Support\AdminCustomEmailForm;
 use App\Filament\Tables\Columns\IdColumn;
 use App\Filament\Tables\Filters\BelongsToFilter;
@@ -54,6 +55,15 @@ final class UserRecipientTable
                 ->boolean(),
             IconColumn::make('is_event_organizer')
                 ->boolean(),
+            IconColumn::make('blocked_at')
+                ->label('Blocked')
+                ->boolean()
+                ->getStateUsing(fn (User $record): bool => $record->isBlocked()),
+            TextColumn::make('blocked_at')
+                ->label('Blocked at')
+                ->dateTime()
+                ->sortable()
+                ->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('email_verified_at')
                 ->dateTime()
                 ->sortable(),
@@ -76,12 +86,22 @@ final class UserRecipientTable
             ->filters([
                 TernaryFilter::make('is_event_organizer'),
                 TernaryFilter::make('is_admin'),
+                TernaryFilter::make('blocked_at')
+                    ->label('Blocked')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->whereNotNull('blocked_at'),
+                        false: fn (Builder $query): Builder => $query->whereNull('blocked_at'),
+                        blank: fn (Builder $query): Builder => $query,
+                    ),
                 BelongsToFilter::make('organization_id', 'organization'),
                 ...CommonFilters::auditTimestampFilters(includeDeletedAt: false),
             ])
             ->recordActions([
                 Impersonate::make()
-                    ->redirectTo(route('dashboard')),
+                    ->redirectTo(route('dashboard'))
+                    ->visible(fn (User $record): bool => $record->canBeImpersonated()),
+                UserPlatformBlockActions::block(),
+                UserPlatformBlockActions::unblock(),
                 EditAction::make(),
             ])
             ->toolbarActions([

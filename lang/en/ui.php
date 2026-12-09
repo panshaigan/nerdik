@@ -484,6 +484,10 @@ return [
         'oauth_verified_email_required' => 'Verify your email with this provider before signing up, or use another sign-in method.',
         'oauth_state_invalid' => 'Your social login session expired or was invalid. Please try again.',
         'oauth_denied' => 'Social login was cancelled or denied. Please try again.',
+        'account_blocked' => 'This account has been blocked. Contact support if you think this is a mistake.',
+        'cannot_block_self' => 'You cannot block your own account.',
+        'cannot_block_admin' => 'Administrator accounts cannot be blocked.',
+        'cannot_block_deleted' => 'Deleted accounts cannot be blocked.',
     ],
     'seo' => [
         'default_description' => 'Discover events and activities, manage schedules, and coordinate with hosts on nerdik.',

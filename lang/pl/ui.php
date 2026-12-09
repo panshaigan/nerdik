@@ -484,6 +484,10 @@ return [
         'oauth_verified_email_required' => 'Przed rejestracją potwierdź adres e-mail u tego dostawcy lub wybierz inną metodę logowania.',
         'oauth_state_invalid' => 'Sesja logowania społecznościowego wygasła lub była nieprawidłowa. Spróbuj ponownie.',
         'oauth_denied' => 'Logowanie społecznościowe zostało anulowane lub odrzucone. Spróbuj ponownie.',
+        'account_blocked' => 'To konto zostało zablokowane. Skontaktuj się z supportem, jeśli uważasz, że to pomyłka.',
+        'cannot_block_self' => 'Nie możesz zablokować własnego konta.',
+        'cannot_block_admin' => 'Kont administratora nie może zostać zablokowane.',
+        'cannot_block_deleted' => 'Usuniętego konta nie można zablokować.',
     ],
     'seo' => [
         'default_description' => 'Odkrywaj wydarzenia i aktywności, zarządzaj harmonogramem i współpracuj z organizatorami w nerdik.',

@@ -23,7 +23,7 @@ final class TouchMemberPresence
     {
         $user = $request->user();
 
-        if (! $user instanceof User || $user->is_deleted) {
+        if (! $user instanceof User || $user->is_deleted || $user->isBlocked()) {
             return;
         }
 

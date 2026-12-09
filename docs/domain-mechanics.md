@@ -122,6 +122,12 @@ Banning removes the user from the host’s upcoming roster and waitlist rows and
 
 Host self-removal/move protections are enforced where applicable.
 
+## Platform account block (admin)
+
+Admins can **block** a member from the Filament Users list, user edit page, or Content moderation profiles tab. A block signs the user out, clears their sessions, and rejects password and OAuth login until an admin **unblocks** them. Public history and profile presentation stay unchanged (unlike self-service account deletion, which anonymises the user). This is separate from a **host ban**, which only affects joining that host’s activities.
+
+Administrator accounts cannot be blocked.
+
 ## Reputation Warning
 
 A `!` indicator appears on a user’s badge when they have been banned by at least two distinct hosts, or marked absent at least three times. Ban and absence counts are shown on the user contact popup statistics tab.

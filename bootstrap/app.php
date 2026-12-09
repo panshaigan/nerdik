@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserIsNotBlocked;
 use App\Http\Middleware\ForceLivewireJson;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', SetCacheHeaders::class);
         $middleware->appendToGroup('web', SecurityHeaders::class);
         $middleware->appendToGroup('web', TouchMemberPresence::class);
+        $middleware->appendToGroup('web', EnsureUserIsNotBlocked::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Integration::handles($exceptions);

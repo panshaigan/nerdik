@@ -6,6 +6,7 @@ use App\Actions\Avatars\RefreshCachedAvatar;
 use App\Enums\AvatarSource;
 use App\Http\Controllers\Auth\Concerns\HandlesOAuthCallbackFailures;
 use App\Http\Controllers\Auth\Concerns\PersistsOAuthLinkIntent;
+use App\Http\Controllers\Auth\Concerns\RejectsPlatformBlockedOAuthLogin;
 use App\Http\Controllers\Auth\Concerns\SyncsProviderEmail;
 use App\Http\Controllers\Auth\Concerns\SyncsProviderOAuthData;
 use App\Http\Controllers\Controller;
@@ -26,6 +27,7 @@ class FacebookAuthController extends Controller
 {
     use HandlesOAuthCallbackFailures;
     use PersistsOAuthLinkIntent;
+    use RejectsPlatformBlockedOAuthLogin;
     use SyncsProviderEmail;
     use SyncsProviderOAuthData;
 
@@ -110,6 +112,10 @@ class FacebookAuthController extends Controller
             $user->setRelation('profile', $profile);
         }
 
+        if ($redirect = $this->oauthBlockedLoginRedirect($user)) {
+            return $redirect;
+        }
+
         Auth::login($user, true);
 
         $user->refresh();
@@ -185,6 +191,10 @@ class FacebookAuthController extends Controller
         }
         $profile->save();
         $user->setRelation('profile', $profile);
+
+        if ($redirect = $this->oauthBlockedLoginRedirect($user)) {
+            return $redirect;
+        }
 
         Auth::login($user, true);
 

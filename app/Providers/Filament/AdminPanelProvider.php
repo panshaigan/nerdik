@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Admin\Enums\AdminNavigationGroup;
 use App\Http\Controllers\Admin\SentEmailPreviewController;
 use App\Http\Middleware\AuthenticateAdminPanel;
+use App\Http\Middleware\EnsureUserIsNotBlocked;
 use App\Http\Middleware\TouchMemberPresence;
 use App\Support\Filament\ConfigureFilamentDisplay;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -75,6 +76,7 @@ class AdminPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
                 TouchMemberPresence::class,
+                EnsureUserIsNotBlocked::class,
             ])
             ->authMiddleware([
                 AuthenticateAdminPanel::class,

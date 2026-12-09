@@ -89,4 +89,12 @@ final class UserFactory extends Factory
             'locale' => $locale,
         ]);
     }
+
+    public function blocked(?User $blockedBy = null): self
+    {
+        return $this->state(fn (array $attributes) => [
+            'blocked_at' => now(),
+            'blocked_by' => $blockedBy?->id,
+        ]);
+    }
 }
