@@ -287,6 +287,47 @@ class ActivityProposalDiscussionTest extends TestCase
             ->assertDispatched('open-proposal-discussion');
     }
 
+    public function test_opening_discussion_from_my_proposals_does_not_write_query_string(): void
+    {
+        ['host' => $host, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        Livewire::actingAs($host)
+            ->test(ProposalIndex::class)
+            ->call('openProposalDiscussion', $proposal->id)
+            ->assertSet('proposalDiscussionId', null)
+            ->assertSet('proposalPostId', null);
+    }
+
+    public function test_closing_discussion_clears_deep_link_query_string(): void
+    {
+        ['host' => $host, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        Livewire::actingAs($host)
+            ->withQueryParams(['proposal_discussion' => $proposal->id, 'proposal_post' => 9])
+            ->test(ProposalIndex::class)
+            ->assertSet('proposalDiscussionId', $proposal->id)
+            ->dispatch('proposal-discussion-closed')
+            ->assertSet('proposalDiscussionId', null)
+            ->assertSet('proposalPostId', null);
+    }
+
+    public function test_closing_event_discussion_clears_deep_link_query_string(): void
+    {
+        ['organizer' => $organizer, 'event' => $event, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        Livewire::actingAs($organizer)
+            ->withQueryParams([
+                'tab' => 'proposals',
+                'proposal_discussion' => $proposal->id,
+                'proposal_post' => 9,
+            ])
+            ->test(ShowEvent::class, ['event' => $event])
+            ->assertSet('proposal_discussion', $proposal->id)
+            ->dispatch('proposal-discussion-closed')
+            ->assertSet('proposal_discussion', null)
+            ->assertSet('proposal_post', null);
+    }
+
     public function test_discussion_sheet_opens_for_visible_proposal(): void
     {
         ['host' => $host, 'proposal' => $proposal] = $this->hostProposalFixture();

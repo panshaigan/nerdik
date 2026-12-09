@@ -35,12 +35,6 @@ class ProposalIndex extends Component
             ->to(ProposalDiscussionSheet::class);
     }
 
-    #[On('proposal-discussion-opened')]
-    public function syncOpenedDiscussion(int $proposalId): void
-    {
-        $this->proposalDiscussionId = $proposalId;
-    }
-
     #[On('proposal-discussion-closed')]
     public function clearProposalDiscussionQuery(): void
     {

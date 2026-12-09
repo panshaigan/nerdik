@@ -139,16 +139,6 @@ class ShowEvent extends Component
         }
     }
 
-    #[On('proposal-discussion-opened')]
-    public function syncOpenedProposalDiscussion(int $proposalId): void
-    {
-        $this->proposal_discussion = $proposalId;
-        $this->tab = 'proposals';
-        if (! in_array('proposals', $this->mountedTabs, true)) {
-            $this->mountedTabs[] = 'proposals';
-        }
-    }
-
     #[On('proposal-discussion-closed')]
     public function clearProposalDiscussionQuery(): void
     {
