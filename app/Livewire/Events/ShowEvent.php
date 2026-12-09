@@ -25,7 +25,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
-use Livewire\Attributes\Url;
 use Livewire\Component;
 use Mary\Traits\Toast;
 
@@ -61,9 +60,15 @@ class ShowEvent extends Component
     /** Query string binding for {@see ShowEvent::$tab}. Nested tab Livewire children do not declare their own `tab` URL binding. */
     public ?int $post = null;
 
+    public ?int $proposal_discussion = null;
+
+    public ?int $proposal_post = null;
+
     protected array $queryString = [
         'tab' => ['except' => 'plan'],
         'post' => ['except' => null],
+        'proposal_discussion' => ['except' => null],
+        'proposal_post' => ['except' => null],
     ];
 
     /** Bumped when nested tabs mutate programme shell meta (e.g. proposals cleared). */
@@ -112,7 +117,15 @@ class ShowEvent extends Component
             $this->mountedTabs = [$this->tab];
         }
 
-        if (request()->filled('proposal_discussion') && $user !== null && $user->canModifyEntity($event)) {
+        if ($this->proposal_discussion === null && request()->filled('proposal_discussion')) {
+            $this->proposal_discussion = (int) request()->query('proposal_discussion');
+        }
+
+        if ($this->proposal_post === null && request()->filled('proposal_post')) {
+            $this->proposal_post = (int) request()->query('proposal_post');
+        }
+
+        if ($this->proposal_discussion !== null && $user !== null && $user->canModifyEntity($event)) {
             $this->tab = 'proposals';
             if (! in_array('proposals', $this->mountedTabs, true)) {
                 $this->mountedTabs[] = 'proposals';
@@ -120,12 +133,27 @@ class ShowEvent extends Component
 
             $this->dispatch(
                 'open-proposal-discussion',
-                proposalId: (int) request()->query('proposal_discussion'),
-                focusPostId: request()->filled('proposal_post')
-                    ? (int) request()->query('proposal_post')
-                    : null,
+                proposalId: (int) $this->proposal_discussion,
+                focusPostId: $this->proposal_post,
             )->to(ProposalDiscussionSheet::class);
         }
+    }
+
+    #[On('proposal-discussion-opened')]
+    public function syncOpenedProposalDiscussion(int $proposalId): void
+    {
+        $this->proposal_discussion = $proposalId;
+        $this->tab = 'proposals';
+        if (! in_array('proposals', $this->mountedTabs, true)) {
+            $this->mountedTabs[] = 'proposals';
+        }
+    }
+
+    #[On('proposal-discussion-closed')]
+    public function clearProposalDiscussionQuery(): void
+    {
+        $this->proposal_discussion = null;
+        $this->proposal_post = null;
     }
 
     public function updatedTab(string $value): void

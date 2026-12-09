@@ -1,4 +1,42 @@
-<div data-ui="proposal-discussion-sheet">
+<div
+    data-ui="proposal-discussion-sheet"
+    x-data="{ pending: false }"
+    x-on:proposal-discussion-opening.window="
+        pending = true;
+        clearTimeout($el._proposalDiscussionOpeningTimer);
+        $el._proposalDiscussionOpeningTimer = setTimeout(() => pending = false, 8000);
+    "
+    x-on:proposal-discussion-opened.window="
+        pending = false;
+        clearTimeout($el._proposalDiscussionOpeningTimer);
+    "
+    x-on:proposal-discussion-closed.window="
+        pending = false;
+        clearTimeout($el._proposalDiscussionOpeningTimer);
+    "
+    x-init="
+        const params = new URLSearchParams(window.location.search);
+        const proposalId = Number(params.get('proposal_discussion') || '0');
+        if (proposalId > 0 && ! $wire.modalOpen) {
+            const postRaw = params.get('proposal_post');
+            $wire.openFromEvent(proposalId, postRaw ? Number(postRaw) : null);
+        }
+    "
+>
+    <div
+        class="modal modal-bottom md:modal-end"
+        x-cloak
+        x-bind:class="{ 'modal-open': pending && ! $wire.modalOpen }"
+        role="status"
+        aria-live="polite"
+        data-ui="proposal-discussion-opening"
+    >
+        <div class="modal-box ui-modal-surface ui-overlay-shell ui-overlay-sheet flex min-h-48 items-center justify-center py-16">
+            <span class="loading loading-spinner loading-lg text-primary" aria-hidden="true"></span>
+            <span class="sr-only">{{ __('ui.common.loading') }}</span>
+        </div>
+    </div>
+
     <x-modal
         wire:model.live="modalOpen"
         :title="$sheetTitle"
@@ -15,25 +53,43 @@
                 x-data
                 x-init="
                     const scrollLatest = () => {
-                        let node = $el.parentElement;
-                        while (node instanceof HTMLElement && node !== document.body) {
-                            const style = getComputedStyle(node);
-                            if ((style.overflowY === 'auto' || style.overflowY === 'scroll') && node.clientHeight > 0) {
-                                node.scrollTop = node.scrollHeight;
-                                return;
+                        const dialog = $el.closest('dialog');
+                        const root = dialog?.querySelector('.modal-box') ?? $el.parentElement;
+                        if (! (root instanceof HTMLElement)) {
+                            return false;
+                        }
+
+                        const candidates = [root, ...root.querySelectorAll('*')];
+                        for (const node of candidates) {
+                            if (! (node instanceof HTMLElement)) {
+                                continue;
                             }
-                            node = node.parentElement;
+                            const style = getComputedStyle(node);
+                            const canScroll = style.overflowY === 'auto' || style.overflowY === 'scroll';
+                            if (canScroll && node.clientHeight > 0 && node.scrollHeight > node.clientHeight + 4) {
+                                node.scrollTop = node.scrollHeight;
+                                return true;
+                            }
+                        }
+
+                        return false;
+                    };
+
+                    const tryScroll = (attempt = 0) => {
+                        const dialog = $el.closest('dialog');
+                        if (dialog && ! dialog.open && attempt < 20) {
+                            requestAnimationFrame(() => tryScroll(attempt + 1));
+                            return;
+                        }
+
+                        scrollLatest();
+                        if (attempt < 12) {
+                            setTimeout(() => tryScroll(attempt + 1), attempt < 4 ? 50 : 150);
                         }
                     };
-                    @if ($scrollToLatest ?? false)
-                    $nextTick(() => {
-                        scrollLatest();
-                        setTimeout(scrollLatest, 50);
-                        setTimeout(scrollLatest, 250);
-                        setTimeout(scrollLatest, 600);
-                    });
-                    @endif
-                    const onLatest = () => $nextTick(scrollLatest);
+
+                    $nextTick(() => tryScroll());
+                    const onLatest = () => $nextTick(() => tryScroll(0));
                     window.addEventListener('proposal-discussion-scroll-latest', onLatest);
                     $el._proposalDiscussionScrollLatest = onLatest;
                 "
@@ -43,9 +99,9 @@
                     :discussable-type="$discussableType"
                     :discussable-id="$proposal->id"
                     :focus-post-id="$focusPostId"
-                    :scroll-to-latest-on-mount="$scrollToLatest ?? false"
+                    :scroll-to-latest-on-mount="true"
                     :compact-composer="true"
-                    wire:key="proposal-discussion-panel-{{ $proposal->id }}-{{ $focusPostId }}-{{ $scrollToLatest ? 'latest' : 'focus' }}"
+                    wire:key="proposal-discussion-panel-{{ $proposal->id }}-{{ $focusPostId }}-latest"
                 />
             </div>
         @endif

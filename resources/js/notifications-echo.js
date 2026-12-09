@@ -5,6 +5,13 @@ const proposalSubmittedBroadcastType =
 
 const livewireProposalRefreshKey = 'proposal_submitted_for_event';
 
+function isProposalDiscussionPayload(payload) {
+    const type = payload?.type;
+
+    return type === 'proposal_discussion'
+        || (typeof type === 'string' && type.includes('ProposalDiscussionNotification'));
+}
+
 function notificationToastHref(payload) {
     const rawUrl = payload?.url;
 
@@ -73,7 +80,7 @@ export function subscribeToUserNotifications() {
 
         const openProposalId = document.querySelector('[data-proposal-discussion-open]')?.getAttribute('data-proposal-discussion-open');
         if (
-            payload?.type === 'proposal_discussion'
+            isProposalDiscussionPayload(payload)
             && openProposalId
             && String(payload.proposal_id ?? '') === String(openProposalId)
         ) {

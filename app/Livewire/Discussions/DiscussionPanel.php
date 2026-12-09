@@ -18,7 +18,6 @@ use App\Services\Discussions\DiscussionProvisionerService;
 use App\Services\Discussions\DiscussionSettingsService;
 use App\Services\Discussions\DiscussionSubjectResolver;
 use App\Support\Discussions\DiscussionContextRegistry;
-use App\Support\Discussions\ProposalDiscussionPresence;
 use App\Support\RichText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -93,25 +92,6 @@ class DiscussionPanel extends Component
 
         if ($this->compactComposer) {
             $this->js('window.dispatchEvent(new CustomEvent("discussion-echo-resubscribe"))');
-        }
-
-        $this->touchProposalPresence();
-    }
-
-    public function hydrate(): void
-    {
-        $this->touchProposalPresence();
-    }
-
-    public function touchProposalPresence(): void
-    {
-        if ($this->discussableType !== 'activity_proposal') {
-            return;
-        }
-
-        $user = Auth::user();
-        if ($user instanceof User) {
-            ProposalDiscussionPresence::markViewing($user, $this->discussableId);
         }
     }
 

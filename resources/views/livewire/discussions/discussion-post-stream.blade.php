@@ -61,13 +61,13 @@
         </div>
     @endif
 
-    @if ($focusPostId)
-        <script>
-            document.getElementById('discussion-post-{{ $focusPostId }}')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        </script>
-    @elseif ($scrollToLatestOnMount)
+    @if ($scrollToLatestOnMount)
         <script>
             window.dispatchEvent(new CustomEvent('proposal-discussion-scroll-latest'));
+        </script>
+    @elseif ($focusPostId)
+        <script>
+            document.getElementById('discussion-post-{{ $focusPostId }}')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         </script>
     @endif
 </div>

@@ -358,6 +358,8 @@
 
     @if ($canManageEvent ?? false)
         <livewire:activity-proposals.proposal-discussion-sheet
+            :initial-proposal-id="$proposal_discussion"
+            :initial-focus-post-id="$proposal_post"
             wire:key="event-proposal-discussion-sheet-{{ $eventId }}"
         />
     @endif

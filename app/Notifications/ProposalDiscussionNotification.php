@@ -38,6 +38,11 @@ class ProposalDiscussionNotification extends Notification
             ->onConnection('sync');
     }
 
+    public function broadcastType(): string
+    {
+        return 'proposal_discussion';
+    }
+
     /**
      * @return list<string>
      */

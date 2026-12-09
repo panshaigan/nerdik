@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Discussions;
 
 use App\Enums\DiscussionAudience;
+use App\Enums\DiscussionNotificationReason;
 use App\Livewire\ActivityProposals\ProposalDiscussionSheet;
+use App\Livewire\ActivityProposals\ProposalIndex;
 use App\Livewire\Discussions\DiscussionPanel;
 use App\Livewire\Events\EventShowProposalsTab;
+use App\Livewire\Events\ShowEvent;
+use App\Livewire\Notifications\NotificationDropdown;
 use App\Models\Activity;
 use App\Models\ActivityProposal;
 use App\Models\Event;
@@ -19,7 +23,6 @@ use App\Services\Discussions\DiscussionDefaultAudienceService;
 use App\Services\Discussions\DiscussionPostService;
 use App\Services\Discussions\DiscussionProvisionerService;
 use App\Support\Discussions\DiscussionSubjectUrl;
-use App\Support\Discussions\ProposalDiscussionPresence;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
@@ -93,7 +96,7 @@ class ActivityProposalDiscussionTest extends TestCase
         $this->assertFalse(app(DiscussionAccessService::class)->canReadDiscussion($discussion, $outsider));
     }
 
-    public function test_new_post_skips_in_app_notification_when_recipient_has_sheet_open(): void
+    public function test_new_post_notifies_recipient_even_if_they_previously_opened_the_sheet(): void
     {
         Notification::fake();
 
@@ -101,14 +104,17 @@ class ActivityProposalDiscussionTest extends TestCase
 
         $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
 
-        ProposalDiscussionPresence::markViewing($organizer, (int) $proposal->id);
+        Livewire::actingAs($organizer)
+            ->test(ProposalDiscussionSheet::class)
+            ->call('openDiscussion', $proposal->id)
+            ->call('closeDiscussion');
 
-        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'Hello organizer');
+        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'After close');
 
-        Notification::assertNotSentTo($organizer, ProposalDiscussionNotification::class);
+        Notification::assertSentTo($organizer, ProposalDiscussionNotification::class);
     }
 
-    public function test_mounted_proposal_panel_marks_viewing_and_skips_in_app_notification(): void
+    public function test_new_post_still_notifies_when_recipient_panel_is_mounted(): void
     {
         Notification::fake();
 
@@ -123,29 +129,7 @@ class ActivityProposalDiscussionTest extends TestCase
                 'compactComposer' => true,
             ]);
 
-        $this->assertTrue(ProposalDiscussionPresence::isViewing($organizer, (int) $proposal->id));
-
         app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'While panel open');
-
-        Notification::assertNotSentTo($organizer, ProposalDiscussionNotification::class);
-    }
-
-    public function test_closing_sheet_clears_presence_and_allows_in_app_notification(): void
-    {
-        Notification::fake();
-
-        ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
-
-        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
-
-        Livewire::actingAs($organizer)
-            ->test(ProposalDiscussionSheet::class)
-            ->call('openDiscussion', $proposal->id)
-            ->call('closeDiscussion');
-
-        $this->assertFalse(ProposalDiscussionPresence::isViewing($organizer, (int) $proposal->id));
-
-        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'After close');
 
         Notification::assertSentTo($organizer, ProposalDiscussionNotification::class);
     }
@@ -274,7 +258,93 @@ class ActivityProposalDiscussionTest extends TestCase
             ->test(ProposalDiscussionSheet::class)
             ->call('openDiscussion', $proposal->id)
             ->assertSet('modalOpen', true)
+            ->assertSet('activeProposalId', $proposal->id)
+            ->assertDispatched('proposal-discussion-opened');
+    }
+
+    public function test_query_string_opens_sheet_for_host_on_my_proposals(): void
+    {
+        ['host' => $host, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        Livewire::actingAs($host)
+            ->withQueryParams(['proposal_discussion' => $proposal->id])
+            ->test(ProposalIndex::class)
+            ->assertSet('proposalDiscussionId', $proposal->id);
+
+        Livewire::actingAs($host)
+            ->test(ProposalDiscussionSheet::class, ['initialProposalId' => $proposal->id])
+            ->assertSet('modalOpen', true)
             ->assertSet('activeProposalId', $proposal->id);
+
+        $this->actingAs($host)
+            ->get(route('activity-proposals.index', ['proposal_discussion' => $proposal->id]))
+            ->assertOk()
+            ->assertSee('data-proposal-discussion-open="'.$proposal->id.'"', false);
+    }
+
+    public function test_query_string_opens_sheet_for_organizer_on_event_proposals(): void
+    {
+        ['organizer' => $organizer, 'event' => $event, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        Livewire::actingAs($organizer)
+            ->withQueryParams([
+                'tab' => 'proposals',
+                'proposal_discussion' => $proposal->id,
+            ])
+            ->test(ShowEvent::class, ['event' => $event])
+            ->assertSet('proposal_discussion', $proposal->id)
+            ->assertSet('tab', 'proposals')
+            ->assertDispatched('open-proposal-discussion');
+
+        $this->actingAs($organizer)
+            ->get(route('events.show', [
+                'event' => $event,
+                'tab' => 'proposals',
+                'proposal_discussion' => $proposal->id,
+            ]))
+            ->assertOk()
+            ->assertSee('data-proposal-discussion-open="'.$proposal->id.'"', false);
+    }
+
+    public function test_host_notification_click_redirects_to_discussion_url(): void
+    {
+        ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+        $post = app(DiscussionPostService::class)->create($discussion, $proposal, $organizer, 'Hello host');
+
+        $notification = $host->fresh()->unreadNotifications()->first();
+        $this->assertNotNull($notification);
+
+        $expectedUrl = DiscussionSubjectUrl::forPost($post);
+
+        Livewire::actingAs($host)
+            ->test(NotificationDropdown::class)
+            ->call('handleNotificationClick', $notification->id)
+            ->assertRedirect($expectedUrl);
+    }
+
+    public function test_proposal_notification_payload_includes_toast_url_and_broadcast_type(): void
+    {
+        ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+        $post = app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'Hello organizer');
+
+        $notification = new ProposalDiscussionNotification(
+            $post,
+            $host,
+            DiscussionNotificationReason::Reply,
+        );
+
+        $this->assertSame('proposal_discussion', $notification->broadcastType());
+
+        $payload = $notification->toArray($organizer);
+        $this->assertSame('proposal_discussion', $payload['type']);
+        $this->assertSame((int) $proposal->id, $payload['proposal_id']);
+        $this->assertNotSame('', $payload['url']);
+        $this->assertNotSame('', $payload['toast_title']);
+        $this->assertStringContainsString((string) $proposal->id, (string) $payload['url']);
     }
 
     public function test_new_post_persists_database_notification_without_fake(): void

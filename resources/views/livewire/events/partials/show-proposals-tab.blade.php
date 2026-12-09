@@ -134,17 +134,12 @@
                                 <span class="sr-only">{{ __('ui.events.reject') }}</span>
                                 <x-icon name="o-x-mark" class="h-5 w-5" />
                             </x-button>
-                            <x-button
-                                type="button"
-                                class="btn-ghost btn-square btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
-                                :tooltip="__('ui.proposals.open_discussion_with_host')"
-                                :aria-label="__('ui.proposals.open_discussion_with_host')"
-                                wire:click="openProposalDiscussion({{ $proposal->id }})"
-                                data-ui="event-show-proposal-discussion"
-                            >
-                                <span class="sr-only">{{ __('ui.proposals.open_discussion_with_host') }}</span>
-                                <x-icon name="o-chat-bubble-left-right" class="h-5 w-5" />
-                            </x-button>
+                            @include('livewire.activity-proposals.partials.open-discussion-button', [
+                                'proposalId' => $proposal->id,
+                                'tooltip' => __('ui.proposals.open_discussion_with_host'),
+                                'dataUi' => 'event-show-proposal-discussion',
+                                'class' => 'btn-ghost btn-square btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip',
+                            ])
                             <x-button
                                 type="button"
                                 class="btn-ghost btn-square btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
@@ -248,17 +243,12 @@
                             class="flex shrink-0 items-center justify-end"
                             data-ui="event-show-ignored-proposal-actions"
                         >
-                            <x-button
-                                type="button"
-                                class="btn-ghost btn-square btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"
-                                :tooltip="__('ui.proposals.open_discussion_with_host')"
-                                :aria-label="__('ui.proposals.open_discussion_with_host')"
-                                wire:click="openProposalDiscussion({{ $proposal->id }})"
-                                data-ui="event-show-ignored-proposal-discussion"
-                            >
-                                <span class="sr-only">{{ __('ui.proposals.open_discussion_with_host') }}</span>
-                                <x-icon name="o-chat-bubble-left-right" class="h-5 w-5" />
-                            </x-button>
+                            @include('livewire.activity-proposals.partials.open-discussion-button', [
+                                'proposalId' => $proposal->id,
+                                'tooltip' => __('ui.proposals.open_discussion_with_host'),
+                                'dataUi' => 'event-show-ignored-proposal-discussion',
+                                'class' => 'btn-ghost btn-square btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip',
+                            ])
                             <x-button
                                 type="button"
                                 class="btn-ghost btn-square btn-sm shrink-0 ui-tooltip-elevated event-show-proposal-tooltip"

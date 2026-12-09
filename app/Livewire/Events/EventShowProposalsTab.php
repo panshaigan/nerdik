@@ -96,6 +96,7 @@ class EventShowProposalsTab extends Component
         $this->dispatch('open-event-activity-preview', activityId: $activityId);
     }
 
+    #[Renderless]
     public function openProposalDiscussion(int $proposalId): void
     {
         $this->dispatch('open-proposal-discussion', proposalId: $proposalId)

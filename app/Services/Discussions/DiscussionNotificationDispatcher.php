@@ -12,7 +12,6 @@ use App\Models\User;
 use App\Notifications\DiscussionNotification;
 use App\Notifications\ProposalDiscussionNotification;
 use App\Support\Discussions\DiscussionContextRegistry;
-use App\Support\Discussions\ProposalDiscussionPresence;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
@@ -149,20 +148,10 @@ final class DiscussionNotificationDispatcher
         $proposalSubject = $post->discussion->discussable;
         $isHostProposalDiscussion = $proposalSubject instanceof ActivityProposal
             && $proposalSubject->isHostKind();
-        $proposalId = $isHostProposalDiscussion
-            ? (int) $proposalSubject->getKey()
-            : 0;
 
         foreach ($recipients as $userId => $reason) {
             $user = User::query()->find($userId);
             if (! $user instanceof User) {
-                continue;
-            }
-
-            if (
-                $isHostProposalDiscussion
-                && ProposalDiscussionPresence::isViewing($user, $proposalId)
-            ) {
                 continue;
             }
 

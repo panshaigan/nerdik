@@ -1,5 +1,9 @@
 <div class="py-12" data-ui="my-proposals-index">
-    <livewire:activity-proposals.proposal-discussion-sheet wire:key="my-proposals-discussion-sheet" />
+    <livewire:activity-proposals.proposal-discussion-sheet
+        :initial-proposal-id="$proposalDiscussionId"
+        :initial-focus-post-id="$proposalPostId"
+        wire:key="my-proposals-discussion-sheet"
+    />
 
     <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
         <div class="overflow-hidden rounded-lg border border-base-300 bg-base-100 shadow-sm">
@@ -30,17 +34,11 @@
                                     @endif
                                 </td>
                                 <td class="text-end">
-                                    <x-button
-                                        type="button"
-                                        class="btn-ghost btn-square btn-sm ui-tooltip-elevated"
-                                        :tooltip="__('ui.proposals.open_discussion')"
-                                        :aria-label="__('ui.proposals.open_discussion')"
-                                        wire:click="openProposalDiscussion({{ $proposal->id }})"
-                                        data-ui="my-proposal-open-discussion"
-                                    >
-                                        <span class="sr-only">{{ __('ui.proposals.open_discussion') }}</span>
-                                        <x-icon name="o-chat-bubble-left-right" class="h-5 w-5" />
-                                    </x-button>
+                                    @include('livewire.activity-proposals.partials.open-discussion-button', [
+                                        'proposalId' => $proposal->id,
+                                        'tooltip' => __('ui.proposals.open_discussion'),
+                                        'dataUi' => 'my-proposal-open-discussion',
+                                    ])
                                 </td>
                             </tr>
                         @empty
