@@ -1326,6 +1326,7 @@ return [
         'mark_all_read' => 'Mark all as read',
         'updating' => 'Updating...',
         'empty' => 'No notifications yet.',
+        'open' => 'Open notification',
         'proposal_accepted_subject' => 'Proposal accepted: :activity',
         'proposal_accepted_line_1' => 'Your activity proposal has been accepted.',
         'proposal_rejected_subject' => 'Proposal rejected: :activity',

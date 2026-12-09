@@ -76,6 +76,7 @@
             :discussion-page="$discussionPage"
             :can-write="$canWrite"
             :focus-post-id="$focusPostId"
+            :scroll-to-latest-on-mount="$scrollToLatestOnMount"
             wire:key="discussion-stream-{{ $discussion->id }}-{{ $streamTick }}"
         />
 

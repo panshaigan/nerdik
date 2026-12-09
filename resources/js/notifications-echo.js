@@ -5,6 +5,31 @@ const proposalSubmittedBroadcastType =
 
 const livewireProposalRefreshKey = 'proposal_submitted_for_event';
 
+function notificationToastHref(payload) {
+    const rawUrl = payload?.url;
+
+    if (typeof rawUrl !== 'string' || rawUrl.trim() === '') {
+        return null;
+    }
+
+    let path = rawUrl.trim();
+
+    if (path.includes('://')) {
+        try {
+            const parsed = new URL(path);
+            path = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+        } catch {
+            return null;
+        }
+    }
+
+    if (!path.startsWith('/')) {
+        path = `/${path}`;
+    }
+
+    return path;
+}
+
 function parseEchoNotificationPayload(notification) {
     let payload = notification;
 
@@ -76,6 +101,7 @@ export function subscribeToUserNotifications() {
                 || payload?.activity_name
                 || payload?.event_name
                 || '';
+            const toastHref = notificationToastHref(payload);
 
             window.toast({
                 toast: {
@@ -86,6 +112,7 @@ export function subscribeToUserNotifications() {
                     css: 'alert-info',
                     timeout: 4000,
                     noProgress: false,
+                    href: toastHref,
                 },
             });
         }

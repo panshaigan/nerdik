@@ -1326,6 +1326,7 @@ return [
         'mark_all_read' => 'Oznacz wszystkie jako przeczytane',
         'updating' => 'Aktualizowanie...',
         'empty' => 'Brak powiadomień.',
+        'open' => 'Otwórz powiadomienie',
         'proposal_accepted_subject' => 'Propozycja zaakceptowana: :activity',
         'proposal_accepted_line_1' => 'Twoja propozycja aktywności została zaakceptowana.',
         'proposal_rejected_subject' => 'Propozycja odrzucona: :activity',

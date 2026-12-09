@@ -25,14 +25,22 @@ class DiscussionPostStream extends Component
 
     public ?int $focusPostId = null;
 
+    public bool $scrollToLatestOnMount = false;
+
     public int $pendingNewPosts = 0;
 
-    public function mount(int $discussionId, int $discussionPage = 1, bool $canWrite = false, ?int $focusPostId = null): void
-    {
+    public function mount(
+        int $discussionId,
+        int $discussionPage = 1,
+        bool $canWrite = false,
+        ?int $focusPostId = null,
+        bool $scrollToLatestOnMount = false,
+    ): void {
         $this->discussionId = $discussionId;
         $this->discussionPage = max(1, $discussionPage);
         $this->canWrite = $canWrite;
         $this->focusPostId = $focusPostId;
+        $this->scrollToLatestOnMount = $scrollToLatestOnMount;
     }
 
     public function setDiscussionPage(int $page): void
@@ -57,6 +65,28 @@ class DiscussionPostStream extends Component
         $this->discussionPage = $postQuery->lastPageNumber($discussion, Auth::user());
         $this->pendingNewPosts = 0;
         $this->dispatch('discussion-page-changed', page: $this->discussionPage);
+        $this->dispatch('discussion-scroll-to-latest');
+    }
+
+    #[On('discussion-scroll-to-latest')]
+    public function scrollToLatestInViewport(): void
+    {
+        $this->js(<<<'JS'
+            (function () {
+                const scroll = () => {
+                    const container = document.querySelector('[data-ui="proposal-discussion-sheet-body"]');
+                    const postsHost = container?.querySelector('[data-ui="discussion-posts"]');
+                    const lastPost = postsHost?.lastElementChild;
+
+                    if (lastPost instanceof HTMLElement) {
+                        lastPost.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                    }
+                };
+
+                scroll();
+                requestAnimationFrame(scroll);
+            })();
+        JS);
     }
 
     #[On('discussion-posts-changed')]
@@ -82,6 +112,7 @@ class DiscussionPostStream extends Component
             $this->discussionPage = $postQuery->lastPageNumber($discussion, $viewer);
             $this->pendingNewPosts = 0;
             $this->dispatch('discussion-page-changed', page: $this->discussionPage);
+            $this->dispatch('discussion-scroll-to-latest');
 
             return;
         }
@@ -99,6 +130,7 @@ class DiscussionPostStream extends Component
             $this->discussionPage = $lastPage;
             $this->pendingNewPosts = 0;
             $this->dispatch('discussion-page-changed', page: $this->discussionPage);
+            $this->dispatch('discussion-scroll-to-latest');
 
             return;
         }

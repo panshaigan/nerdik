@@ -19,6 +19,7 @@ use App\Services\Discussions\DiscussionDefaultAudienceService;
 use App\Services\Discussions\DiscussionPostService;
 use App\Services\Discussions\DiscussionProvisionerService;
 use App\Support\Discussions\DiscussionSubjectUrl;
+use App\Support\Discussions\ProposalDiscussionPresence;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
@@ -90,6 +91,41 @@ class ActivityProposalDiscussionTest extends TestCase
         $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
 
         $this->assertFalse(app(DiscussionAccessService::class)->canReadDiscussion($discussion, $outsider));
+    }
+
+    public function test_new_post_skips_in_app_notification_when_recipient_has_sheet_open(): void
+    {
+        Notification::fake();
+
+        ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+
+        ProposalDiscussionPresence::markViewing($organizer, (int) $proposal->id);
+
+        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'Hello organizer');
+
+        Notification::assertNotSentTo($organizer, ProposalDiscussionNotification::class);
+    }
+
+    public function test_closing_sheet_clears_presence_and_allows_in_app_notification(): void
+    {
+        Notification::fake();
+
+        ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+
+        Livewire::actingAs($organizer)
+            ->test(ProposalDiscussionSheet::class)
+            ->call('openDiscussion', $proposal->id)
+            ->call('closeDiscussion');
+
+        $this->assertFalse(ProposalDiscussionPresence::isViewing($organizer, (int) $proposal->id));
+
+        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'After close');
+
+        Notification::assertSentTo($organizer, ProposalDiscussionNotification::class);
     }
 
     public function test_new_post_notifies_other_context_member(): void

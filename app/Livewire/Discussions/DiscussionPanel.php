@@ -67,18 +67,22 @@ class DiscussionPanel extends Component
 
     public bool $compactComposer = false;
 
+    public bool $scrollToLatestOnMount = false;
+
     public function mount(
         string $discussableType,
         int $discussableId,
         string $activeTab = 'discussion',
         ?int $focusPostId = null,
         bool $compactComposer = false,
+        bool $scrollToLatestOnMount = false,
     ): void {
         $this->discussableType = $discussableType;
         $this->discussableId = $discussableId;
         $this->activeTab = $activeTab;
         $this->focusPostId = $focusPostId;
         $this->compactComposer = $compactComposer;
+        $this->scrollToLatestOnMount = $scrollToLatestOnMount;
 
         $discussion = $this->discussion();
         $this->readAudience = $discussion->read_audience->value;

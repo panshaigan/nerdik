@@ -16,8 +16,9 @@
                     :discussable-type="$discussableType"
                     :discussable-id="$proposal->id"
                     :focus-post-id="$focusPostId"
+                    :scroll-to-latest-on-mount="$scrollToLatest ?? false"
                     :compact-composer="true"
-                    wire:key="proposal-discussion-panel-{{ $proposal->id }}-{{ $focusPostId }}"
+                    wire:key="proposal-discussion-panel-{{ $proposal->id }}-{{ $focusPostId }}-{{ $scrollToLatest ? 'latest' : 'focus' }}"
                 />
             </div>
         @endif

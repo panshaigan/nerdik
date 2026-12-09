@@ -6,6 +6,7 @@ namespace App\Livewire\ActivityProposals;
 
 use App\Models\ActivityProposal;
 use App\Models\User;
+use App\Support\Discussions\ProposalDiscussionPresence;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
@@ -26,10 +27,37 @@ class ProposalDiscussionSheet extends Component
     #[Locked]
     public string $discussableType = 'activity_proposal';
 
+    #[Locked]
+    public ?int $presenceTrackedProposalId = null;
+
     public function mount(): void
     {
-        if ($this->activeProposalId !== null) {
-            $this->openForProposal($this->activeProposalId, $this->focusPostId);
+        $proposalId = $this->activeProposalId;
+        if ($proposalId === null && request()->filled('proposal_discussion')) {
+            $proposalId = (int) request()->query('proposal_discussion');
+        }
+
+        $focusPostId = $this->focusPostId;
+        if ($focusPostId === null && request()->filled('proposal_post')) {
+            $focusPostId = (int) request()->query('proposal_post');
+        }
+
+        if ($proposalId !== null) {
+            $this->openForProposal($proposalId, $focusPostId);
+        }
+    }
+
+    public function hydrate(): void
+    {
+        if (! $this->modalOpen) {
+            $this->clearViewingPresence();
+
+            return;
+        }
+
+        $user = Auth::user();
+        if ($user instanceof User && $this->activeProposalId !== null) {
+            $this->markViewingPresence($user, (int) $this->activeProposalId);
         }
     }
 
@@ -46,6 +74,7 @@ class ProposalDiscussionSheet extends Component
 
     public function closeDiscussion(): void
     {
+        $this->clearViewingPresence();
         $this->modalOpen = false;
         $this->activeProposalId = null;
         $this->focusPostId = null;
@@ -54,6 +83,7 @@ class ProposalDiscussionSheet extends Component
     public function updatedModalOpen(bool $value): void
     {
         if (! $value) {
+            $this->clearViewingPresence();
             $this->activeProposalId = null;
             $this->focusPostId = null;
         }
@@ -63,6 +93,7 @@ class ProposalDiscussionSheet extends Component
     {
         $proposal = null;
         $title = (string) __('ui.discussions.open_discussion');
+        $scrollToLatest = false;
 
         if ($this->activeProposalId !== null && $this->modalOpen) {
             $proposal = ActivityProposal::query()
@@ -80,12 +111,15 @@ class ProposalDiscussionSheet extends Component
                 if ($eventName !== '') {
                     $title = $title.' · '.$eventName;
                 }
+
+                $scrollToLatest = $this->focusPostId === null;
             }
         }
 
         return view('livewire.activity-proposals.proposal-discussion-sheet', [
             'sheetTitle' => $title,
             'proposal' => $proposal,
+            'scrollToLatest' => $scrollToLatest,
         ]);
     }
 
@@ -103,5 +137,25 @@ class ProposalDiscussionSheet extends Component
         $this->activeProposalId = (int) $proposal->id;
         $this->focusPostId = $focusPostId;
         $this->modalOpen = true;
+
+        $this->markViewingPresence($user, (int) $proposal->id);
+    }
+
+    private function markViewingPresence(User $user, int $proposalId): void
+    {
+        ProposalDiscussionPresence::markViewing($user, $proposalId);
+        $this->presenceTrackedProposalId = $proposalId;
+    }
+
+    private function clearViewingPresence(): void
+    {
+        $user = Auth::user();
+        $proposalId = $this->presenceTrackedProposalId ?? $this->activeProposalId;
+
+        if ($user instanceof User && $proposalId !== null) {
+            ProposalDiscussionPresence::clearViewing($user, (int) $proposalId);
+        }
+
+        $this->presenceTrackedProposalId = null;
     }
 }
