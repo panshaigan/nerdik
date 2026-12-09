@@ -85,6 +85,10 @@ class DiscussionPanel extends Component
         $this->writeAudience = $discussion->write_audience->value;
 
         $this->resolveInitialPage($discussion);
+
+        if ($this->compactComposer) {
+            $this->js('window.dispatchEvent(new CustomEvent("discussion-echo-resubscribe"))');
+        }
     }
 
     #[On('discussion-page-changed')]

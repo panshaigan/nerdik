@@ -16,6 +16,7 @@ use App\Services\Discussions\DiscussionAccessService;
 use App\Services\Discussions\DiscussionDefaultAudienceService;
 use App\Services\Discussions\DiscussionPostService;
 use App\Services\Discussions\DiscussionProvisionerService;
+use App\Support\Discussions\ProposalDiscussionPresence;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
@@ -101,6 +102,21 @@ class ActivityProposalDiscussionTest extends TestCase
 
         Notification::assertSentTo($organizer, DiscussionNotification::class);
         Notification::assertNotSentTo($host, DiscussionNotification::class);
+    }
+
+    public function test_new_post_skips_notification_when_recipient_has_proposal_sheet_open(): void
+    {
+        Notification::fake();
+
+        ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+
+        ProposalDiscussionPresence::markViewing($organizer, (int) $proposal->id);
+
+        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'Hello organizer');
+
+        Notification::assertNotSentTo($organizer, DiscussionNotification::class);
     }
 
     public function test_discussion_redirect_sends_organizer_to_event_proposals(): void

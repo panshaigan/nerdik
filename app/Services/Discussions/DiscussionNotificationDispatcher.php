@@ -11,6 +11,7 @@ use App\Models\DiscussionPost;
 use App\Models\User;
 use App\Notifications\DiscussionNotification;
 use App\Support\Discussions\DiscussionContextRegistry;
+use App\Support\Discussions\ProposalDiscussionPresence;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
@@ -143,13 +144,31 @@ final class DiscussionNotificationDispatcher
      */
     private function send(DiscussionPost $post, User $actor, Collection $recipients): void
     {
+        $post->loadMissing('discussion.discussable');
+        $proposalSubject = $post->discussion->discussable;
+        $proposalId = $proposalSubject instanceof ActivityProposal
+            ? (int) $proposalSubject->getKey()
+            : 0;
+
         foreach ($recipients as $userId => $reason) {
             $user = User::query()->find($userId);
             if (! $user instanceof User) {
                 continue;
             }
 
-            Notification::send($user, new DiscussionNotification($post, $actor, $reason));
+            if ($proposalId > 0 && ProposalDiscussionPresence::isViewing($user, $proposalId)) {
+                continue;
+            }
+
+            $notification = new DiscussionNotification($post, $actor, $reason);
+
+            if ($proposalId > 0) {
+                Notification::sendNow($user, $notification);
+
+                continue;
+            }
+
+            Notification::send($user, $notification);
         }
     }
 }

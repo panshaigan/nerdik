@@ -7,14 +7,14 @@ namespace App\Events;
 use App\Enums\DiscussionPostBroadcastAction;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
  * Signals that discussion posts changed for live thread subscribers.
  */
-final class DiscussionPostsChanged implements ShouldBroadcast
+final class DiscussionPostsChanged implements ShouldBroadcastNow
 {
     use Dispatchable;
     use InteractsWithSockets;

@@ -86,4 +86,8 @@ document.addEventListener('livewire:commit', () => {
     subscribeDiscussionEchoChannels();
 });
 
+window.addEventListener('discussion-echo-resubscribe', () => {
+    subscribeDiscussionEchoChannels();
+});
+
 export { subscribeDiscussionEchoChannels, teardownDiscussionEchoChannels };

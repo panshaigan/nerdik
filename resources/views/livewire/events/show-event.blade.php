@@ -356,7 +356,7 @@
     </div>
     </div>
 
-    @if (($canManageEvent ?? false) && ($hasOrganizerProposalInbox ?? false))
+    @if ($canManageEvent ?? false)
         <livewire:activity-proposals.proposal-discussion-sheet
             wire:key="event-proposal-discussion-sheet-{{ $eventId }}"
         />
