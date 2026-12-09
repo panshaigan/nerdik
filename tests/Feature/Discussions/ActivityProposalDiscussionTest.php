@@ -7,7 +7,6 @@ namespace Tests\Feature\Discussions;
 use App\Enums\DiscussionAudience;
 use App\Enums\DiscussionNotificationReason;
 use App\Livewire\ActivityProposals\ProposalDiscussionSheet;
-use App\Livewire\ActivityProposals\ProposalIndex;
 use App\Livewire\Discussions\DiscussionPanel;
 use App\Livewire\Events\EventShowProposalsTab;
 use App\Livewire\Events\ShowEvent;
@@ -299,25 +298,34 @@ class ActivityProposalDiscussionTest extends TestCase
             ->assertDispatched('proposal-discussion-opened');
     }
 
-    public function test_query_string_opens_sheet_for_host_on_my_proposals(): void
+    public function test_query_string_does_not_open_sheet_on_my_proposals(): void
     {
         ['host' => $host, 'proposal' => $proposal] = $this->hostProposalFixture();
 
         Livewire::actingAs($host)
             ->withQueryParams(['proposal_discussion' => $proposal->id])
-            ->test(ProposalIndex::class)
-            ->assertSet('proposalDiscussionId', $proposal->id);
-
-        Livewire::actingAs($host)
-            ->test(ProposalDiscussionSheet::class, ['initialProposalId' => $proposal->id])
-            ->assertSet('modalOpen', true)
-            ->assertSet('activeProposalId', $proposal->id);
+            ->test(ProposalDiscussionSheet::class, ['openOnLoad' => false, 'initialProposalId' => $proposal->id])
+            ->assertSet('modalOpen', false)
+            ->assertSet('activeProposalId', null);
 
         $this->actingAs($host)
             ->get(route('activity-proposals.index', ['proposal_discussion' => $proposal->id]))
             ->assertOk()
-            ->assertSee('data-proposal-discussion-open="'.$proposal->id.'"', false)
-            ->assertSee('data-proposal-discussion-sheet-open="1"', false);
+            ->assertDontSee('data-proposal-discussion-open="'.$proposal->id.'"', false)
+            ->assertSee('data-proposal-discussion-sheet-open="0"', false);
+    }
+
+    public function test_query_string_opens_sheet_for_host_when_requested(): void
+    {
+        ['host' => $host, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        Livewire::actingAs($host)
+            ->withQueryParams(['proposal_discussion' => $proposal->id])
+            ->test(ProposalDiscussionSheet::class)
+            ->assertSet('modalOpen', true)
+            ->assertSet('activeProposalId', $proposal->id)
+            ->assertNotDispatched('proposal-discussion-opened')
+            ->assertNotDispatched('proposal-discussion-closed');
     }
 
     public function test_query_string_opens_sheet_for_organizer_on_event_proposals(): void
@@ -332,7 +340,7 @@ class ActivityProposalDiscussionTest extends TestCase
             ->test(ShowEvent::class, ['event' => $event])
             ->assertSet('proposal_discussion', $proposal->id)
             ->assertSet('tab', 'proposals')
-            ->assertDispatched('open-proposal-discussion');
+            ->assertNotDispatched('open-proposal-discussion');
 
         $this->actingAs($organizer)
             ->get(route('events.show', [
@@ -342,7 +350,8 @@ class ActivityProposalDiscussionTest extends TestCase
             ]))
             ->assertOk()
             ->assertSee('data-proposal-discussion-open="'.$proposal->id.'"', false)
-            ->assertSee('data-proposal-discussion-sheet-open="1"', false);
+            ->assertSee('data-proposal-discussion-sheet-open="1"', false)
+            ->assertSee('data-open-on-arrival', false);
     }
 
     public function test_host_notification_click_redirects_to_discussion_url(): void
