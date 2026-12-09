@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Cache;
 
 final class ProposalDiscussionPresence
 {
-    private const int TTL_SECONDS = 120;
+    private const int TTL_SECONDS = 90;
 
     public static function markViewing(User $user, int $proposalId): void
     {

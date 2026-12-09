@@ -67,26 +67,7 @@
         </script>
     @elseif ($scrollToLatestOnMount)
         <script>
-            (function scrollProposalDiscussionToLatest() {
-                const scroll = () => {
-                    const container = document.querySelector('[data-ui="proposal-discussion-sheet-body"]');
-                    const postsHost = container?.querySelector('[data-ui="discussion-posts"]');
-                    const lastPost = postsHost?.lastElementChild;
-
-                    if (lastPost instanceof HTMLElement) {
-                        lastPost.scrollIntoView({ behavior: 'instant', block: 'end' });
-                    }
-
-                    const scrollParent = container?.closest('.modal-box, [data-ui="overlay-sheet"]');
-                    if (scrollParent instanceof HTMLElement) {
-                        scrollParent.scrollTop = scrollParent.scrollHeight;
-                    }
-                };
-
-                scroll();
-                requestAnimationFrame(scroll);
-                setTimeout(scroll, 200);
-            })();
+            window.dispatchEvent(new CustomEvent('proposal-discussion-scroll-latest'));
         </script>
     @endif
 </div>

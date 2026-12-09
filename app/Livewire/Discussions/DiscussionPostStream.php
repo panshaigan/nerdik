@@ -71,22 +71,7 @@ class DiscussionPostStream extends Component
     #[On('discussion-scroll-to-latest')]
     public function scrollToLatestInViewport(): void
     {
-        $this->js(<<<'JS'
-            (function () {
-                const scroll = () => {
-                    const container = document.querySelector('[data-ui="proposal-discussion-sheet-body"]');
-                    const postsHost = container?.querySelector('[data-ui="discussion-posts"]');
-                    const lastPost = postsHost?.lastElementChild;
-
-                    if (lastPost instanceof HTMLElement) {
-                        lastPost.scrollIntoView({ behavior: 'smooth', block: 'end' });
-                    }
-                };
-
-                scroll();
-                requestAnimationFrame(scroll);
-            })();
-        JS);
+        $this->js('window.dispatchEvent(new CustomEvent("proposal-discussion-scroll-latest"))');
     }
 
     #[On('discussion-posts-changed')]

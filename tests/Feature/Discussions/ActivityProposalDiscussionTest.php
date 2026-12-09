@@ -108,6 +108,28 @@ class ActivityProposalDiscussionTest extends TestCase
         Notification::assertNotSentTo($organizer, ProposalDiscussionNotification::class);
     }
 
+    public function test_mounted_proposal_panel_marks_viewing_and_skips_in_app_notification(): void
+    {
+        Notification::fake();
+
+        ['host' => $host, 'organizer' => $organizer, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($proposal);
+
+        Livewire::actingAs($organizer)
+            ->test(DiscussionPanel::class, [
+                'discussableType' => 'activity_proposal',
+                'discussableId' => $proposal->id,
+                'compactComposer' => true,
+            ]);
+
+        $this->assertTrue(ProposalDiscussionPresence::isViewing($organizer, (int) $proposal->id));
+
+        app(DiscussionPostService::class)->create($discussion, $proposal, $host, 'While panel open');
+
+        Notification::assertNotSentTo($organizer, ProposalDiscussionNotification::class);
+    }
+
     public function test_closing_sheet_clears_presence_and_allows_in_app_notification(): void
     {
         Notification::fake();

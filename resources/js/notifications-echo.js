@@ -69,9 +69,18 @@ export function subscribeToUserNotifications() {
     subscribedToUserNotifications = true;
 
     window.Echo.private(`App.Models.User.${userId}`).notification((notification) => {
-        window.Livewire.dispatch('database-notifications-updated');
-
         const payload = parseEchoNotificationPayload(notification);
+
+        const openProposalId = document.querySelector('[data-proposal-discussion-open]')?.getAttribute('data-proposal-discussion-open');
+        if (
+            payload?.type === 'proposal_discussion'
+            && openProposalId
+            && String(payload.proposal_id ?? '') === String(openProposalId)
+        ) {
+            return;
+        }
+
+        window.Livewire.dispatch('database-notifications-updated');
 
         if (
             payload?.type === 'user_request_received'

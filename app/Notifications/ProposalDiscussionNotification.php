@@ -6,6 +6,7 @@ namespace App\Notifications;
 
 use App\Enums\DiscussionNotificationReason;
 use App\Enums\NotificationPreferenceKey;
+use App\Models\ActivityProposal;
 use App\Models\DiscussionPost;
 use App\Models\User;
 use App\Notifications\Concerns\BroadcastsWithDatabasePayload;
@@ -65,10 +66,14 @@ class ProposalDiscussionNotification extends Notification
     {
         $this->post->loadMissing(['discussion.discussable', 'user']);
         $subjectLabel = $this->discussionSubjectLabel();
+        $subject = $this->post->discussion->discussable;
 
         return [
             'type' => 'proposal_discussion',
             'reason' => $this->reason->value,
+            'proposal_id' => $subject instanceof ActivityProposal
+                ? (int) $subject->getKey()
+                : null,
             'post_id' => $this->post->id,
             'discussion_id' => $this->post->discussion_id,
             'actor_id' => $this->actor->id,

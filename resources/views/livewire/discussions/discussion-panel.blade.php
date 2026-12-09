@@ -2,7 +2,13 @@
     $discussionComposerEditorId = 'discussion-composer-editor-'.$discussableType.'-'.$discussableId;
 @endphp
 
-<div class="flex min-h-0 flex-col gap-4 overflow-visible p-4 sm:p-6" data-ui="discussion-panel">
+<div
+    class="flex min-h-0 flex-col gap-4 overflow-visible p-4 sm:p-6"
+    data-ui="discussion-panel"
+    @if ($compactComposer && $discussableType === 'activity_proposal')
+        wire:poll.20s="touchProposalPresence"
+    @endif
+>
     @if (! $canRead)
         <p class="text-sm text-base-content/70">{{ __('ui.discussions.cannot_read') }}</p>
     @else
