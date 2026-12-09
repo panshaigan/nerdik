@@ -90,3 +90,22 @@
 [data-ui='event-show-pending-proposals'] [data-ui='event-show-proposals-header'] {
     overflow: visible;
 }
+
+/**
+ * My proposals index: Mary uses lg:tooltip; show DaisyUI tips at all breakpoints
+ * and keep them outside the table card (no overflow clipping).
+ */
+[data-ui='my-proposals-index'],
+[data-ui='my-proposals-index'] .ui-content-card,
+[data-ui='my-proposals-index'] .table {
+    overflow: visible;
+}
+
+[data-ui='my-proposals-index'] .my-proposal-discussion-tooltip[data-tip] {
+    @apply tooltip tooltip-top;
+}
+
+[data-ui='my-proposals-index'] .my-proposal-discussion-tooltip[data-tip]::before,
+[data-ui='my-proposals-index'] .my-proposal-discussion-tooltip[data-tip]::after {
+    z-index: 50;
+}

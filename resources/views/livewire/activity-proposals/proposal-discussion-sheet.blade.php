@@ -1,5 +1,6 @@
 <div
     data-ui="proposal-discussion-sheet"
+    data-proposal-discussion-sheet-open="{{ $modalOpen ? '1' : '0' }}"
     x-data="{
         pending: false,
         leavePresence(proposalId) {
@@ -46,7 +47,9 @@
     x-init="
         const params = new URLSearchParams(window.location.search);
         const proposalId = Number(params.get('proposal_discussion') || '0');
-        if (proposalId > 0 && ! $wire.modalOpen) {
+        const alreadyOpen = $el.getAttribute('data-proposal-discussion-sheet-open') === '1'
+            || Boolean($el.querySelector('[data-proposal-discussion-open]'));
+        if (proposalId > 0 && ! alreadyOpen) {
             const postRaw = params.get('proposal_post');
             $wire.openFromEvent(proposalId, postRaw ? Number(postRaw) : null);
         }
@@ -70,7 +73,7 @@
         wire:model.live="modalOpen"
         :title="$sheetTitle"
         box-class="overflow-x-hidden ui-modal-surface ui-overlay-shell ui-overlay-sheet !max-w-xl w-full"
-        class="backdrop-blur modal-bottom md:modal-end"
+        class="backdrop-blur modal-bottom md:modal-end {{ $modalOpen ? 'modal-open !animate-none' : '' }}"
         separator
         data-ui="overlay-sheet proposal-discussion-sheet"
     >

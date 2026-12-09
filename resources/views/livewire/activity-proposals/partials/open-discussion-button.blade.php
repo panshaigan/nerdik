@@ -6,7 +6,7 @@
 ])
 
 <span
-    class="inline-flex"
+    class="relative z-[2] inline-flex overflow-visible"
     x-data="{ opening: false, proposalId: {{ (int) $proposalId }} }"
     x-on:proposal-discussion-opened.window="if (Number($event.detail?.proposalId) === proposalId) opening = false"
     x-on:proposal-discussion-failed.window="opening = false"
@@ -17,7 +17,7 @@
         :tooltip="$tooltip"
         :aria-label="$tooltip"
         wire:click="openProposalDiscussion({{ (int) $proposalId }})"
-        x-on:click="
+        x-on:click.stop="
             opening = true;
             window.dispatchEvent(new CustomEvent('proposal-discussion-opening', { detail: { proposalId } }));
         "

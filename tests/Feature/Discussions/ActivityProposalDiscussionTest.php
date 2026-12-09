@@ -316,7 +316,8 @@ class ActivityProposalDiscussionTest extends TestCase
         $this->actingAs($host)
             ->get(route('activity-proposals.index', ['proposal_discussion' => $proposal->id]))
             ->assertOk()
-            ->assertSee('data-proposal-discussion-open="'.$proposal->id.'"', false);
+            ->assertSee('data-proposal-discussion-open="'.$proposal->id.'"', false)
+            ->assertSee('data-proposal-discussion-sheet-open="1"', false);
     }
 
     public function test_query_string_opens_sheet_for_organizer_on_event_proposals(): void
@@ -340,7 +341,8 @@ class ActivityProposalDiscussionTest extends TestCase
                 'proposal_discussion' => $proposal->id,
             ]))
             ->assertOk()
-            ->assertSee('data-proposal-discussion-open="'.$proposal->id.'"', false);
+            ->assertSee('data-proposal-discussion-open="'.$proposal->id.'"', false)
+            ->assertSee('data-proposal-discussion-sheet-open="1"', false);
     }
 
     public function test_host_notification_click_redirects_to_discussion_url(): void
