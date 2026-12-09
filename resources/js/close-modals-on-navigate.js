@@ -153,6 +153,8 @@ document.addEventListener('livewire:navigating', (event) => {
 });
 
 document.addEventListener('livewire:navigated', () => {
-    closeMaryModalsInDocument();
+    // Alpine/Livewire also fire this on first page load and after landing on a
+    // new page. Closing dialogs here dismisses server-opened sheets (for example
+    // `?proposal_discussion=`), then entangle restores them — open, close, open.
     unmarkNavigating();
 });

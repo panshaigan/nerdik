@@ -340,6 +340,19 @@ class ActivityProposalDiscussionTest extends TestCase
             ->assertDispatched('proposal-discussion-opened');
     }
 
+    public function test_open_from_event_does_not_reopen_an_already_open_sheet(): void
+    {
+        ['host' => $host, 'proposal' => $proposal] = $this->hostProposalFixture();
+
+        Livewire::actingAs($host)
+            ->test(ProposalDiscussionSheet::class, ['initialProposalId' => $proposal->id])
+            ->assertSet('modalOpen', true)
+            ->assertSet('activeProposalId', $proposal->id)
+            ->call('openFromEvent', $proposal->id)
+            ->assertSet('modalOpen', true)
+            ->assertSet('activeProposalId', $proposal->id);
+    }
+
     public function test_query_string_opens_sheet_for_host_on_my_proposals(): void
     {
         ['host' => $host, 'proposal' => $proposal] = $this->hostProposalFixture();
@@ -374,7 +387,7 @@ class ActivityProposalDiscussionTest extends TestCase
             ->test(ShowEvent::class, ['event' => $event])
             ->assertSet('proposal_discussion', $proposal->id)
             ->assertSet('tab', 'proposals')
-            ->assertDispatched('open-proposal-discussion');
+            ->assertNotDispatched('open-proposal-discussion');
 
         $this->actingAs($organizer)
             ->get(route('events.show', [

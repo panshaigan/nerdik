@@ -26,7 +26,6 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString('removeDuringNavigate', $source);
         $this->assertStringContainsString('modal-alpine-root', $source);
         $this->assertStringContainsString('alpineRoot.remove()', $source);
-        $this->assertStringContainsString('closeMaryModalsInDocument();', $source);
         $this->assertStringContainsString('closeMaryModalsInDocument(document, { removeDuringNavigate: true })', $source);
     }
 
@@ -145,6 +144,20 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringNotContainsString(':aria-expanded="isOpen"', $html);
         $this->assertStringNotContainsString('x-bind:class="isOpen ?', $html);
         $this->assertStringNotContainsString('x-bind:style="menuStyle"', $html);
+    }
+
+    public function test_close_modals_on_navigate_does_not_close_modals_after_landing(): void
+    {
+        $source = (string) file_get_contents(resource_path('js/close-modals-on-navigate.js'));
+
+        $this->assertMatchesRegularExpression(
+            "/document\\.addEventListener\\('livewire:navigated',[\\s\\S]*?unmarkNavigating\\(\\);/",
+            $source,
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            "/document\\.addEventListener\\('livewire:navigated',[\\s\\S]*?closeMaryModalsInDocument/",
+            $source,
+        );
     }
 
     public function test_close_modals_on_navigate_forces_full_page_load_for_ops_panels(): void

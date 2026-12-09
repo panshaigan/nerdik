@@ -33,7 +33,9 @@
     x-init="
         const params = new URLSearchParams(window.location.search);
         const proposalId = Number(params.get('proposal_discussion') || '0');
-        const alreadyOpen = $el.getAttribute('data-proposal-discussion-sheet-open') === '1'
+        const alreadyOpen = Boolean($wire.modalOpen)
+            || Number($wire.activeProposalId) === proposalId
+            || $el.getAttribute('data-proposal-discussion-sheet-open') === '1'
             || Boolean($el.querySelector('[data-proposal-discussion-open]'));
         if (proposalId > 0 && ! alreadyOpen) {
             const postRaw = params.get('proposal_post');

@@ -45,11 +45,23 @@ class ProposalDiscussionSheet extends Component
     #[On('open-proposal-discussion')]
     public function openFromEvent(int $proposalId, ?int $focusPostId = null): void
     {
+        if ($this->isAlreadyOpenFor($proposalId, $focusPostId)) {
+            $this->skipRender();
+
+            return;
+        }
+
         $this->openForProposal($proposalId, $focusPostId);
     }
 
     public function openDiscussion(int $proposalId): void
     {
+        if ($this->isAlreadyOpenFor($proposalId, null)) {
+            $this->skipRender();
+
+            return;
+        }
+
         $this->openForProposal($proposalId, null);
     }
 
@@ -125,8 +137,19 @@ class ProposalDiscussionSheet extends Component
         ]);
     }
 
+    private function isAlreadyOpenFor(int $proposalId, ?int $focusPostId): bool
+    {
+        return $this->modalOpen
+            && $this->activeProposalId === $proposalId
+            && $this->focusPostId === $focusPostId;
+    }
+
     private function openForProposal(int $proposalId, ?int $focusPostId): void
     {
+        if ($this->isAlreadyOpenFor($proposalId, $focusPostId)) {
+            return;
+        }
+
         $user = Auth::user();
         abort_unless($user instanceof User, 403);
 
