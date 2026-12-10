@@ -205,6 +205,7 @@ class ActivityFormService
         app(ActivitySuggestedBringService::class)->syncActivityKit(
             $activity,
             $form->provided_bring_item_ids,
+            $form->dismissed_bring_item_ids,
             $form->suggested_bring_extras,
         );
     }

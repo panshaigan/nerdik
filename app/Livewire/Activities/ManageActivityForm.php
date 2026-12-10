@@ -170,6 +170,9 @@ class ManageActivityForm extends Component
     /** @var list<int> */
     public array $provided_bring_item_ids = [];
 
+    /** @var list<int> */
+    public array $dismissed_bring_item_ids = [];
+
     /** @var list<array{label: string, host_provides: bool}> */
     public array $suggested_bring_extras = [];
 
@@ -210,7 +213,7 @@ class ManageActivityForm extends Component
     {
         if ($activity?->exists) {
             $this->authorizeCreatedBy($activity);
-            $activity->load(['tags', 'place.parent', 'slot.event', 'activitySeries', 'organization', 'providedSuggestedBringItems', 'suggestedBringExtras.translations']);
+            $activity->load(['tags', 'place.parent', 'slot.event', 'activitySeries', 'organization', 'providedSuggestedBringItems', 'dismissedSuggestedBringItems', 'suggestedBringExtras.translations']);
             $this->editingActivityId = $activity->id;
             $this->name = (string) $activity->name;
             $this->description = (string) ($activity->description ?? '');
@@ -252,6 +255,11 @@ class ManageActivityForm extends Component
             $this->tag_ids = $activity->tags->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
             $this->new_tags = [];
             $this->provided_bring_item_ids = $activity->providedSuggestedBringItems
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->values()
+                ->all();
+            $this->dismissed_bring_item_ids = $activity->dismissedSuggestedBringItems
                 ->pluck('id')
                 ->map(fn ($id) => (int) $id)
                 ->values()
@@ -408,7 +416,25 @@ class ManageActivityForm extends Component
             $typeId,
             array_values(array_unique(array_map('intval', $this->tag_ids))),
             $this->provided_bring_item_ids,
+            $this->dismissed_bring_item_ids,
         );
+    }
+
+    public function dismissInheritedSuggestedBringItem(int $itemId): void
+    {
+        $itemId = (int) $itemId;
+        if ($itemId <= 0) {
+            return;
+        }
+
+        if (! in_array($itemId, $this->dismissed_bring_item_ids, true)) {
+            $this->dismissed_bring_item_ids[] = $itemId;
+        }
+
+        $this->provided_bring_item_ids = array_values(array_filter(
+            $this->provided_bring_item_ids,
+            static fn (int $id): bool => $id !== $itemId,
+        ));
     }
 
     public function addSuggestedBringExtraRow(): void
@@ -459,7 +485,7 @@ class ManageActivityForm extends Component
         return match ($root) {
             'name', 'description', 'activity_type_id', 'min_participants', 'max_participants',
             'minimum_age', 'maximum_age', 'duration_in_minutes', 'cancellation_deadline_in_hours' => 'main-details',
-            'participants_only_description', 'provided_bring_item_ids', 'suggested_bring_extras' => 'minor-details',
+            'participants_only_description', 'provided_bring_item_ids', 'dismissed_bring_item_ids', 'suggested_bring_extras' => 'minor-details',
             'lottery_draw_in_hours', 'participation_mode', 'allows_observers', 'collect_familiarity' => 'participation-rules',
             'tag_ids', 'new_tags' => 'tags',
             'logo_source', 'selected_tag_media_id', 'gallery_media_id', 'croppedLogo', 'sourceImage' => 'image',
@@ -1309,6 +1335,8 @@ class ManageActivityForm extends Component
             'new_tags.*.suggested_bring.*' => ['nullable', 'string', 'max:255'],
             'provided_bring_item_ids' => ['nullable', 'array'],
             'provided_bring_item_ids.*' => ['integer', 'exists:suggested_bring_items,id'],
+            'dismissed_bring_item_ids' => ['nullable', 'array'],
+            'dismissed_bring_item_ids.*' => ['integer', 'exists:suggested_bring_items,id'],
             'suggested_bring_extras' => ['nullable', 'array'],
             'suggested_bring_extras.*.label' => ['nullable', 'string', 'max:255'],
             'suggested_bring_extras.*.host_provides' => ['nullable', 'boolean'],

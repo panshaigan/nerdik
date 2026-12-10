@@ -120,6 +120,64 @@ final class ActivitySuggestedBringServiceTest extends TestCase
     }
 
     #[Test]
+    public function it_omits_dismissed_inherited_rows_from_activity_list(): void
+    {
+        $rpg = ActivityType::factory()->create(['slug' => ActivityType::SLUG_RPG]);
+        $paper = SuggestedBringItem::factory()
+            ->state([
+                'bringable_type' => 'activity_type',
+                'bringable_id' => $rpg->id,
+            ])
+            ->withTranslations(['en' => 'Paper', 'pl' => 'Kartka'])
+            ->create();
+        SuggestedBringItem::factory()
+            ->state([
+                'bringable_type' => 'activity_type',
+                'bringable_id' => $rpg->id,
+            ])
+            ->withTranslations(['en' => 'Pencil', 'pl' => 'Ołówek'])
+            ->create();
+
+        $activity = Activity::factory()->selfHosted()->create([
+            'activity_type_id' => $rpg->id,
+        ]);
+        $activity->dismissedSuggestedBringItems()->attach($paper->id);
+
+        $rows = app(ActivitySuggestedBringService::class)->listForActivity($activity);
+
+        $this->assertSame(['Pencil'], array_column($rows, 'label'));
+        $this->assertTrue($rpg->suggestedBringItems()->whereKey($paper->id)->exists());
+    }
+
+    #[Test]
+    public function sync_activity_kit_persists_dismissals_for_inherited_items(): void
+    {
+        $rpg = ActivityType::factory()->create(['slug' => ActivityType::SLUG_RPG]);
+        $inherited = SuggestedBringItem::factory()
+            ->state([
+                'bringable_type' => 'activity_type',
+                'bringable_id' => $rpg->id,
+            ])
+            ->withTranslations(['en' => 'Paper'])
+            ->create();
+
+        $activity = Activity::factory()->selfHosted()->create([
+            'activity_type_id' => $rpg->id,
+        ]);
+
+        app(ActivitySuggestedBringService::class)->syncActivityKit(
+            $activity,
+            [],
+            [(int) $inherited->id],
+            [],
+        );
+
+        $activity->refresh();
+        $this->assertTrue($activity->dismissedSuggestedBringItems()->whereKey($inherited->id)->exists());
+        $this->assertSame([], app(ActivitySuggestedBringService::class)->listForActivity($activity));
+    }
+
+    #[Test]
     public function sync_activity_kit_persists_extras_and_provisions(): void
     {
         $rpg = ActivityType::factory()->create(['slug' => ActivityType::SLUG_RPG]);
@@ -138,6 +196,7 @@ final class ActivitySuggestedBringServiceTest extends TestCase
         app(ActivitySuggestedBringService::class)->syncActivityKit(
             $activity,
             [(int) $inherited->id],
+            [],
             [
                 ['label' => 'Character sheet', 'host_provides' => false],
             ],

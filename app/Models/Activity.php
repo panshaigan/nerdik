@@ -179,6 +179,16 @@ class Activity extends Model implements HasMedia
         );
     }
 
+    public function dismissedSuggestedBringItems(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            SuggestedBringItem::class,
+            'activity_suggested_bring_dismissals',
+            'activity_id',
+            'suggested_bring_item_id',
+        );
+    }
+
     public function slot(): HasOne
     {
         return $this->hasOne(Slot::class);

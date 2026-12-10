@@ -21,5 +21,7 @@
         <x-field-error :messages="$errors->get('participants_only_description')" class="mt-2" />
     </div>
 
-    @include('livewire.activities.partials.manage-suggested-bring-section')
+    @island(name: 'activity-suggested-bring', always: true)
+        @include('livewire.activities.partials.manage-suggested-bring-section')
+    @endisland
 </div>

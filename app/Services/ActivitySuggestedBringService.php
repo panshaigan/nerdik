@@ -27,9 +27,14 @@ class ActivitySuggestedBringService
             'tags.suggestedBringItems.translations',
             'suggestedBringExtras.translations',
             'providedSuggestedBringItems',
+            'dismissedSuggestedBringItems',
         ]);
 
         $providedIds = $activity->providedSuggestedBringItems
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        $dismissedIds = $activity->dismissedSuggestedBringItems
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();
@@ -39,6 +44,7 @@ class ActivitySuggestedBringService
             gameTagItems: $this->gameTagItemsForTags($activity->tags),
             extraItems: $activity->suggestedBringExtras,
             providedItemIds: $providedIds,
+            dismissedItemIds: $dismissedIds,
         );
     }
 
@@ -46,10 +52,15 @@ class ActivitySuggestedBringService
      * Inherited suggestions for the activity form (direct game tags only, no relation expansion).
      *
      * @param  list<int>  $directTagIds
+     * @param  list<int>  $dismissedItemIds
      * @return list<array{id: int, label: string, inherited: bool, host_provides: bool}>
      */
-    public function listInheritedForForm(?int $activityTypeId, array $directTagIds, array $providedItemIds = []): array
-    {
+    public function listInheritedForForm(
+        ?int $activityTypeId,
+        array $directTagIds,
+        array $providedItemIds = [],
+        array $dismissedItemIds = [],
+    ): array {
         $typeItems = collect();
         if ($activityTypeId !== null && $activityTypeId > 0) {
             $type = ActivityType::query()
@@ -68,14 +79,16 @@ class ActivitySuggestedBringService
             gameTagItems: $this->gameTagItemsForTags($gameTags),
             extraItems: collect(),
             providedItemIds: $providedItemIds,
+            dismissedItemIds: $dismissedItemIds,
         );
     }
 
     /**
      * @param  list<int>  $providedItemIds
+     * @param  list<int>  $dismissedItemIds
      * @param  list<array{label: string, host_provides?: bool}>  $extras
      */
-    public function syncActivityKit(Activity $activity, array $providedItemIds, array $extras): void
+    public function syncActivityKit(Activity $activity, array $providedItemIds, array $dismissedItemIds, array $extras): void
     {
         $activity->loadMissing([
             'activityType.suggestedBringItems',
@@ -90,7 +103,13 @@ class ActivitySuggestedBringService
             $inheritedIds,
         ));
 
+        $allowedDismissed = array_values(array_intersect(
+            array_map('intval', $dismissedItemIds),
+            $inheritedIds,
+        ));
+
         $activity->providedSuggestedBringItems()->sync($allowedProvided);
+        $activity->dismissedSuggestedBringItems()->sync($allowedDismissed);
 
         $activity->suggestedBringExtras()->each(fn (SuggestedBringItem $item) => $item->delete());
 
@@ -232,6 +251,7 @@ class ActivitySuggestedBringService
      * @param  Collection<int, SuggestedBringItem>  $gameTagItems
      * @param  Collection<int, SuggestedBringItem>  $extraItems
      * @param  list<int>  $providedItemIds
+     * @param  list<int>  $dismissedItemIds
      * @return list<array{id: int, label: string, inherited: bool, host_provides: bool}>
      */
     private function mergeRows(
@@ -239,8 +259,10 @@ class ActivitySuggestedBringService
         Collection $gameTagItems,
         Collection $extraItems,
         array $providedItemIds,
+        array $dismissedItemIds = [],
     ): array {
         $providedSet = array_fill_keys(array_map('intval', $providedItemIds), true);
+        $dismissedSet = array_fill_keys(array_map('intval', $dismissedItemIds), true);
         $rows = [];
 
         foreach ([$typeItems, $gameTagItems] as $group) {
@@ -250,6 +272,9 @@ class ActivitySuggestedBringService
                     continue;
                 }
                 $id = (int) $item->id;
+                if (isset($dismissedSet[$id])) {
+                    continue;
+                }
                 $rows[] = [
                     'id' => $id,
                     'label' => $label,

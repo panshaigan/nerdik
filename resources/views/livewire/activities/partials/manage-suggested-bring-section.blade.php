@@ -35,16 +35,24 @@
                         wire:key="inherited-bring-{{ $row['id'] }}"
                     >
                         <span class="font-medium text-base-content">{{ $row['label'] }}</span>
-                        <label class="flex cursor-pointer items-center gap-2 text-xs text-base-content/70">
-                            <input
-                                type="checkbox"
-                                class="checkbox checkbox-sm checkbox-primary"
-                                wire:model.renderless.live="provided_bring_item_ids"
-                                value="{{ $row['id'] }}"
-                                data-ui="activity-form-suggested-bring-provided"
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="flex cursor-pointer items-center gap-2 text-xs text-base-content/70">
+                                <input
+                                    type="checkbox"
+                                    class="checkbox checkbox-sm checkbox-primary"
+                                    wire:model.renderless.live="provided_bring_item_ids"
+                                    value="{{ $row['id'] }}"
+                                    data-ui="activity-form-suggested-bring-provided"
+                                />
+                                <span>{{ __('ui.activities.suggested_bring.host_provides_checkbox') }}</span>
+                            </label>
+                            <x-button
+                                type="button"
+                                class="btn-ghost btn-sm"
+                                wire:click.preserve-scroll="dismissInheritedSuggestedBringItem({{ $row['id'] }})"
+                                :label="__('ui.activities.suggested_bring.remove_extra')"
                             />
-                            <span>{{ __('ui.activities.suggested_bring.host_provides_checkbox') }}</span>
-                        </label>
+                        </div>
                     </li>
                 @endforeach
             </ul>
@@ -80,7 +88,7 @@
                 <x-button
                     type="button"
                     class="btn-ghost btn-sm"
-                    wire:click="removeSuggestedBringExtraRow({{ $index }})"
+                    wire:click.preserve-scroll="removeSuggestedBringExtraRow({{ $index }})"
                     :label="__('ui.activities.suggested_bring.remove_extra')"
                 />
             </div>
@@ -88,7 +96,7 @@
         <x-button
             type="button"
             class="btn-outline btn-sm"
-            wire:click="addSuggestedBringExtraRow"
+            wire:click.preserve-scroll="addSuggestedBringExtraRow"
             icon="o-plus"
             :label="__('ui.activities.suggested_bring.add_extra')"
         />
@@ -118,7 +126,7 @@
                             <x-button
                                 type="button"
                                 class="btn-ghost btn-sm shrink-0"
-                                wire:click="removeNewTagSuggestedBringLine({{ $newTagIndex }}, {{ $lineIndex }})"
+                                wire:click.preserve-scroll="removeNewTagSuggestedBringLine({{ $newTagIndex }}, {{ $lineIndex }})"
                                 :label="__('ui.activities.suggested_bring.remove_extra')"
                             />
                         </div>
@@ -126,7 +134,7 @@
                     <x-button
                         type="button"
                         class="btn-outline btn-sm"
-                        wire:click="addNewTagSuggestedBringLine({{ $newTagIndex }})"
+                        wire:click.preserve-scroll="addNewTagSuggestedBringLine({{ $newTagIndex }})"
                         icon="o-plus"
                         :label="__('ui.activities.suggested_bring.add_new_game_line')"
                     />
@@ -136,5 +144,6 @@
     @endif
 
     <x-field-error :messages="$errors->get('provided_bring_item_ids')" class="mt-2" />
+    <x-field-error :messages="$errors->get('dismissed_bring_item_ids')" class="mt-2" />
     <x-field-error :messages="$errors->get('suggested_bring_extras')" class="mt-2" />
 </div>

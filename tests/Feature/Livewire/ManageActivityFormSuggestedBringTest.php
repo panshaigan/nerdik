@@ -70,6 +70,43 @@ final class ManageActivityFormSuggestedBringTest extends TestCase
     }
 
     #[Test]
+    public function it_persists_dismissed_inherited_items_on_save(): void
+    {
+        $host = User::factory()->create();
+        $rpg = ActivityType::factory()->create(['slug' => ActivityType::SLUG_RPG]);
+        $inherited = SuggestedBringItem::factory()
+            ->state([
+                'bringable_type' => 'activity_type',
+                'bringable_id' => $rpg->id,
+            ])
+            ->withTranslations(['en' => 'Pencil'])
+            ->create();
+
+        $activity = Activity::factory()->create([
+            'created_by' => $host->id,
+            'activity_type_id' => $rpg->id,
+            'hosting_mode' => Activity::HOSTING_MODE_DRAFT,
+        ]);
+
+        $this->actingAs($host);
+
+        Livewire::test(ManageActivityForm::class, ['activity' => $activity])
+            ->set('tab', 'minor-details')
+            ->call('dismissInheritedSuggestedBringItem', (int) $inherited->id)
+            ->assertSet('dismissed_bring_item_ids', [(int) $inherited->id])
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('activities.show', $activity));
+
+        $activity->refresh();
+        $this->assertTrue($activity->dismissedSuggestedBringItems()->whereKey($inherited->id)->exists());
+
+        Livewire::test(ManageActivityForm::class, ['activity' => $activity])
+            ->set('tab', 'minor-details')
+            ->assertSet('dismissed_bring_item_ids', [(int) $inherited->id]);
+    }
+
+    #[Test]
     public function it_persists_extras_and_provisions_on_save(): void
     {
         $host = User::factory()->create();
