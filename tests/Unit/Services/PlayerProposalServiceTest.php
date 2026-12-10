@@ -9,6 +9,7 @@ use App\Enums\ActivityProposalStatus;
 use App\Models\Activity;
 use App\Models\ActivityProposal;
 use App\Models\ActivityType;
+use App\Models\ActivityUser;
 use App\Models\Event;
 use App\Models\Slot;
 use App\Models\Tag;
@@ -41,6 +42,23 @@ class PlayerProposalServiceTest extends TestCase
         ]);
 
         return $tag->fresh(['translations', 'tagCategory']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function scheduledOnEventActivityAttributes(User $owner): array
+    {
+        $rpg = ActivityType::query()->where('slug', ActivityType::SLUG_RPG)->first()
+            ?? ActivityType::factory()->create(['slug' => ActivityType::SLUG_RPG]);
+
+        return [
+            'activity_type_id' => $rpg->id,
+            'created_by' => $owner->id,
+            'hosting_mode' => Activity::HOSTING_MODE_SCHEDULED_ON_EVENT,
+            'duration_in_minutes' => null,
+            'max_participants' => 10,
+        ];
     }
 
     public function test_submit_creates_player_proposal_and_notifies_organizer(): void
@@ -179,5 +197,105 @@ class PlayerProposalServiceTest extends TestCase
 
         Notification::assertSentTo($playerA, ProposalAcceptedNotification::class);
         Notification::assertSentTo($playerB, ProposalAcceptedNotification::class);
+    }
+
+    public function test_fulfill_skips_auto_enroll_when_requester_has_overlapping_signup(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->create();
+        $player = User::factory()->create();
+        $event = Event::factory()->public()->create(['created_by' => $owner->id]);
+        $gameTag = $this->gameTag('Requested Game');
+        $slotStart = Carbon::parse('2026-05-10 14:00:00', 'UTC');
+
+        $existingActivity = Activity::factory()->create($this->scheduledOnEventActivityAttributes($owner));
+        Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $existingActivity->id,
+            'created_by' => $owner->id,
+            'starts_at' => $slotStart,
+            'ends_at' => $slotStart->copy()->addHours(2),
+        ]);
+        ActivityUser::query()->create([
+            'activity_id' => $existingActivity->id,
+            'user_id' => $player->id,
+            'is_absent' => false,
+        ]);
+
+        ActivityProposal::factory()->player()->create([
+            'event_id' => $event->id,
+            'tag_id' => $gameTag->id,
+            'created_by' => $player->id,
+        ]);
+
+        $newActivity = Activity::factory()->create($this->scheduledOnEventActivityAttributes($owner));
+        $newSlot = Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $newActivity->id,
+            'created_by' => $owner->id,
+            'starts_at' => $slotStart->copy()->addHour(),
+            'ends_at' => $slotStart->copy()->addHours(3),
+        ]);
+
+        app(PlayerProposalService::class)->fulfill($event, $owner, (int) $gameTag->id, $newActivity, $newSlot);
+
+        $this->assertFalse($newActivity->participants()->where('user_id', $player->id)->exists());
+
+        Notification::assertSentTo(
+            $player,
+            ProposalAcceptedNotification::class,
+            static fn (ProposalAcceptedNotification $notification): bool => $notification->autoEnrolled === false,
+        );
+    }
+
+    public function test_fulfill_auto_enrolls_when_existing_signup_does_not_overlap(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->create();
+        $player = User::factory()->create();
+        $event = Event::factory()->public()->create(['created_by' => $owner->id]);
+        $gameTag = $this->gameTag('Later Game');
+        $slotStart = Carbon::parse('2026-05-10 14:00:00', 'UTC');
+
+        $existingActivity = Activity::factory()->create($this->scheduledOnEventActivityAttributes($owner));
+        Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $existingActivity->id,
+            'created_by' => $owner->id,
+            'starts_at' => $slotStart,
+            'ends_at' => $slotStart->copy()->addHours(2),
+        ]);
+        ActivityUser::query()->create([
+            'activity_id' => $existingActivity->id,
+            'user_id' => $player->id,
+            'is_absent' => false,
+        ]);
+
+        ActivityProposal::factory()->player()->create([
+            'event_id' => $event->id,
+            'tag_id' => $gameTag->id,
+            'created_by' => $player->id,
+        ]);
+
+        $newActivity = Activity::factory()->create($this->scheduledOnEventActivityAttributes($owner));
+        $newSlot = Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $newActivity->id,
+            'created_by' => $owner->id,
+            'starts_at' => $slotStart->copy()->addHours(3),
+            'ends_at' => $slotStart->copy()->addHours(5),
+        ]);
+
+        app(PlayerProposalService::class)->fulfill($event, $owner, (int) $gameTag->id, $newActivity, $newSlot);
+
+        $this->assertTrue($newActivity->participants()->where('user_id', $player->id)->exists());
+
+        Notification::assertSentTo(
+            $player,
+            ProposalAcceptedNotification::class,
+            static fn (ProposalAcceptedNotification $notification): bool => $notification->autoEnrolled === true,
+        );
     }
 }

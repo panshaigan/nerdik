@@ -48,7 +48,7 @@ Key practical effect: not every existing activity row is publicly visible; visib
 - A signed-in user can request a **game tag** (not a full activity) for an event while proposal UI is allowed.
 - One pending request per user per event per game tag; repeat submit is rejected.
 - Organizers see requests grouped by game on the event **Player requests** tab (separate from host proposals).
-- Scheduling from a group opens the existing organizer **Schedule activity** sheet with the game name prefilled; on save the activity receives the game tag plus related tags from `tag_relations`, all pending requests for that game are accepted, and each requesting player is enrolled when capacity, bans, and roster rules allow.
+- Scheduling from a group opens the existing organizer **Schedule activity** sheet with the game name prefilled; on save the activity receives the game tag plus related tags from `tag_relations`, all pending requests for that game are accepted, and each requesting player is enrolled when capacity, bans, and roster rules allow. If the player already has another overlapping scheduled signup, they are not auto-enrolled and receive a notification so they can switch themselves.
 - Group ignore/reject follows the same semantics as host proposals (reject notifies; ignore does not).
 
 ## Auto-Accept Path

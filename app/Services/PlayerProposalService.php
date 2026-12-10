@@ -26,6 +26,7 @@ class PlayerProposalService
         private readonly TagSelectionService $tagSelection,
         private readonly ActivityFamiliarityService $familiarity,
         private readonly UserHostBanService $hostBans,
+        private readonly EventActivitySignupService $signupService,
     ) {}
 
     /**
@@ -127,6 +128,11 @@ class PlayerProposalService
                 ]);
             }
 
+            $activity->loadMissing('slot');
+
+            /** @var array<int, bool> $autoEnrolledByUserId */
+            $autoEnrolledByUserId = [];
+
             $enrolled = 0;
             foreach ($proposals as $proposal) {
                 $player = $proposal->creator;
@@ -142,6 +148,12 @@ class PlayerProposalService
                     continue;
                 }
 
+                if ($this->signupService->overlappingParticipatingActivities($activity, $player)->isNotEmpty()) {
+                    $autoEnrolledByUserId[(int) $player->id] = false;
+
+                    continue;
+                }
+
                 $max = $activity->max_participants;
                 if ($max !== null && $activity->participants()->count() >= $max) {
                     break;
@@ -150,6 +162,7 @@ class PlayerProposalService
                 $activity->participants()->create(
                     $this->familiarity->participantCreatePayload((int) $player->id, null)
                 );
+                $autoEnrolledByUserId[(int) $player->id] = true;
                 $enrolled++;
             }
 
@@ -167,7 +180,10 @@ class PlayerProposalService
                     continue;
                 }
 
-                $fresh->creator->notify(new ProposalAcceptedNotification($fresh));
+                $playerId = (int) $fresh->creator->id;
+                $autoEnrolled = $autoEnrolledByUserId[$playerId] ?? true;
+
+                $fresh->creator->notify(new ProposalAcceptedNotification($fresh, $autoEnrolled));
             }
         });
     }

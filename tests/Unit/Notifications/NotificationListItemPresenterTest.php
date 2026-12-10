@@ -72,6 +72,29 @@ final class NotificationListItemPresenterTest extends TestCase
     }
 
     #[Test]
+    public function it_maps_player_proposal_accepted_overlap_using_toast_metadata(): void
+    {
+        $user = User::factory()->create();
+        $notification = DatabaseNotificationFactory::new()
+            ->for($user, 'notifiable')
+            ->state([
+                'data' => [
+                    'type' => 'proposal_accepted',
+                    'activity_name' => 'New Tabletop',
+                    'event_name' => 'Game Night',
+                    'toast_title' => __('ui.notifications.player_proposal_accepted_overlap_list'),
+                    'toast_description' => __('ui.notifications.player_proposal_accepted_overlap_toast'),
+                ],
+            ])
+            ->create();
+
+        $display = $this->presenter->from($notification);
+
+        $this->assertSame(__('ui.notifications.player_proposal_accepted_overlap_list'), $display->title);
+        $this->assertSame(__('ui.notifications.player_proposal_accepted_overlap_toast'), $display->subtitle);
+    }
+
+    #[Test]
     public function it_maps_event_cancelled_using_event_name_only(): void
     {
         $user = User::factory()->create();

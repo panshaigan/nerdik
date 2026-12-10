@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Enums\NotificationPreferenceKey;
+use App\Models\Activity;
 use App\Models\ActivityProposal;
 use App\Notifications\Concerns\AttachesCalendarIcs;
 use App\Notifications\Concerns\BroadcastsWithDatabasePayload;
@@ -24,7 +25,8 @@ class ProposalAcceptedNotification extends Notification implements ShouldQueue, 
     use SendsWebPushFromDatabasePayload;
 
     public function __construct(
-        public ActivityProposal $proposal
+        public ActivityProposal $proposal,
+        public bool $autoEnrolled = true,
     ) {}
 
     protected function notificationPreferenceKey(): NotificationPreferenceKey
@@ -40,13 +42,26 @@ class ProposalAcceptedNotification extends Notification implements ShouldQueue, 
         $subjectName = $this->proposal->displaySubjectName();
 
         $message = (new MailMessage)
-            ->subject(__('ui.notifications.proposal_accepted_subject', ['activity' => $subjectName]))
-            ->line($this->proposal->isPlayerKind()
+            ->subject(__('ui.notifications.proposal_accepted_subject', ['activity' => $subjectName]));
+
+        if ($this->isPlayerOverlapSkipped()) {
+            $message
+                ->line(__('ui.notifications.player_proposal_accepted_overlap_line_1'))
+                ->line(__('ui.notifications.player_proposal_accepted_overlap_line_2'));
+        } else {
+            $message->line($this->proposal->isPlayerKind()
                 ? __('ui.notifications.player_proposal_accepted_line_1')
                 : __('ui.notifications.proposal_accepted_line_1'));
+        }
 
         if ($activity !== null) {
             $message->line(__('ui.notifications.activity_label', ['name' => $activity->name]));
+        }
+
+        if ($this->isPlayerOverlapSkipped() && $activity !== null) {
+            return $message
+                ->line(__('ui.notifications.event_label', ['name' => $eventName]))
+                ->action(__('ui.notifications.view_activity'), route('activities.show', $activity));
         }
 
         $message
@@ -68,7 +83,21 @@ class ProposalAcceptedNotification extends Notification implements ShouldQueue, 
         $event = $this->proposal->event;
 
         $subjectName = $this->proposal->displaySubjectName();
-        $activityName = $this->proposal->activity?->name ?? $subjectName;
+        $activity = $this->proposal->activity;
+        $activityName = $activity?->name ?? $subjectName;
+
+        if ($this->isPlayerOverlapSkipped() && $activity instanceof Activity) {
+            return [
+                'type' => 'proposal_accepted',
+                'proposal_id' => $this->proposal->id,
+                'activity_name' => $activityName,
+                'event_name' => $event->name ?? null,
+                'event_id' => $this->proposal->event_id,
+                'url' => route('activities.show', $activity, false),
+                'toast_title' => __('ui.notifications.player_proposal_accepted_overlap_list'),
+                'toast_description' => __('ui.notifications.player_proposal_accepted_overlap_toast'),
+            ];
+        }
 
         return [
             'type' => 'proposal_accepted',
@@ -80,5 +109,10 @@ class ProposalAcceptedNotification extends Notification implements ShouldQueue, 
             'toast_title' => __('ui.notifications.proposal_accepted_toast'),
             'toast_description' => __('ui.notifications.activity_label', ['name' => $activityName]),
         ];
+    }
+
+    private function isPlayerOverlapSkipped(): bool
+    {
+        return ! $this->autoEnrolled && $this->proposal->isPlayerKind();
     }
 }
