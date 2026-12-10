@@ -64,11 +64,19 @@ class Tab extends Component
                         :class="{ 'tab-active': typeof selected !== 'undefined' && selected === '{{ $name }}' }"
                         data-name="{{ $name }}"
                         x-init="
+                                if (typeof tabs === 'undefined' || ! Array.isArray(tabs)) {
+                                    return;
+                                }
+
                                 const newItem = { name: '{{ $name }}', label: {{ json_encode($tabLabel($label)) }}, disabled: {{ $disabled ? 'true' : 'false' }}, hidden: {{ $hidden ? 'true' : 'false' }} };
                                 const index = tabs.findIndex(item => item.name === '{{ $name }}');
                                 index !== -1 ? tabs[index] = newItem : tabs.push(newItem);
 
                                 Livewire.hook('morph.removed', ({el}) => {
+                                    if (typeof tabs === 'undefined' || ! Array.isArray(tabs)) {
+                                        return;
+                                    }
+
                                     if (el.getAttribute('data-name') == '{{ $name }}'){
                                         tabs = tabs.filter(i => i.name !== '{{ $name }}')
                                     }

@@ -9,6 +9,7 @@ use App\Domain\ActivityBadges\ActivityBadgeKind;
 use App\Enums\BadgeSemantic;
 use App\View\Components\Ui\ActivityBadgeGroup;
 use Illuminate\Support\Facades\Blade;
+use Livewire\Mechanisms\FrontendAssets\FrontendAssets;
 use Tests\TestCase;
 
 final class AlpineNavigateSafetyTest extends TestCase
@@ -27,6 +28,10 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString('modal-alpine-root', $source);
         $this->assertStringContainsString('alpineRoot.remove()', $source);
         $this->assertStringContainsString('closeMaryModalsInDocument(document, { removeDuringNavigate: true })', $source);
+        $this->assertStringContainsString('pinLivewireAlpineRuntime', $source);
+        $this->assertStringContainsString('__nerdikLivewireAlpinePinned', $source);
+        $this->assertStringContainsString("Object.defineProperty(window, 'Livewire'", $source);
+        $this->assertStringContainsString("Object.defineProperty(window, 'Alpine'", $source);
     }
 
     public function test_modal_uses_data_is_open_for_morph_safe_bindings(): void
@@ -41,6 +46,8 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString('x-trap="!!$data.isOpen"', $source);
         $this->assertStringContainsString('x-bind:inert="!$data.isOpen"', $source);
         $this->assertStringContainsString('syncDialog($data.isOpen)', $source);
+        $this->assertStringContainsString('$wire.entangle(@js($attributes->wire(\'model\')->value())).live', $source);
+        $this->assertStringNotContainsString('window.Livewire.find', $source);
         $this->assertStringNotContainsString("\$watch('isOpen'", $source);
         $this->assertStringNotContainsString(':class="{\'modal-open !animate-none\': isOpen}"', $source);
         $this->assertStringNotContainsString('x-bind:inert="!isOpen"', $source);
@@ -53,6 +60,8 @@ final class AlpineNavigateSafetyTest extends TestCase
 
         $this->assertStringContainsString("typeof selected !== 'undefined'", $html);
         $this->assertStringContainsString("typeof selected !== 'undefined' && selected === 'events'", $html);
+        $this->assertStringContainsString("typeof tabs === 'undefined'", $html);
+        $this->assertStringContainsString('! Array.isArray(tabs)', $html);
     }
 
     public function test_tabs_with_toolbar_guards_selected_in_tab_buttons(): void
@@ -81,8 +90,50 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString('role="tabpanel"', $html);
         $this->assertStringContainsString('data-tab-panel=', $html);
         $this->assertStringContainsString('syncTabAria()', $html);
-        $this->assertStringContainsString('x-effect="syncTabAria()"', $html);
+        $this->assertStringContainsString('x-effect="typeof syncTabAria === \'function\' && syncTabAria()"', $html);
         $this->assertDoesNotMatchRegularExpression('/role="tablist"[^>]*>\s*<div[^>]*role="tabpanel"/', $html);
+    }
+
+    public function test_tabs_with_toolbar_uses_wire_entangle_instead_of_livewire_find(): void
+    {
+        $html = Blade::render(<<<'BLADE'
+            <x-ui.tabs-with-toolbar wire:model="tab" label-div-class="flex gap-5 px-1">
+                <x-tab name="events" label="Events" icon="o-calendar-days" />
+            </x-ui.tabs-with-toolbar>
+        BLADE);
+
+        $this->assertStringContainsString('$wire.entangle', $html);
+        $this->assertStringContainsString("typeof syncTabAria === 'function' && syncTabAria()", $html);
+        $this->assertStringContainsString("typeof tabs === 'undefined' ? [] : tabs", $html);
+        $this->assertStringNotContainsString('window.Livewire.find', $html);
+    }
+
+    public function test_entangle_directive_compiles_to_wire_magic(): void
+    {
+        $html = Blade::render("@entangle('tab')");
+
+        $this->assertStringContainsString("\$wire.entangle('tab')", $html);
+        $this->assertStringNotContainsString('window.Livewire.find', $html);
+    }
+
+    public function test_livewire_script_tag_is_not_deferred(): void
+    {
+        $assets = app(FrontendAssets::class);
+        $assets->hasRenderedScripts = false;
+
+        $html = FrontendAssets::scripts();
+
+        $this->assertStringContainsString('data-navigate-once', $html);
+        $this->assertStringNotContainsString('defer="', $html);
+    }
+
+    public function test_toast_script_is_outside_persist_and_navigate_once(): void
+    {
+        $source = (string) file_get_contents(resource_path('views/components/toast.blade.php'));
+
+        $this->assertStringContainsString('<script data-navigate-once>', $source);
+        $this->assertStringContainsString('__nerdikToastLivewireHook', $source);
+        $this->assertMatchesRegularExpression('/@endpersist\s*<script data-navigate-once>/', $source);
     }
 
     public function test_collapse_associates_heading_with_checkbox(): void

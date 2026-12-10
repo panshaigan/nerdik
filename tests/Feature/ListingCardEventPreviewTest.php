@@ -120,7 +120,9 @@ class ListingCardEventPreviewTest extends TestCase
             ->assertSeeHtml('data-ui="overlay-sheet"')
             ->assertSeeHtml('data-ui="listing-event-preview-actions"')
             ->assertSeeHtml('!!$data.isOpen')
-            ->assertSeeHtml('syncDialog');
+            ->assertSeeHtml('syncDialog')
+            ->assertSeeHtml('$wire.entangle(')
+            ->assertDontSeeHtml('window.Livewire.find');
     }
 
     public function test_open_listing_event_preview_shows_short_propose_cta_when_eligible(): void

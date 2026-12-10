@@ -16,7 +16,7 @@
                 @if ($selected)
                     '{{ $selected }}'
                 @else
-                    @entangle($attributes->wire('model'))
+                    $wire.entangle(@js($attributes->wire('model')->value())){{ $attributes->wire('model')->hasModifier('live') ? '.live' : '' }}
                 @endif,
             preserveScroll: {{ $preserveScroll ? 'true' : 'false' }},
             restoreScroll: null,
@@ -99,9 +99,9 @@
                 class="{{ $labelDivClass }} @container min-w-0 flex-1"
                 role="tablist"
                 aria-label="{{ __('ui.common.tabs') }}"
-                x-effect="syncTabAria()"
+                x-effect="typeof syncTabAria === 'function' && syncTabAria()"
             >
-                <template x-for="tab in tabs" :key="tab.name">
+                <template x-for="tab in (typeof tabs === 'undefined' ? [] : tabs)" :key="tab.name">
                     <button
                         type="button"
                         role="tab"

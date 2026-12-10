@@ -52,7 +52,6 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
-use Livewire\Mechanisms\FrontendAssets\FrontendAssets;
 use NotificationChannels\WebPush\VapidKeysGenerateCommand;
 use SocialiteProviders\Discord\Provider;
 use SocialiteProviders\Manager\SocialiteWasCalled;
@@ -118,7 +117,11 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer(['layouts.app', 'layouts.guest', 'welcome'], SeoComposer::class);
 
-        app(FrontendAssets::class)->useScriptTagAttributes(['defer' => true]);
+        // Do not add defer to Livewire's script tag. wire:navigate hashes body
+        // scripts to skip re-execution; browsers re-serialize boolean defer
+        // differently than the server HTML, the hash misses, and a second
+        // livewire.min.js overwrites window.Livewire with an empty registry.
+        // @entangle then throws "Cannot read properties of undefined (reading 'entangle')".
 
         Vite::usePreloadTagAttributes(function (?string $src, string $url, ?array $chunk, ?array $manifest): array|false {
             if (str_ends_with($url, '.css')) {
@@ -171,6 +174,16 @@ class AppServiceProvider extends ServiceProvider
             Blade::component('tab', Tab::class);
             Blade::component('collapse', Collapse::class);
             Blade::component('popover', Popover::class);
+
+            // Livewire's @entangle compiles to window.Livewire.find(id), which is
+            // undefined when Alpine inits before the component is registered (SPA
+            // navigate) or after a second Livewire bundle replaced the registry.
+            // $wire.entangle uses the Alpine magic bound to the closest component.
+            Blade::directive('entangle', static function (string $expression): string {
+                return <<<EOT
+                <?php if ((object) ({$expression}) instanceof \Livewire\WireDirective) : ?>\$wire.entangle('{{ {$expression}->value() }}'){{ {$expression}->hasModifier('live') ? '.live' : '' }}<?php else : ?>\$wire.entangle('{{ {$expression} }}')<?php endif; ?>
+                EOT;
+            });
         });
 
         Blade::if('canModifyEntity', static function (mixed $entity): bool {

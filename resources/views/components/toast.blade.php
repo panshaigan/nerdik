@@ -139,31 +139,35 @@
             </progress>
         </div>
     </div>
+    @endpersist
 
-    <script>
+    <script data-navigate-once>
         window.toast = function(payload){
             window.dispatchEvent(new CustomEvent('mary-toast', {detail: payload}))
         }
 
-        document.addEventListener('livewire:init', () => {
-            Livewire.hook('request', ({fail}) => {
-                fail(({status, content, preventDefault}) => {
-                    try {
-                        let result = JSON.parse(content);
+        if (! window.__nerdikToastLivewireHook) {
+            window.__nerdikToastLivewireHook = true;
 
-                        if (result?.toast && typeof window.toast === "function") {
-                            window.toast(result);
-                        }
+            document.addEventListener('livewire:init', () => {
+                Livewire.hook('request', ({fail}) => {
+                    fail(({status, content, preventDefault}) => {
+                        try {
+                            let result = JSON.parse(content);
 
-                        if ((result?.prevent_default ?? false) === true) {
-                            preventDefault();
+                            if (result?.toast && typeof window.toast === "function") {
+                                window.toast(result);
+                            }
+
+                            if ((result?.prevent_default ?? false) === true) {
+                                preventDefault();
+                            }
+                        } catch (e) {
+                            console.log(e)
                         }
-                    } catch (e) {
-                        console.log(e)
-                    }
+                    })
                 })
             })
-        })
+        }
     </script>
-    @endpersist
 </div>

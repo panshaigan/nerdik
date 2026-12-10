@@ -1,3 +1,36 @@
+function pinLivewireAlpineRuntime() {
+    if (window.__nerdikLivewireAlpinePinned) {
+        return;
+    }
+
+    const livewire = window.Livewire;
+    const alpine = window.Alpine;
+
+    if (! livewire || ! alpine) {
+        return;
+    }
+
+    window.__nerdikLivewireAlpinePinned = true;
+
+    Object.defineProperty(window, 'Livewire', {
+        configurable: true,
+        enumerable: true,
+        get: () => livewire,
+        set() {
+            // Ignore a second Livewire bundle after SPA navigate.
+        },
+    });
+
+    Object.defineProperty(window, 'Alpine', {
+        configurable: true,
+        enumerable: true,
+        get: () => alpine,
+        set() {
+            // Ignore a second Alpine bundle after SPA navigate.
+        },
+    });
+}
+
 function destroyAlpineTree(element) {
     if (typeof window.Alpine?.destroyTree === 'function') {
         window.Alpine.destroyTree(element);
@@ -138,6 +171,13 @@ function prepareForNavigate(event) {
     markNavigating();
     closeLivewireModalsBeforeNavigate();
     closeMaryModalsInDocument(document, { removeDuringNavigate: true });
+}
+
+document.addEventListener('livewire:init', pinLivewireAlpineRuntime);
+document.addEventListener('livewire:initialized', pinLivewireAlpineRuntime);
+
+if (window.Livewire && window.Alpine) {
+    pinLivewireAlpineRuntime();
 }
 
 document.addEventListener('livewire:navigate', prepareForNavigate, { capture: true });

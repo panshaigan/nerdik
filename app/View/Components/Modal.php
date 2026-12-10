@@ -87,7 +87,7 @@ class Modal extends Component
                 @else
                 <div
                     data-ui="modal-alpine-root"
-                    x-data="{ isOpen: @entangle($attributes->wire('model')).live }"
+                    x-data="{ isOpen: $wire.entangle(@js($attributes->wire('model')->value())).live }"
                     x-init="
                         const syncDialog = (value) => {
                             const dialog = $refs.dialog;

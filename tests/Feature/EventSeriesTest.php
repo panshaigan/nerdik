@@ -167,7 +167,9 @@ class EventSeriesTest extends TestCase
             ->assertSee(__('ui.event_series.stats_editions'), false)
             ->assertSee(__('ui.event_series.stats_activities'), false)
             ->assertSee(__('ui.event_series.stats_participants'), false)
-            ->assertSeeHtml('data-preserve-scroll');
+            ->assertSeeHtml('data-preserve-scroll')
+            ->assertSeeHtml('$wire.entangle(')
+            ->assertDontSeeHtml('window.Livewire.find');
     }
 
     public function test_series_show_stats_still_count_past_when_past_editions_hidden(): void
