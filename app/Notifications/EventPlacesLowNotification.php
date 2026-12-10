@@ -47,7 +47,7 @@ class EventPlacesLowNotification extends Notification implements ShouldQueue, Sh
             ]))
             ->action(
                 __('ui.notifications.view_event'),
-                route('events.show', $this->event),
+                $this->markedReadActionUrl($notifiable, route('events.show', $this->event)),
             );
     }
 

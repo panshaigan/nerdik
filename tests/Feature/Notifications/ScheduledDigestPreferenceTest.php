@@ -2,12 +2,10 @@
 
 namespace Tests\Feature\Notifications;
 
-use App\Livewire\Notifications\NotificationList;
 use App\Models\User;
 use App\Notifications\Scheduled\ScheduledPeriodicDigestNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 use NotificationChannels\WebPush\WebPushChannel;
 use Tests\TestCase;
 
@@ -127,10 +125,8 @@ class ScheduledDigestPreferenceTest extends TestCase
             'data' => $payload,
         ]);
 
-        Livewire::actingAs($user)
-            ->test(NotificationList::class)
-            ->call('handleNotificationClick', $notification->id)
-            ->assertNotDispatched('database-notifications-updated')
+        $this->actingAs($user)
+            ->get(route('notifications.open', $notification->id))
             ->assertRedirect($itemUrl);
 
         $this->assertNotNull($notification->fresh()->read_at);
@@ -156,9 +152,8 @@ class ScheduledDigestPreferenceTest extends TestCase
             'data' => $payload,
         ]);
 
-        Livewire::actingAs($user)
-            ->test(NotificationList::class)
-            ->call('handleNotificationClick', $notification->id)
+        $this->actingAs($user)
+            ->get(route('notifications.open', $notification->id))
             ->assertRedirect($dashboardUrl);
     }
 
@@ -181,9 +176,8 @@ class ScheduledDigestPreferenceTest extends TestCase
             'data' => $payload,
         ]);
 
-        Livewire::actingAs($user)
-            ->test(NotificationList::class)
-            ->call('handleNotificationClick', $notification->id)
+        $this->actingAs($user)
+            ->get(route('notifications.open', $notification->id))
             ->assertRedirect(route('dashboard', [], false));
     }
 
@@ -213,9 +207,8 @@ class ScheduledDigestPreferenceTest extends TestCase
             'data' => $payload,
         ]);
 
-        Livewire::actingAs($user)
-            ->test(NotificationList::class)
-            ->call('handleNotificationClick', $notification->id)
+        $this->actingAs($user)
+            ->get(route('notifications.open', $notification->id))
             ->assertRedirect(route('notifications.index'));
     }
 }

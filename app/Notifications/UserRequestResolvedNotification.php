@@ -88,7 +88,7 @@ class UserRequestResolvedNotification extends Notification implements ShouldQueu
             $mail->line($this->declineNote);
         }
 
-        return $mail->action(__('ui.user_requests.review_request'), $this->mailActionUrl());
+        return $mail->action(__('ui.user_requests.review_request'), $this->markedReadActionUrl($notifiable, $this->mailActionUrl()));
     }
 
     /**

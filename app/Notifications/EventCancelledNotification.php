@@ -40,7 +40,7 @@ class EventCancelledNotification extends Notification implements ShouldQueue, Sh
             ->subject(__('ui.notifications.event_cancelled_email_subject', ['event' => $this->eventName]))
             ->line(__('ui.notifications.event_cancelled_email_intro', ['event' => $this->eventName]));
 
-        $message->action(__('ui.notifications.view_event'), $this->resolveEventShowUrl(true));
+        $message->action(__('ui.notifications.view_event'), $this->markedReadActionUrl($notifiable, $this->resolveEventShowUrl(true)));
 
         $event = Event::query()->find($this->eventId);
         if ($event instanceof Event) {

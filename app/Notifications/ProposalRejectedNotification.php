@@ -50,10 +50,10 @@ class ProposalRejectedNotification extends Notification implements ShouldQueue, 
         if ($this->proposal->isHostKind() && $this->proposal->activity !== null) {
             return $mail
                 ->line(__('ui.notifications.proposal_rejected_line_2'))
-                ->action(__('ui.notifications.view_activity'), route('activities.show', $this->proposal->activity));
+                ->action(__('ui.notifications.view_activity'), $this->markedReadActionUrl($notifiable, route('activities.show', $this->proposal->activity)));
         }
 
-        return $mail->action(__('ui.notifications.view_event'), route('events.show', $this->proposal->event));
+        return $mail->action(__('ui.notifications.view_event'), $this->markedReadActionUrl($notifiable, route('events.show', $this->proposal->event)));
     }
 
     /**

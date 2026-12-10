@@ -47,7 +47,7 @@ class ActivityPlacesLowNotification extends Notification implements ShouldQueue,
             ]))
             ->action(
                 __('ui.notifications.view_activity'),
-                route('activities.show', $this->activity),
+                $this->markedReadActionUrl($notifiable, route('activities.show', $this->activity)),
             );
     }
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\UserRequestStatus;
-use App\Livewire\Notifications\NotificationList;
 use App\Livewire\Notifications\RespondToUserRequest;
 use App\Livewire\UserRequests\IncomingUserRequestList;
 use App\Livewire\UserRequests\OutgoingUserRequestList;
@@ -300,10 +299,8 @@ class UserRequestNotificationsInboxTest extends TestCase
             'data' => $payload,
         ]);
 
-        Livewire::actingAs($recipient)
-            ->test(NotificationList::class)
-            ->call('handleNotificationClick', $notification->id)
-            ->assertNotDispatched('database-notifications-updated')
+        $this->actingAs($recipient)
+            ->get(route('notifications.open', $notification->id))
             ->assertRedirect(route('requests.index', ['request' => $request->id]));
     }
 

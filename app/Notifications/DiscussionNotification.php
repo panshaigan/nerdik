@@ -70,7 +70,7 @@ class DiscussionNotification extends Notification implements ShouldQueue, Should
             ->subject($this->mailSubject($subject))
             ->line($this->mailIntro())
             ->line($excerpt)
-            ->action(__('ui.discussions.open_discussion'), url($this->postUrl()));
+            ->action(__('ui.discussions.open_discussion'), $this->markedReadActionUrl($notifiable, url($this->postUrl())));
     }
 
     /**

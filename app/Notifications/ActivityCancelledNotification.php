@@ -59,7 +59,7 @@ class ActivityCancelledNotification extends Notification implements ShouldQueue,
 
         $message->action(
             __('ui.notifications.view_activity'),
-            route('activities.show', ['activity' => $this->activity, 'tab' => 'participation']),
+            $this->markedReadActionUrl($notifiable, route('activities.show', ['activity' => $this->activity, 'tab' => 'participation'])),
         );
 
         return $this->attachCalendarIcs(

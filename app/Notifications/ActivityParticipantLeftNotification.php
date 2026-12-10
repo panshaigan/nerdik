@@ -54,7 +54,7 @@ class ActivityParticipantLeftNotification extends Notification implements Should
 
         return $message->action(
             __('ui.notifications.view_activity'),
-            route('activities.show', $this->activity),
+            $this->markedReadActionUrl($notifiable, route('activities.show', $this->activity)),
         );
     }
 

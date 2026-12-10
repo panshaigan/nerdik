@@ -97,6 +97,16 @@
             },
 
             activate() {
+                const notificationId = typeof this.toast?.notificationId === 'string'
+                    ? this.toast.notificationId.trim()
+                    : '';
+
+                if (notificationId !== '') {
+                    window.location.assign('/notifications/' + encodeURIComponent(notificationId) + '/open');
+
+                    return;
+                }
+
                 const href = this.toast?.href;
 
                 if (typeof href === 'string' && href !== '') {

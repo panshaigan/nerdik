@@ -415,7 +415,10 @@ class ActivityProposalDiscussionTest extends TestCase
 
         Livewire::actingAs($host)
             ->test(NotificationDropdown::class)
-            ->call('handleNotificationClick', $notification->id)
+            ->assertSee(route('notifications.open', $notification->id), false);
+
+        $this->actingAs($host)
+            ->get(route('notifications.open', $notification->id))
             ->assertRedirect($expectedUrl);
     }
 

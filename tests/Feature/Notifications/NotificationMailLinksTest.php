@@ -17,6 +17,7 @@ use App\Notifications\WaitlistPromotedNotification;
 use App\Support\Media\BrandLogoSources;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Markdown;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class NotificationMailLinksTest extends TestCase
@@ -146,6 +147,25 @@ class NotificationMailLinksTest extends TestCase
         $this->assertStringContainsString(
             route('activities.show', $activity),
             $html
+        );
+    }
+
+    public function test_mail_action_uses_inbox_open_url_when_the_database_row_exists(): void
+    {
+        $user = User::factory()->create();
+        $host = User::factory()->create();
+        $activity = Activity::factory()->create([
+            'created_by' => $host->id,
+            'updated_by' => $host->id,
+        ]);
+
+        $notification = new WaitlistPromotedNotification($activity);
+        $notification->id = (string) Str::uuid();
+        $mail = $notification->toMail($user);
+
+        $this->assertSame(
+            route('notifications.open', $notification->id),
+            $mail->actionUrl,
         );
     }
 }

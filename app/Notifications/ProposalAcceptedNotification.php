@@ -61,12 +61,12 @@ class ProposalAcceptedNotification extends Notification implements ShouldQueue, 
         if ($this->isPlayerOverlapSkipped() && $activity !== null) {
             return $message
                 ->line(__('ui.notifications.event_label', ['name' => $eventName]))
-                ->action(__('ui.notifications.view_activity'), route('activities.show', $activity));
+                ->action(__('ui.notifications.view_activity'), $this->markedReadActionUrl($notifiable, route('activities.show', $activity)));
         }
 
         $message
             ->line(__('ui.notifications.event_label', ['name' => $eventName]))
-            ->action(__('ui.notifications.view_event'), route('events.show', $this->proposal->event));
+            ->action(__('ui.notifications.view_event'), $this->markedReadActionUrl($notifiable, route('events.show', $this->proposal->event)));
 
         if ($activity !== null) {
             return $this->attachCalendarIcs($message, app(CalendarLinks::class)->forActivity($activity));

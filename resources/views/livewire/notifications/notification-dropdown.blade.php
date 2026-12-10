@@ -32,14 +32,11 @@
                 @php
                     $display = $displays[$notification->id];
                 @endphp
-                <button
-                    type="button"
+                <a
+                    href="{{ route('notifications.open', $notification->id) }}"
                     wire:key="nav-notification-{{ $notification->id }}"
-                    wire:click="handleNotificationClick('{{ $notification->id }}')"
-                    wire:loading.attr="disabled"
-                    wire:target="handleNotificationClick"
                     @class([
-                        'flex w-full gap-3 border-b border-base-300 px-4 py-3 text-start last:border-b-0 hover:bg-base-200/50 light:border-neutral',
+                        'flex w-full gap-3 border-b border-base-300 px-4 py-3 text-start no-underline last:border-b-0 hover:bg-base-200/50 light:border-neutral',
                         'border-s-2 border-s-primary bg-primary/5' => $display->isUnread,
                     ])
                     data-ui="nav-notification-item"
@@ -55,7 +52,7 @@
                         @endif
                         <span class="mt-0.5 block text-xs text-base-content/50">{{ $display->timeAgo }}</span>
                     </span>
-                </button>
+                </a>
             @empty
                 <p class="px-4 py-6 text-center text-sm opacity-70">{{ __('ui.notifications.empty') }}</p>
             @endforelse

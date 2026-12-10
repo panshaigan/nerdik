@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Notifications;
 
-use App\Livewire\Concerns\HandlesDatabaseNotificationClick;
 use App\Support\Notifications\NotificationListItemPresenter;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
@@ -12,7 +11,6 @@ use Mary\Traits\Toast;
 
 class NotificationList extends Component
 {
-    use HandlesDatabaseNotificationClick;
     use Toast;
     use WithPagination;
 

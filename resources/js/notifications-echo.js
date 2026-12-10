@@ -150,7 +150,7 @@ export function subscribeToUserNotifications() {
                     timeout: 4000,
                     noProgress: false,
                     href: toastHref,
-                    notificationId,
+                    notificationId: notificationId ?? '',
                 },
             });
         }

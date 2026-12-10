@@ -133,6 +133,7 @@ final class AlpineNavigateSafetyTest extends TestCase
 
         $this->assertStringContainsString('<script data-navigate-once>', $source);
         $this->assertStringContainsString('__nerdikToastLivewireHook', $source);
+        $this->assertStringContainsString('encodeURIComponent(notificationId)', $source);
         $this->assertMatchesRegularExpression('/@endpersist\s*<script data-navigate-once>/', $source);
     }
 

@@ -8,7 +8,9 @@ use App\Enums\NotificationPreferenceKey;
 use App\Models\Activity;
 use App\Models\User;
 use App\Notifications\WaitlistPromotedNotification;
+use App\Support\Notifications\DatabaseNotificationOpenUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use NotificationChannels\WebPush\WebPushChannel;
 use NotificationChannels\WebPush\WebPushMessage;
 use Tests\TestCase;
@@ -64,6 +66,7 @@ class WebPushNotificationChannelTest extends TestCase
         $host = User::factory()->create();
         $activity = Activity::factory()->create(['created_by' => $host->id, 'name' => 'Dungeons Night']);
         $notification = new WaitlistPromotedNotification($activity);
+        $notification->id = (string) Str::uuid();
 
         $message = $notification->toWebPush($host, $notification);
 
@@ -72,7 +75,7 @@ class WebPushNotificationChannelTest extends TestCase
         $this->assertArrayHasKey('title', $payload);
         $this->assertArrayHasKey('body', $payload);
         $this->assertSame(
-            route('activities.show', ['activity' => $activity, 'tab' => 'participation'], false),
+            DatabaseNotificationOpenUrl::path($notification->id),
             $payload['data']['url'] ?? null,
         );
     }

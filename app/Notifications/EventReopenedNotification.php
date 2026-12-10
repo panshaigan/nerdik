@@ -44,7 +44,7 @@ class EventReopenedNotification extends Notification implements ShouldQueue, Sho
                 'event' => $this->event->name,
                 'by' => $reopenedByName,
             ]))
-            ->action(__('ui.notifications.view_event'), $this->resolveEventShowUrl(true));
+            ->action(__('ui.notifications.view_event'), $this->markedReadActionUrl($notifiable, $this->resolveEventShowUrl(true)));
 
         return $this->attachCalendarIcs($message, app(CalendarLinks::class)->forEvent($this->event));
     }

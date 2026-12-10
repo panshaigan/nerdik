@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Notifications;
 
-use App\Livewire\Concerns\HandlesDatabaseNotificationClick;
 use App\Support\Notifications\NotificationListItemPresenter;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
@@ -11,7 +10,6 @@ use Mary\Traits\Toast;
 
 class NotificationDropdown extends Component
 {
-    use HandlesDatabaseNotificationClick;
     use Toast;
 
     public const PREVIEW_LIMIT = 8;

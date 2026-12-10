@@ -17,12 +17,9 @@
                 $display = $displays[$notification->id];
             @endphp
             <div @class(['border-b border-base-300 last:border-b-0', 'bg-primary/5' => $display->isUnread])>
-                <x-button
-                    type="button"
-                    class="btn-ghost h-auto min-h-0 w-full justify-start rounded-none border-0 px-6 py-0 font-normal normal-case text-start shadow-none hover:bg-base-200/50"
-                    wire:click.prevent="handleNotificationClick('{{ $notification->id }}')"
-                    wire:loading.attr="disabled"
-                    wire:target="handleNotificationClick"
+                <a
+                    href="{{ route('notifications.open', $notification->id) }}"
+                    class="btn btn-ghost h-auto min-h-0 w-full justify-start rounded-none border-0 px-6 py-0 font-normal normal-case text-start shadow-none hover:bg-base-200/50"
                 >
                     <x-timeline-item
                         :id="$notification->id"
@@ -34,7 +31,7 @@
                         :first="$loop->first"
                         :last="$loop->last"
                     />
-                </x-button>
+                </a>
             </div>
         @empty
             <p class="p-6 text-center opacity-70">{{ __('ui.notifications.empty') }}</p>

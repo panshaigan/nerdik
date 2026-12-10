@@ -77,7 +77,6 @@
         <livewire:feedback.feedback-modal />
 
         <x-toast />
-        <x-ui.notification-toast-click />
         <x-ui.toast-from-session />
         <x-impersonate::banner :display="auth()->user()?->displayName()" position="bottom" />
 

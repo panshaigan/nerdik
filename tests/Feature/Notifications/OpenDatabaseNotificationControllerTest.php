@@ -14,14 +14,21 @@ class OpenDatabaseNotificationControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_app_shell_includes_the_notification_toast_click_hook(): void
+    public function test_app_shell_links_bell_items_through_the_open_endpoint(): void
     {
         $user = User::factory()->create();
+        $proposal = ActivityProposal::factory()->create()->load(['activity', 'event']);
+
+        $notification = DatabaseNotificationFactory::new()
+            ->for($user, 'notifiable')
+            ->fromNotification(new ProposalSubmittedNotification($proposal), $user)
+            ->unread()
+            ->create();
 
         $this->actingAs($user)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('__nerdikToastHref', false);
+            ->assertSee(route('notifications.open', $notification->id), false);
     }
 
     public function test_unauthenticated_request_redirects_to_login(): void

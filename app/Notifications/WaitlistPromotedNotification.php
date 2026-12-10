@@ -50,7 +50,7 @@ class WaitlistPromotedNotification extends Notification implements ShouldQueue, 
 
         $message->action(
             __('ui.notifications.view_activity'),
-            route('activities.show', ['activity' => $this->activity, 'tab' => 'info'])
+            $this->markedReadActionUrl($notifiable, route('activities.show', ['activity' => $this->activity, 'tab' => 'info']))
         );
 
         return $this->attachCalendarIcs($message, app(CalendarLinks::class)->forActivity($this->activity));

@@ -45,7 +45,10 @@ class NotificationDropdownTest extends TestCase
             ->assertSee(__('ui.notifications.view_all_short'), false)
             ->assertSee(route('notifications.index'), false)
             ->assertSeeHtml('data-ui="nav-notifications-badge"')
-            ->call('handleNotificationClick', $visible->id)
+            ->assertSee(route('notifications.open', $visible->id), false);
+
+        $this->actingAs($user)
+            ->get(route('notifications.open', $visible->id))
             ->assertRedirect($visible->data['url']);
 
         $this->assertNotNull($visible->fresh()->read_at);

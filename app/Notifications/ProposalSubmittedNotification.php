@@ -54,10 +54,10 @@ class ProposalSubmittedNotification extends Notification implements ShouldQueue,
 
         return $mail
             ->line(__('ui.notifications.proposal_submitted_line_2', ['name' => $proposer?->displayName() ?? __('ui.common.unknown_user')]))
-            ->action(__('ui.notifications.review_proposal'), route('events.show', [
+            ->action(__('ui.notifications.review_proposal'), $this->markedReadActionUrl($notifiable, route('events.show', [
                 'event' => $event,
                 'tab' => $this->proposal->organizerReviewTab(),
-            ]));
+            ])));
     }
 
     /**

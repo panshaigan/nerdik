@@ -6,7 +6,6 @@ use App\Enums\ActivityProposalStatus;
 use App\Livewire\ActivityProposals\ProposalIndex;
 use App\Livewire\Events\EventShowPlanTab;
 use App\Livewire\Events\EventShowProposalsTab;
-use App\Livewire\Notifications\NotificationList;
 use App\Models\Activity;
 use App\Models\ActivityProposal;
 use App\Models\Event;
@@ -148,17 +147,14 @@ class LivewireSecurityHardeningTest extends TestCase
         $this->assertNotNull($internalId);
         $this->assertNotNull($externalId);
 
-        Livewire::actingAs($user)
-            ->test(NotificationList::class)
-            ->call('handleNotificationClick', $externalId)
+        $this->actingAs($user)
+            ->get(route('notifications.open', $externalId))
             ->assertRedirect(route('dashboard', [], false));
 
-        $internal = Livewire::actingAs($user)
-            ->test(NotificationList::class)
-            ->call('handleNotificationClick', $internalId)
+        $this->actingAs($user)
+            ->get(route('notifications.open', $internalId))
             ->assertRedirect('/profile');
 
-        $this->assertArrayNotHasKey('redirectUsingNavigate', $internal->effects);
         $this->assertNotNull($user->notifications()->find($internalId)?->read_at);
     }
 
@@ -189,12 +185,10 @@ class LivewireSecurityHardeningTest extends TestCase
         $notificationId = $user->notifications()->latest()->value('id');
         $this->assertNotNull($notificationId);
 
-        $component = Livewire::actingAs($user)
-            ->test(NotificationList::class)
-            ->call('handleNotificationClick', $notificationId)
+        $this->actingAs($user)
+            ->get(route('notifications.open', $notificationId))
             ->assertRedirect($adminUrl);
 
-        $this->assertArrayNotHasKey('redirectUsingNavigate', $component->effects);
         $this->assertNotNull($user->notifications()->find($notificationId)?->read_at);
     }
 }
