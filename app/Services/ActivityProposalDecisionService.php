@@ -88,11 +88,11 @@ class ActivityProposalDecisionService
         $proposal->loadMissing(['creator', 'event']);
         $eventForNotify = $proposal->event;
         $creator = $proposal->creator;
-        $creatorManagesEvent = $eventForNotify !== null
+        $creatorOnReviewTeam = $eventForNotify !== null
             && $creator !== null
-            && $creator->canModifyEntity($eventForNotify);
+            && $eventForNotify->isMaintainedBy($creator);
 
-        if (! $creatorManagesEvent) {
+        if (! $creatorOnReviewTeam) {
             $creator?->notify(new ProposalAcceptedNotification($proposal->fresh(['activity', 'event'])));
         }
     }

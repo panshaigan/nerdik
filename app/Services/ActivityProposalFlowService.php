@@ -97,7 +97,7 @@ class ActivityProposalFlowService
         }
 
         $submitter = $proposal->created_by !== null ? User::query()->find($proposal->created_by) : null;
-        if ($submitter === null || ! $submitter->canModifyEntity($event)) {
+        if ($submitter === null || ! $event->isMaintainedBy($submitter)) {
             return;
         }
 

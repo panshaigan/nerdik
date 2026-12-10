@@ -200,4 +200,84 @@ class ActivityProposalOrganizerAutoAcceptTest extends TestCase
 
         Notification::assertSentTo($proposer, ProposalAcceptedNotification::class);
     }
+
+    public function test_site_admin_proposal_stays_pending_without_organizer_auto_accept_on_another_users_event(): void
+    {
+        $owner = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
+        $event = Event::factory()->create(['created_by' => $owner->id]);
+        $activity = Activity::factory()->create($this->fittingActivityAttributes($admin));
+        Slot::factory()->create($this->fittingSlotAttributes($event));
+
+        $proposal = ActivityProposal::factory()->create([
+            'activity_id' => $activity->id,
+            'event_id' => $event->id,
+            'created_by' => $admin->id,
+            'status' => ActivityProposalStatus::Pending,
+        ]);
+
+        app(ActivityProposalFlowService::class)->attachProposedSlotsAndTryAutoAccept(
+            $proposal,
+            $event,
+            $activity,
+            [],
+        );
+
+        $proposal->refresh();
+        $activity->refresh();
+
+        $this->assertSame(ActivityProposalStatus::Pending, $proposal->status);
+        $this->assertNull($proposal->accepted_slot_id);
+        $this->assertSame(Activity::HOSTING_MODE_PROPOSED_TO_EVENT, (int) $activity->hosting_mode);
+    }
+
+    public function test_site_admin_proposal_is_organizer_auto_accepted_on_own_event(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $event = Event::factory()->create(['created_by' => $admin->id]);
+        $activity = Activity::factory()->create($this->fittingActivityAttributes($admin));
+        $slot = Slot::factory()->create($this->fittingSlotAttributes($event));
+
+        $proposal = ActivityProposal::factory()->create([
+            'activity_id' => $activity->id,
+            'event_id' => $event->id,
+            'created_by' => $admin->id,
+            'status' => ActivityProposalStatus::Pending,
+        ]);
+
+        app(ActivityProposalFlowService::class)->attachProposedSlotsAndTryAutoAccept(
+            $proposal,
+            $event,
+            $activity,
+            [],
+        );
+
+        $proposal->refresh();
+        $slot->refresh();
+
+        $this->assertSame(ActivityProposalStatus::Accepted, $proposal->status);
+        $this->assertSame($slot->id, (int) $proposal->accepted_slot_id);
+    }
+
+    public function test_manual_accept_notifies_site_admin_proposer_on_another_users_event(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
+        $event = Event::factory()->create(['created_by' => $owner->id]);
+        $activity = Activity::factory()->create($this->fittingActivityAttributes($admin));
+        $slot = Slot::factory()->create($this->fittingSlotAttributes($event));
+
+        $proposal = ActivityProposal::factory()->create([
+            'activity_id' => $activity->id,
+            'event_id' => $event->id,
+            'created_by' => $admin->id,
+            'status' => ActivityProposalStatus::Pending,
+        ]);
+
+        app(ActivityProposalDecisionService::class)->accept($proposal, $slot->id);
+
+        Notification::assertSentTo($admin, ProposalAcceptedNotification::class);
+    }
 }

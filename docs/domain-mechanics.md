@@ -61,6 +61,8 @@ When preferred slots are provided, the system can auto-accept only if there is a
 
 If no fitting slot exists, proposal remains pending.
 
+When the proposer is on the event review team (owner or maintainer), a pending host proposal can also auto-accept into a fitting free slot even if preferred slots require approval. Site-wide admin rights alone do not grant that bypass on someone else's event.
+
 ## Manual Accept/Reject
 
 - Accept assigns the activity to a chosen free slot (or auto-selects a fitting free slot when no slot ID is provided).
