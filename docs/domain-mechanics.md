@@ -41,7 +41,7 @@ Key practical effect: not every existing activity row is publicly visible; visib
 
 - A user proposes an activity to an event.
 - Optional preferred free slots can be attached to the proposal.
-- Event owner can be notified (except self-submissions where submitter is owner).
+- Event owner and maintainers can be notified (except when the submitter is on that event’s review team — owner or maintainer).
 
 ### Player game requests
 

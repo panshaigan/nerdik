@@ -163,7 +163,7 @@ class PlayerProposalService
                     continue;
                 }
 
-                if ($fresh->creator->canModifyEntity($event)) {
+                if ($event->isMaintainedBy($fresh->creator)) {
                     continue;
                 }
 

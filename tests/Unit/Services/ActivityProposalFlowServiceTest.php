@@ -9,8 +9,10 @@ use App\Models\ActivityType;
 use App\Models\Event;
 use App\Models\Slot;
 use App\Models\User;
+use App\Notifications\ProposalSubmittedNotification;
 use App\Services\ActivityProposalFlowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -114,5 +116,42 @@ class ActivityProposalFlowServiceTest extends TestCase
         $this->assertSame(ActivityProposalStatus::Pending, $proposal->status);
         $this->assertNull($slot->activity_id);
         $this->assertTrue($proposal->proposedSlots()->whereKey($slot->id)->exists());
+    }
+
+    #[Test]
+    public function notifies_organizers_when_admin_submits_to_another_users_event(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
+        $event = Event::factory()->create(['created_by' => $owner->id]);
+        $proposal = ActivityProposal::factory()->player()->create([
+            'event_id' => $event->id,
+            'created_by' => $admin->id,
+        ]);
+        $proposal->load(['event', 'tag.translations', 'creator']);
+
+        app(ActivityProposalFlowService::class)->notifyHostOfNewProposal($proposal);
+
+        Notification::assertSentTo($owner, ProposalSubmittedNotification::class);
+    }
+
+    #[Test]
+    public function does_not_notify_when_event_review_team_member_submits_proposal(): void
+    {
+        Notification::fake();
+
+        $owner = User::factory()->create();
+        $event = Event::factory()->create(['created_by' => $owner->id]);
+        $proposal = ActivityProposal::factory()->create([
+            'event_id' => $event->id,
+            'created_by' => $owner->id,
+        ]);
+        $proposal->load(['event', 'activity', 'creator']);
+
+        app(ActivityProposalFlowService::class)->notifyHostOfNewProposal($proposal);
+
+        Notification::assertNotSentTo($owner, ProposalSubmittedNotification::class);
     }
 }
