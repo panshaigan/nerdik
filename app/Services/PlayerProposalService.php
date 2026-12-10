@@ -47,7 +47,7 @@ class PlayerProposalService
             ->where('created_by', $user->id)
             ->where('tag_id', $resolvedTagId)
             ->player()
-            ->pendingReview()
+            ->where('status', ActivityProposalStatus::Pending)
             ->first();
 
         if ($existing !== null) {
@@ -77,6 +77,47 @@ class PlayerProposalService
      *
      * @return Collection<int, object{tag_id: int, tag: Tag, pending: Collection<int, ActivityProposal>, ignored: Collection<int, ActivityProposal>}>
      */
+    /**
+     * @return Collection<int, ActivityProposal>
+     */
+    public function pendingForUser(Event $event, User $user): Collection
+    {
+        return ActivityProposal::query()
+            ->where('event_id', $event->id)
+            ->where('created_by', $user->id)
+            ->player()
+            ->where('status', ActivityProposalStatus::Pending)
+            ->with(['tag.translations', 'event'])
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function withdraw(ActivityProposal $proposal, User $actor): void
+    {
+        if (! $proposal->isPlayerKind()) {
+            throw ValidationException::withMessages([
+                'proposal' => [__('ui.player_proposals.withdraw_forbidden')],
+            ]);
+        }
+
+        if ((int) $proposal->created_by !== (int) $actor->id) {
+            throw ValidationException::withMessages([
+                'proposal' => [__('ui.player_proposals.withdraw_forbidden')],
+            ]);
+        }
+
+        if ($proposal->status !== ActivityProposalStatus::Pending) {
+            throw ValidationException::withMessages([
+                'proposal' => [__('ui.player_proposals.withdraw_not_pending')],
+            ]);
+        }
+
+        $proposal->delete();
+    }
+
     public function groupedInbox(Event $event): Collection
     {
         $rows = ActivityProposal::query()

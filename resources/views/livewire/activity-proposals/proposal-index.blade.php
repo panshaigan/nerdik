@@ -67,12 +67,30 @@
                             @endif
                         </td>
                         <td class="relative z-[2] text-end">
-                            @include('livewire.activity-proposals.partials.open-discussion-button', [
-                                'proposalId' => $proposal->id,
-                                'tooltip' => __('ui.proposals.open_discussion'),
-                                'dataUi' => 'my-proposal-open-discussion',
-                                'class' => 'btn-ghost btn-square btn-sm ui-tooltip-elevated my-proposal-discussion-tooltip',
-                            ])
+                            <div class="flex justify-end gap-1">
+                                @if ($proposal->isHostKind())
+                                    @include('livewire.activity-proposals.partials.open-discussion-button', [
+                                        'proposalId' => $proposal->id,
+                                        'tooltip' => __('ui.proposals.open_discussion'),
+                                        'dataUi' => 'my-proposal-open-discussion',
+                                        'class' => 'btn-ghost btn-square btn-sm ui-tooltip-elevated my-proposal-discussion-tooltip',
+                                    ])
+                                @elseif ($proposal->isPlayerKind() && $proposal->status === \App\Enums\ActivityProposalStatus::Pending)
+                                    <x-button
+                                        type="button"
+                                        class="btn-ghost btn-sm ui-tooltip-elevated text-error"
+                                        wire:click="withdrawPlayerProposal({{ (int) $proposal->id }})"
+                                        wire:confirm="{{ __('ui.player_proposals.withdraw_confirm') }}"
+                                        wire:loading.attr="disabled"
+                                        wire:target="withdrawPlayerProposal"
+                                        :tooltip="__('ui.player_proposals.withdraw')"
+                                        :aria-label="__('ui.player_proposals.withdraw')"
+                                        data-ui="my-proposal-withdraw-player-game-request"
+                                    >
+                                        {{ __('ui.player_proposals.withdraw') }}
+                                    </x-button>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                 @empty

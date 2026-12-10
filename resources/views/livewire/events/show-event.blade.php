@@ -116,6 +116,12 @@
                     />
                 </div>
             @endif
+            @auth
+                <livewire:events.event-show-my-player-game-requests
+                    :event-id="$eventId"
+                    wire:key="event-my-player-game-requests-{{ $eventId }}"
+                />
+            @endauth
             <div
                 class="flex items-end gap-3"
                 data-ui="event-show-info"

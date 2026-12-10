@@ -1319,6 +1319,12 @@ return [
         'inbox_empty' => 'Brak próśb graczy o gry.',
         'schedule_activity' => 'Zaplanuj aktywność',
         'requesters_count' => '{1} :count gracz poprosił|[2,4] :count graczy poprosiło|[5,*] :count graczy poprosiło',
+        'your_requests_title' => 'Twoje prośby o gry',
+        'withdraw' => 'Cofnij',
+        'withdraw_confirm' => 'Cofnąć tę prośbę o grę?',
+        'withdrawn' => 'Prośba o grę została cofnięta.',
+        'withdraw_forbidden' => 'Nie możesz cofnąć tej prośby o grę.',
+        'withdraw_not_pending' => 'Cofnąć można tylko oczekujące prośby o grę.',
     ],
     'notifications' => [
         'page_title' => 'Powiadomienia',

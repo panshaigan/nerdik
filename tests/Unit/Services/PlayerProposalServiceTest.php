@@ -298,4 +298,80 @@ class PlayerProposalServiceTest extends TestCase
             static fn (ProposalAcceptedNotification $notification): bool => $notification->autoEnrolled === true,
         );
     }
+
+    public function test_withdraw_soft_deletes_pending_player_proposal(): void
+    {
+        $owner = User::factory()->create();
+        $player = User::factory()->create();
+        $event = Event::factory()->public()->create(['created_by' => $owner->id]);
+        $tag = $this->gameTag();
+
+        $proposal = ActivityProposal::factory()->player()->create([
+            'event_id' => $event->id,
+            'tag_id' => $tag->id,
+            'created_by' => $player->id,
+        ]);
+
+        app(PlayerProposalService::class)->withdraw($proposal, $player);
+
+        $this->assertSoftDeleted('activity_proposals', ['id' => $proposal->id]);
+        $this->assertSame(
+            0,
+            ActivityProposal::query()
+                ->where('event_id', $event->id)
+                ->player()
+                ->where('status', ActivityProposalStatus::Pending)
+                ->count(),
+        );
+    }
+
+    public function test_withdraw_allows_resubmitting_same_game(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-05-01 12:00:00', 'UTC'));
+
+        $owner = User::factory()->create();
+        $player = User::factory()->create();
+        $event = Event::factory()->public()->create([
+            'created_by' => $owner->id,
+            'starts_at' => Carbon::parse('2026-05-10 12:00:00', 'UTC'),
+        ]);
+        $tag = $this->gameTag();
+
+        $proposal = ActivityProposal::factory()->player()->create([
+            'event_id' => $event->id,
+            'tag_id' => $tag->id,
+            'created_by' => $player->id,
+            'ignored_at' => now(),
+        ]);
+
+        app(PlayerProposalService::class)->withdraw($proposal, $player);
+
+        $resubmitted = app(PlayerProposalService::class)->submit($event, $player, (int) $tag->id, null);
+
+        $this->assertSame(ActivityProposalStatus::Pending, $resubmitted->status);
+        $this->assertNull($resubmitted->ignored_at);
+    }
+
+    public function test_submit_blocks_duplicate_pending_including_ignored(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-05-01 12:00:00', 'UTC'));
+
+        $owner = User::factory()->create();
+        $player = User::factory()->create();
+        $event = Event::factory()->public()->create([
+            'created_by' => $owner->id,
+            'starts_at' => Carbon::parse('2026-05-10 12:00:00', 'UTC'),
+        ]);
+        $tag = $this->gameTag();
+
+        ActivityProposal::factory()->player()->create([
+            'event_id' => $event->id,
+            'tag_id' => $tag->id,
+            'created_by' => $player->id,
+            'ignored_at' => now(),
+        ]);
+
+        $this->expectException(ValidationException::class);
+        app(PlayerProposalService::class)->submit($event, $player, (int) $tag->id, null);
+    }
 }

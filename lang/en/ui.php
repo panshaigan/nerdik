@@ -1319,6 +1319,12 @@ return [
         'inbox_empty' => 'No player game requests.',
         'schedule_activity' => 'Schedule activity',
         'requesters_count' => '{1} :count player requested|[2,*] :count players requested',
+        'your_requests_title' => 'Your game requests',
+        'withdraw' => 'Withdraw',
+        'withdraw_confirm' => 'Withdraw this game request?',
+        'withdrawn' => 'Game request withdrawn.',
+        'withdraw_forbidden' => 'You cannot withdraw this game request.',
+        'withdraw_not_pending' => 'Only pending game requests can be withdrawn.',
     ],
     'notifications' => [
         'page_title' => 'Notifications',

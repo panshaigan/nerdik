@@ -101,6 +101,7 @@ class CreatePlayerProposalForm extends Component
 
         $this->closeModal();
         $this->success(__('ui.player_proposals.submitted'));
+        $this->dispatch('event-show-shell-refresh');
     }
 
     public function render(TagSelectionService $tagSelection): View
