@@ -71,6 +71,47 @@ class PageAliasService
         return PageAlias::query()->where('alias', $normalized)->first();
     }
 
+    /**
+     * Oldest alias for the given app URL path (exact target match, else path without query).
+     */
+    public function primaryAliasForAppUrl(string $url): ?PageAlias
+    {
+        $path = parse_url($url, PHP_URL_PATH);
+        if (! is_string($path) || $path === '') {
+            return null;
+        }
+
+        $query = parse_url($url, PHP_URL_QUERY);
+        $targetWithQuery = is_string($query) && $query !== ''
+            ? $path.'?'.$query
+            : $path;
+
+        $exact = PageAlias::query()
+            ->where('target_path', $targetWithQuery)
+            ->orderBy('id')
+            ->first();
+
+        if ($exact instanceof PageAlias) {
+            return $exact;
+        }
+
+        return PageAlias::query()
+            ->where('target_path', $path)
+            ->orderBy('id')
+            ->first();
+    }
+
+    public function publicUrlForAppUrl(string $url): string
+    {
+        $alias = $this->primaryAliasForAppUrl($url);
+
+        if ($alias === null) {
+            return $url;
+        }
+
+        return url('/'.$alias->alias);
+    }
+
     public function assertAliasAvailable(string $normalizedAlias, ?int $ignorePendingRequestId = null): void
     {
         if (PageAlias::query()->where('alias', $normalizedAlias)->exists()) {

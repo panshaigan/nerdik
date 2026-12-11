@@ -8,12 +8,14 @@ use App\Models\Activity;
 use App\Models\ActivitySeries;
 use App\Models\Event;
 use App\Models\EventSeries;
+use App\Services\PageAliasService;
 use App\Support\Ui\ActivityShowSchedulePresenter;
 
 final class ShareLinks
 {
     public function __construct(
         private readonly ActivityShowSchedulePresenter $activitySchedulePresenter,
+        private readonly PageAliasService $pageAliases,
     ) {}
 
     public function forEvent(Event $event): ?SharePayload
@@ -109,6 +111,14 @@ final class ShareLinks
             text: $text,
             campaign: 'activity',
         );
+    }
+
+    /**
+     * Clean share URL: primary page short link when configured, no tracking query params.
+     */
+    public function clipboardUrl(SharePayload $payload): string
+    {
+        return $this->pageAliases->publicUrlForAppUrl($payload->url);
     }
 
     public function trackedUrl(SharePayload $payload, ShareTarget $target): string

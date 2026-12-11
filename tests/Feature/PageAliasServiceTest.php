@@ -61,6 +61,22 @@ final class PageAliasServiceTest extends TestCase
     }
 
     #[Test]
+    public function resolves_primary_alias_for_app_url_by_lowest_id(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $service = app(PageAliasService::class);
+
+        $service->create($admin, 'first-alias', '/dashboard');
+        $service->create($admin, 'second-alias', '/dashboard');
+
+        $primary = $service->primaryAliasForAppUrl(url('/dashboard'));
+
+        $this->assertNotNull($primary);
+        $this->assertSame('first-alias', $primary->alias);
+        $this->assertSame(url('/first-alias'), $service->publicUrlForAppUrl(url('/dashboard')));
+    }
+
+    #[Test]
     public function rejects_when_alias_already_exists(): void
     {
         PageAlias::factory()->create(['alias' => 'taken-name', 'target_path' => '/dashboard']);

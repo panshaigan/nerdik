@@ -6,8 +6,8 @@
 @php
     /** @var \App\Support\Sharing\SharePayload $payload */
     $shareLinks = app(\App\Support\Sharing\ShareLinks::class);
-    $copyUrl = $shareLinks->trackedUrl($payload, \App\Support\Sharing\ShareTarget::Copy);
-    $instagramUrl = $shareLinks->trackedUrl($payload, \App\Support\Sharing\ShareTarget::Instagram);
+    $copyUrl = $shareLinks->clipboardUrl($payload);
+    $instagramUrl = $copyUrl;
     $platformTargets = \App\Support\Sharing\ShareTarget::menuPlatformCases();
     $platformIcon = [
         \App\Support\Sharing\ShareTarget::Facebook->value => 'o-globe-alt',

@@ -7,6 +7,7 @@ namespace Tests\Unit\Support\Sharing;
 use App\Models\Activity;
 use App\Models\Event;
 use App\Models\EventSeries;
+use App\Models\PageAlias;
 use App\Models\Place;
 use App\Models\User;
 use App\Support\Sharing\ShareLinks;
@@ -99,6 +100,40 @@ final class ShareLinksTest extends TestCase
         $this->assertSame('activity', $payload->campaign);
         $this->assertStringContainsString('One-shot adventure.', $payload->text);
         $this->assertStringNotContainsString('utm_', $payload->url);
+    }
+
+    public function test_clipboard_url_has_no_tracking_params_and_uses_primary_page_alias(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $event = Event::factory()->public()->create([
+            'created_by' => $admin->id,
+            'name' => 'Alias Event',
+        ]);
+        $payload = $this->shareLinks->forEvent($event);
+        $this->assertNotNull($payload);
+
+        $canonical = route('events.show', $event);
+        $targetPath = (string) parse_url($canonical, PHP_URL_PATH);
+        $clipboard = $this->shareLinks->clipboardUrl($payload);
+
+        $this->assertSame($canonical, $clipboard);
+        $this->assertStringNotContainsString('utm_', $clipboard);
+
+        PageAlias::factory()->create([
+            'alias' => 'my-con',
+            'target_path' => $targetPath,
+            'created_by_id' => $admin->id,
+        ]);
+        PageAlias::factory()->create([
+            'alias' => 'my-con-alt',
+            'target_path' => $targetPath,
+            'created_by_id' => $admin->id,
+        ]);
+
+        $clipboard = $this->shareLinks->clipboardUrl($payload);
+
+        $this->assertSame(url('/my-con'), $clipboard);
+        $this->assertStringNotContainsString('utm_', $clipboard);
     }
 
     public function test_tracked_url_appends_utm_params_for_each_target(): void
