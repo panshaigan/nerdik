@@ -40,7 +40,7 @@ class ShowEventPlanTabActivityPreviewLoadingTest extends TestCase
             ->test(EventShowPlanTab::class, ['eventId' => $event->id])
             ->assertSee('Plan Tab Host')
             ->assertSeeHtml('data-ui="event-show-slot-host"')
-            ->assertSeeHtml('inline-flex w-fit max-w-full pointer-events-auto')
+            ->assertSeeHtml('pointer-events-auto inline-flex w-fit max-w-full')
             ->assertSeeHtml('wire:key="user-badge-contact-'.$host->id.'-'.$activity->id.'-0-late-0"')
             ->assertSeeHtml('$dispatch(\'open-event-activity-preview\', { activityId: '.$activityId.' })')
             ->assertSeeHtml('data-ui="event-show-slot-open-activity-preview"')

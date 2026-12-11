@@ -4,6 +4,7 @@
     'openUpward' => false,
     'panelClass' => 'w-56',
     'listDataUi' => null,
+    'triggerClass' => 'btn btn-ghost btn-square btn-sm text-base-content/80 hover:text-primary',
 ])
 
 @php
@@ -80,7 +81,7 @@
     <button
         type="button"
         x-ref="trigger"
-        class="btn btn-ghost btn-square btn-sm text-base-content/80 hover:text-primary"
+        class="{{ $triggerClass }}"
         x-on:click.stop="toggle()"
         x-bind:aria-expanded="!!$data.isOpen"
         aria-haspopup="menu"

@@ -881,6 +881,7 @@ return [
         'filters_section_show' => 'What to show',
         'filters_section_tags' => 'Tags',
         'date_label' => 'Date',
+        'time_label' => 'Time',
         'date_range_toggle' => 'Filter by date range',
         'date_range_clear' => 'Clear dates',
         'location_label' => 'Location',

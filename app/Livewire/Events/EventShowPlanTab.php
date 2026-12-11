@@ -15,8 +15,8 @@ use App\Services\ActivitySlotAssignmentService;
 use App\Services\EventSlotPresentationService;
 use App\Services\SlotScheduleSyncService;
 use App\Services\UserInterestService;
+use App\Support\Discussions\DiscussionPostCount;
 use App\Support\Events\EventProposalTypeCopy;
-use App\Support\Ui\ActivityListingImageResolver;
 use App\Traits\AuthorizesOwnership;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Validator;
@@ -500,7 +500,6 @@ class EventShowPlanTab extends Component
     public function render(
         EventSlotPresentationService $slotPresentation,
         ActivityBadgeGroupBuilder $badgeGroupBuilder,
-        ActivityListingImageResolver $activityListingImageResolver,
     ): View {
         $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
 
@@ -568,16 +567,16 @@ class EventShowPlanTab extends Component
 
         $slotCardBadgeItemsByActivityId = [];
         $slotTypeBadgeItemsBySlotId = [];
-        $activityCoverPicturesById = [];
+        $occupiedActivityIds = [];
         foreach ($event->slots as $slot) {
             $activity = $slot->activity;
             if ($activity !== null) {
                 $activityId = (int) $activity->id;
+                $occupiedActivityIds[] = $activityId;
                 $slotCardBadgeItemsByActivityId[$activityId] = $badgeGroupBuilder->build(
                     $activity,
                     ActivityBadgeGroupConfig::eventSlotCard(),
                 );
-                $activityCoverPicturesById[$activityId] = $activityListingImageResolver->resolve($activity, 'plan_slot');
             } else {
                 $slotActivityTypes = collect($slot->activityTypes)
                     ->map(fn ($row) => $row->slug ? __('ui.activities.types.'.$row->slug) : null)
@@ -591,6 +590,11 @@ class EventShowPlanTab extends Component
                 }
             }
         }
+
+        $discussionPostCountsByActivityId = DiscussionPostCount::countsForDiscussableIds(
+            'activity',
+            $occupiedActivityIds,
+        );
 
         return view('livewire.events.event-show-plan-tab', [
             'event' => $event,
@@ -607,7 +611,7 @@ class EventShowPlanTab extends Component
             'planTabAutoOpenDay' => $planTabAutoOpenDay,
             'slotCardBadgeItemsByActivityId' => $slotCardBadgeItemsByActivityId,
             'slotTypeBadgeItemsBySlotId' => $slotTypeBadgeItemsBySlotId,
-            'activityCoverPicturesById' => $activityCoverPicturesById,
+            'discussionPostCountsByActivityId' => $discussionPostCountsByActivityId,
             'eventHasMultipleVenues' => $event->uniqueVenues()->count() > 1,
         ]);
     }

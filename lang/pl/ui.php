@@ -881,6 +881,7 @@ return [
         'filters_section_show' => 'Co pokazać',
         'filters_section_tags' => 'Tagi',
         'date_label' => 'Data',
+        'time_label' => 'Czas',
         'date_range_toggle' => 'Filtruj według zakresu dat',
         'date_range_clear' => 'Wyczyść daty',
         'location_label' => 'Miejsce',

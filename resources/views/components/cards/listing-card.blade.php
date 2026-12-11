@@ -1,19 +1,33 @@
 @php
     $d = $viewData;
+    $addInterestWireMethod = $overrides?->addInterestWireMethod ?? $d->interestWireMethod;
+    $removeInterestWireMethod = $overrides?->removeInterestWireMethod ?? $d->interestWireMethod;
+    $timeIcon = $overrides?->timeIcon ?? 'o-calendar';
+    $timeSrLabelKey = $overrides?->timeSrLabelKey ?? 'ui.browse.date_label';
+    $previewDataUi = $overrides?->previewDataUi ?? $d->dataUiPrefix.'-open-preview';
+    $previewLoadingDataUi = $overrides?->previewLoadingDataUi ?? $d->dataUiPrefix.'-preview-loading';
+    $useEventPlanAlpinePreview = (bool) ($overrides?->useEventPlanAlpinePreview ?? false);
+    $planSortable = (bool) ($overrides?->planSortable ?? false);
+    $mutedCancelled = $overrides?->mutedWhenCancelled
+        && $listing instanceof \App\Models\Activity
+        && $listing->isCancelled();
 @endphp
 
 <article
-    @class([
+    {{ $attributes->class([
         'ui-card ui-listing-card',
         $d->cardModifierClass,
         'card group relative z-0 isolate flex h-full flex-col',
-        'opacity-60' => $isPast,
-    ])
+        'opacity-60' => $isPast || $mutedCancelled,
+    ]) }}
     data-ui="{{ $d->dataUiPrefix }}"
     id="ui-{{ $d->dataUiPrefix }}-{{ $d->id }}"
     @if ($isPast) data-past="1" @endif
 >
-    <div class="ui-listing-card__toolbar pointer-events-auto absolute right-2 top-2 z-30 flex shrink-0 items-start gap-1">
+    <div
+        @class(['ui-listing-card__toolbar pointer-events-auto absolute right-2 top-2 z-30 flex shrink-0 items-start gap-1'])
+        @if ($planSortable) wire:sort:ignore @endif
+    >
         @auth
             @if ($d->showDetailsLink)
                 <x-button
@@ -31,7 +45,7 @@
                     @if ($d->isInterested)
                         <x-button
                             type="button"
-                            wire:click.stop="{{ $d->interestWireMethod }}({{ $d->id }})"
+                            wire:click.stop="{{ $removeInterestWireMethod }}({{ $d->id }})"
                             class="ui-listing-card__tool ui-listing-card__tool--interest ui-listing-card__tool--interested btn btn-xs btn-square rounded-lg ui-action ui-action-interest-remove"
                             :tooltip-top="__('ui.interests.remove_from_interests')"
                             :aria-label="__('ui.interests.remove_from_interests')"
@@ -41,7 +55,7 @@
                     @else
                         <x-button
                             type="button"
-                            wire:click.stop="{{ $d->interestWireMethod }}({{ $d->id }})"
+                            wire:click.stop="{{ $addInterestWireMethod }}({{ $d->id }})"
                             class="ui-listing-card__tool ui-listing-card__tool--interest btn btn-xs btn-square rounded-lg ui-action ui-action-interest-add"
                             :tooltip-top="__('ui.interests.add_to_interests')"
                             :aria-label="__('ui.interests.add_to_interests')"
@@ -50,7 +64,11 @@
                         />
                     @endif
                 </x-ui.icon-count-badge>
-                @if ($d->canEdit)
+                @if (isset($editAction))
+                    <div class="flex items-center justify-center">
+                        {{ $editAction }}
+                    </div>
+                @elseif ($d->canEdit)
                     <x-button
                         :link="$d->editUrl"
                         class="ui-listing-card__tool ui-listing-card__tool--accent btn btn-xs btn-square rounded-lg"
@@ -97,14 +115,30 @@
                     >{{ __('ui.events.enrollment_window_active_badge') }}</span>
                 @endif
                 @if ($d->kind === 'activity' && $d->hostUser)
-                    <x-user-badge
-                        :user="$d->hostUser"
-                        :organization="$d->hostOrganization"
-                        size="sm"
-                        nameClass="truncate text-xs font-medium text-amber-50"
-                        class="pointer-events-auto w-fit max-w-full rounded-full bg-black/70 py-0.5 pl-0.5 pr-2"
-                        :contact-wire-key="'listing-'.$d->kind.'-'.$d->id"
-                    />
+                    @if ($overrides?->hostBadgeDataUi)
+                        <div
+                            class="pointer-events-auto inline-flex w-fit max-w-full"
+                            data-ui="{{ $overrides->hostBadgeDataUi }}"
+                        >
+                            <x-user-badge
+                                :user="$d->hostUser"
+                                :organization="$d->hostOrganization"
+                                size="sm"
+                                nameClass="truncate text-xs font-medium text-amber-50"
+                                class="rounded-full bg-black/70 py-0.5 pl-0.5 pr-2"
+                                :context-activity-id="$d->id"
+                            />
+                        </div>
+                    @else
+                        <x-user-badge
+                            :user="$d->hostUser"
+                            :organization="$d->hostOrganization"
+                            size="sm"
+                            nameClass="truncate text-xs font-medium text-amber-50"
+                            class="pointer-events-auto w-fit max-w-full rounded-full bg-black/70 py-0.5 pl-0.5 pr-2"
+                            :contact-wire-key="'listing-'.$d->kind.'-'.$d->id"
+                        />
+                    @endif
                 @endif
             </div>
         </div>
@@ -112,12 +146,17 @@
             <h3 class="text-lg font-bold leading-snug text-neutral sm:text-xl">
                 <span class="ui-link ui-link-title" data-ui="{{ $d->dataUiPrefix }}-title-link">{{ $d->name }}</span>
             </h3>
+            @if ($listing instanceof \App\Models\Activity && $listing->isCancelled())
+                <div class="mt-1">
+                    <span class="badge badge-warning">{{ __('ui.activities.cancelled_badge') }}</span>
+                </div>
+            @endif
             <dl class="mt-3 mb-3 min-h-0 flex-1 space-y-2.5 text-sm">
                 @if ($d->timeSummary !== '')
                     <div class="flex gap-2">
-                        <dt class="sr-only">{{ __('ui.browse.date_label') }}</dt>
+                        <dt class="sr-only">{{ __($timeSrLabelKey) }}</dt>
                         <dd class="flex min-w-0 flex-1 gap-2 text-base-content">
-                            <x-icon name="o-calendar" class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                            <x-icon :name="$timeIcon" class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                             <span class="min-w-0 leading-snug">
                                 {{ $d->timeSummary }}
                             </span>
@@ -129,10 +168,14 @@
                         <dt class="sr-only">{{ __('ui.browse.location_label') }}</dt>
                         <dd class="flex min-w-0 flex-1 gap-2 text-base-content">
                             <x-icon name="o-map-pin" class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                            <x-browse.place-search-links
-                                :places="$d->locationPlaces"
-                                :fallback="$d->locationSummary"
-                            />
+                            @if ($overrides?->locationPlainText ?? false)
+                                <span class="min-w-0 leading-snug">{{ $d->locationSummary }}</span>
+                            @else
+                                <x-browse.place-search-links
+                                    :places="$d->locationPlaces"
+                                    :fallback="$d->locationSummary"
+                                />
+                            @endif
                         </dd>
                     </div>
                 @endif
@@ -210,6 +253,11 @@
                     </div>
                 @endif
             </dl>
+            @if (isset($afterMeta))
+                <div class="relative z-20 mb-3 space-y-2 text-sm pointer-events-none">
+                    {{ $afterMeta }}
+                </div>
+            @endif
         </div>
         @if ($d->badgeItems !== [])
             <div class="relative z-20 p-4 pointer-events-auto">
@@ -220,26 +268,50 @@
                 />
             </div>
         @endif
-        <button
-            type="button"
-            wire:click="{{ $d->previewWireMethod }}({{ $d->id }})"
-            wire:loading.attr="disabled"
-            wire:target="{{ $d->previewWireMethod }}({{ $d->id }})"
-            wire:loading.class.delay="cursor-wait"
-            class="absolute inset-0 z-10 block cursor-pointer rounded-2xl bg-transparent"
-            aria-label="{{ $d->openAriaLabel }}"
-            data-ui="{{ $d->dataUiPrefix }}-open-preview"
-        ></button>
-        <div
-            wire:loading.delay
-            wire:target="{{ $d->previewWireMethod }}({{ $d->id }})"
-            class="pointer-events-none absolute inset-0 z-[15] flex items-center justify-center rounded-2xl bg-base-100/50 backdrop-blur-[1px]"
-            aria-live="polite"
-            role="status"
-            data-ui="{{ $d->dataUiPrefix }}-preview-loading"
-        >
-            <span class="sr-only">{{ __('ui.common.loading') }}</span>
-            <span class="loading loading-spinner loading-lg text-primary" aria-hidden="true"></span>
-        </div>
+        @if ($useEventPlanAlpinePreview)
+            <button
+                type="button"
+                x-on:click="if (document.body.classList.contains('sorting')) { $event.preventDefault(); $event.stopPropagation(); return }; $el.setAttribute('data-loading', 'true'); $dispatch('open-event-activity-preview', { activityId: {{ $d->id }} })"
+                @class([
+                    'peer absolute inset-0 z-10 block rounded-2xl motion-reduce:transition-none data-loading:cursor-wait',
+                    'cursor-pointer bg-transparent ring-inset ring-primary/0 transition duration-200 group-hover:ring-2 group-hover:ring-primary/25 active:bg-primary/[0.08] active:ring-2 active:ring-primary/40' => ! $planSortable,
+                    'cursor-grab bg-transparent ring-0 active:cursor-grabbing active:bg-transparent' => $planSortable,
+                ])
+                aria-label="{{ $d->openAriaLabel }}"
+                data-ui="{{ $previewDataUi }}"
+            ></button>
+            <div
+                @class(['pointer-events-none absolute inset-0 z-[15] flex items-center justify-center rounded-2xl bg-base-100/60 backdrop-blur-[1px] not-peer-data-loading:hidden'])
+                @if ($planSortable) wire:sort:ignore @endif
+                aria-live="polite"
+                role="status"
+                data-ui="{{ $previewLoadingDataUi }}"
+            >
+                <span class="sr-only">{{ __('ui.common.loading') }}</span>
+                <span class="loading loading-spinner loading-lg text-primary" aria-hidden="true"></span>
+            </div>
+        @else
+            <button
+                type="button"
+                wire:click="{{ $d->previewWireMethod }}({{ $d->id }})"
+                wire:loading.attr="disabled"
+                wire:target="{{ $d->previewWireMethod }}({{ $d->id }})"
+                wire:loading.class.delay="cursor-wait"
+                class="absolute inset-0 z-10 block cursor-pointer rounded-2xl bg-transparent"
+                aria-label="{{ $d->openAriaLabel }}"
+                data-ui="{{ $previewDataUi }}"
+            ></button>
+            <div
+                wire:loading.delay
+                wire:target="{{ $d->previewWireMethod }}({{ $d->id }})"
+                class="pointer-events-none absolute inset-0 z-[15] flex items-center justify-center rounded-2xl bg-base-100/50 backdrop-blur-[1px]"
+                aria-live="polite"
+                role="status"
+                data-ui="{{ $previewLoadingDataUi }}"
+            >
+                <span class="sr-only">{{ __('ui.common.loading') }}</span>
+                <span class="loading loading-spinner loading-lg text-primary" aria-hidden="true"></span>
+            </div>
+        @endif
     </div>
 </article>

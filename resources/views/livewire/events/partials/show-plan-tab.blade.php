@@ -172,6 +172,42 @@
                                 $planActivitySortable = ($canManageEvent ?? false)
                                     && $activity
                                     && ! $activity->isCancelled();
+                                $showDetachActivity = ($canManageEvent ?? false) && $activity;
+                                $showSlotEditDelete = auth()->user()?->canModifyEventSlot($slot) ?? false;
+                                $listingCardOverrides = null;
+                                if ($activity) {
+                                    $slotPlaceLabel = $slot->place?->planLabel($eventHasMultipleVenues ?? false);
+                                    $locationParts = array_filter([(string) $slot->name, $slotPlaceLabel]);
+                                    $slotTimeSummary = '';
+                                    if ($slot->starts_at || $slot->ends_at) {
+                                        if ($slot->starts_at && $slot->ends_at) {
+                                            $slotTimeSummary = format_in_user_tz($slot->starts_at, 'H:i').' – '.format_in_user_tz($slot->ends_at, 'H:i');
+                                        } elseif ($slot->starts_at) {
+                                            $slotTimeSummary = format_in_user_tz($slot->starts_at, 'H:i');
+                                        } else {
+                                            $slotTimeSummary = format_in_user_tz($slot->ends_at, 'H:i');
+                                        }
+                                    }
+                                    $listingCardOverrides = new \App\Support\Ui\ListingCardOverrides(
+                                        timeSummary: $slotTimeSummary,
+                                        timeIcon: 'o-clock',
+                                        timeSrLabelKey: 'ui.browse.time_label',
+                                        locationSummary: implode(' · ', $locationParts),
+                                        locationPlainText: true,
+                                        hideParentEvent: true,
+                                        addInterestWireMethod: 'addActivityInterest',
+                                        removeInterestWireMethod: 'removeActivityInterest',
+                                        dataUiPrefix: 'event-show-slot',
+                                        previewDataUi: 'event-show-slot-open-activity-preview',
+                                        previewLoadingDataUi: 'event-show-slot-activity-preview-loading',
+                                        useEventPlanAlpinePreview: true,
+                                        planSortable: $planActivitySortable,
+                                        mutedWhenCancelled: true,
+                                        badgeItems: $slotBadgeItems,
+                                        badgeGroupDataUi: 'event-show-slot-badge-group',
+                                        hostBadgeDataUi: 'event-show-slot-host',
+                                    );
+                                }
                             @endphp
                             <li
                                 @if ($canManageEvent ?? false)
@@ -184,14 +220,9 @@
                                     @endif
                                 @endif
                                 @class([
-                                    'flex flex-col' => (bool) $activity,
-                                    'ui-tile-active' => $activity && !$activity?->isCancelled(),
-                                    'ui-tile-empty' => ! $activity || $activity?->isCancelled(),
-                                    'status-dots group relative w-full overflow-visible rounded-xl border border-transparent',
-                                    'status-dots-active ui-tile-plan-sortable ui-tile-pressable !border-primary/80 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-lg hover:shadow-primary/15 motion-reduce:hover:translate-y-0' => $activity && $planActivitySortable,
-                                    'status-dots-active ui-tile-pressable !border-primary/80 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary hover:shadow-lg hover:shadow-primary/15 motion-reduce:hover:translate-y-0' => $activity && ! $planActivitySortable,
-                                    'transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-primary/5 hover:shadow-md hover:shadow-primary/10 motion-reduce:hover:translate-y-0' => ! $activity,
-                                    'cursor-pointer select-none' => $activity || (auth()->check() && ! $activity && ($canShowPlanActivityProposalUi ?? false)),
+                                    'flex h-full flex-col' => (bool) $activity,
+                                    'ui-tile-empty status-dots group relative w-full overflow-visible rounded-xl border border-transparent transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-primary/5 hover:shadow-md hover:shadow-primary/10 motion-reduce:hover:translate-y-0' => ! $activity,
+                                    'cursor-pointer select-none' => auth()->check() && ! $activity && ($canShowPlanActivityProposalUi ?? false),
                                 ])
                                 @if (auth()->check() && ! $activity && ($canShowPlanActivityProposalUi ?? false))
                                     x-on:click="toggleProposalSlot({{ $slot->id }})"
@@ -199,44 +230,33 @@
                                 @endif
                             >
                                 @if ($activity)
-                                    @php
-                                        $activityCoverPicture = $activityCoverPicturesById[(int) $activity->id] ?? null;
-                                    @endphp
                                     <div
                                         @class([
-                                            'relative z-[1] flex w-full min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit]',
+                                            'relative flex min-h-0 flex-1 flex-col',
                                             'cursor-grab active:cursor-grabbing' => $planActivitySortable,
                                         ])
                                         @if ($planActivitySortable)
                                             wire:sort:item="{{ $activity->id }}"
                                             data-event-plan-sort-item="{{ $activity->id }}"
                                             aria-label="{{ __('ui.events.move_activity_handle') }}"
+                                            data-plan-sort-preview-host="1"
                                         @endif
                                     >
-                                        @if ($activityCoverPicture?->hasDisplayableImage())
-                                            <x-ui.cover-backdrop
-                                                :picture="$activityCoverPicture"
-                                                class="rounded-xl"
-                                            />
-                                        @endif
-                                @endif
-                                <div
-                                    class="status-dots-toolbar relative z-[3] flex items-center pointer-events-none"
-                                    @if ($planActivitySortable) wire:sort:ignore @endif
-                                >
-                                    <div class="flex-1"></div>
-                                    @auth
-                                        @php
-                                            $showDetachActivity = $canManageEvent && $activity;
-                                            $showSlotEditDelete = auth()->user()?->canModifyEventSlot($slot) ?? false;
-                                        @endphp
-                                        @if ($showDetachActivity || $showSlotEditDelete || $activity)
-                                            <div class="flex items-center justify-end relative z-[3] gap-1 pointer-events-auto" @if (! $activity) onclick="event.stopPropagation()" @endif>
-                                                @if ($showSlotEditDelete)
+                                        <x-cards.listing-card
+                                            :listing="$activity"
+                                            :interested-ids="$interestedActivityIds ?? []"
+                                            :publicly-showable="$showActivityDetailsLink"
+                                            :discussion-post-count="(int) ($discussionPostCountsByActivityId[(int) $activity->id] ?? 0)"
+                                            :overrides="$listingCardOverrides"
+                                            class="h-full"
+                                        >
+                                            @if ($showSlotEditDelete)
+                                                <x-slot:editAction>
                                                     <x-ui.overflow-menu
                                                         icon="o-cog-6-tooth"
                                                         :label="__('ui.common.manage')"
                                                         panel-class="w-64"
+                                                        trigger-class="ui-listing-card__tool ui-listing-card__tool--details btn btn-xs btn-square rounded-lg"
                                                         data-ui="event-show-slot-manage-{{ $slot->id }}"
                                                     >
                                                         <x-ui.overflow-menu-item
@@ -246,7 +266,7 @@
                                                         >
                                                             {{ __('ui.events.edit_slot') }}
                                                         </x-ui.overflow-menu-item>
-                                                        @if ($activity && auth()->user()?->canModifyEntity($activity))
+                                                        @if (auth()->user()?->canModifyEntity($activity))
                                                             <x-ui.overflow-menu-item
                                                                 icon="o-pencil-square"
                                                                 :href="url_with_return(route('activities.edit', $activity))"
@@ -266,7 +286,7 @@
                                                                 {{ __('ui.events.detach_activity_from_slot') }}
                                                             </x-ui.overflow-menu-item>
                                                         @endif
-                                                        @if ($canManageEvent && $activity)
+                                                        @if ($canManageEvent)
                                                             @if ($activity->isCancelled())
                                                                 <x-ui.overflow-menu-item
                                                                     icon="o-arrow-uturn-left"
@@ -295,215 +315,103 @@
                                                             {{ __('ui.common.delete') }}
                                                         </x-ui.overflow-menu-item>
                                                     </x-ui.overflow-menu>
+                                                </x-slot:editAction>
+                                            @endif
+                                            <x-slot:afterMeta>
+                                                @if (isset($activeWindowRemainingByActivityId[(int) $activity->id]))
+                                                    <p class="text-xs text-base-content/70">
+                                                        {{ __('ui.events.enrollment_window_activity_spots_remaining', [
+                                                            'remaining' => $activeWindowRemainingByActivityId[(int) $activity->id],
+                                                            'max' => $activeEnrollmentWindow?->maxAllowedParticipantsPerActivityEffective(),
+                                                        ]) }}
+                                                    </p>
                                                 @endif
-                                                @if ($activity)
-                                                    @if ($showActivityDetailsLink)
-                                                        <x-button
-                                                            :link="route('activities.show', $activity)"
-                                                            wire:navigate
-                                                            class="btn-ghost btn-square btn-sm text-base-content/80 hover:text-primary"
-                                                            :aria-label="__('ui.activities.show_details').': '.$activity->name"
-                                                            :tooltip="__('ui.activities.show_details')"
-                                                            icon="o-arrow-top-right-on-square"
-                                                            data-ui="event-show-slot-open-details"
-                                                        />
-                                                    @endif
-                                                    @php
-                                                        $isInterestedInActivity = in_array((int) $activity->id, $interestedActivityIds ?? [], true);
-                                                        $activityInterestedPeopleCount = (int) ($activity->interested_users_count ?? 0);
-                                                    @endphp
-                                                    <x-ui.icon-count-badge
-                                                        :count="$activityInterestedPeopleCount"
-                                                        data-ui="event-show-slot-interest-count"
+                                                @if ($activity->isCancelled() && $activity->cancel_reason)
+                                                    <p class="text-xs text-error">{{ __('ui.activities.cancel_reason_label') }}: {{ $activity->cancel_reason }}</p>
+                                                @endif
+                                            </x-slot:afterMeta>
+                                        </x-cards.listing-card>
+                                    </div>
+                                @else
+                                    <div class="status-dots-toolbar relative z-[3] flex items-center pointer-events-none">
+                                        <div class="flex-1"></div>
+                                        @auth
+                                            @if ($showSlotEditDelete)
+                                                <div
+                                                    class="relative z-[3] flex items-center justify-end gap-1 pointer-events-auto"
+                                                    onclick="event.stopPropagation()"
+                                                >
+                                                    <x-ui.overflow-menu
+                                                        icon="o-cog-6-tooth"
+                                                        :label="__('ui.common.manage')"
+                                                        panel-class="w-64"
+                                                        data-ui="event-show-slot-manage-{{ $slot->id }}"
                                                     >
-                                                        @if ($isInterestedInActivity)
-                                                            <x-button
-                                                                type="button"
-                                                                wire:click="removeActivityInterest({{ (int) $activity->id }})"
-                                                                class="btn btn-ghost btn-square btn-sm text-lg text-warning ui-action ui-action-interest-remove"
-                                                                :tooltip="__('ui.interests.remove_from_interests')"
-                                                                :aria-label="__('ui.interests.remove_from_interests')"
-                                                                data-ui="event-show-slot-interest-remove"
-                                                                icon="s-star"
-                                                            />
-                                                        @else
-                                                            <x-button
-                                                                type="button"
-                                                                wire:click="addActivityInterest({{ (int) $activity->id }})"
-                                                                class="btn-ghost btn-square btn-sm text-base-content/80 hover:text-warning ui-action ui-action-interest-add"
-                                                                :tooltip="__('ui.interests.add_to_interests')"
-                                                                :aria-label="__('ui.interests.add_to_interests')"
-                                                                data-ui="event-show-slot-interest-add"
-                                                                icon="o-star"
-                                                            />
-                                                        @endif
-                                                    </x-ui.icon-count-badge>
-                                                @endif
-                                            </div>
-                                        @endif
-                                    @else
-                                        @if ($showActivityDetailsLink)
-                                            <div class="flex justify-end relative z-[3] pointer-events-auto">
-                                                <x-button
-                                                    :link="route('activities.show', $activity)"
-                                                    wire:navigate
-                                                    class="btn-ghost btn-square btn-sm text-base-content/80 hover:text-primary"
-                                                    :aria-label="__('ui.activities.show_details').': '.$activity->name"
-                                                    :tooltip="__('ui.activities.show_details')"
-                                                    icon="o-arrow-top-right-on-square"
-                                                    data-ui="event-show-slot-open-details"
-                                                />
-                                            </div>
-                                        @endif
-                                    @endauth
-                                </div>
-                                <div
-                                    @class([
-                                        'px-3 pb-3 sm:px-4',
-                                        'relative flex min-h-0 flex-1 flex-col' => (bool) $activity,
-                                    ])
-                                    @if ($planActivitySortable) data-plan-sort-preview-host="1" @endif
-                                >
-                                    @if ($activity)
-                                        {{--
-                                            Alpine $dispatch so the browser event target is this button:
-                                            Livewire then puts data-loading on the peer (not the plan-tab root).
-                                            Set data-loading immediately so the overlay shows before the request sends.
-                                        --}}
-                                        <button
-                                            type="button"
-                                            x-on:click="if (document.body.classList.contains('sorting')) { $event.preventDefault(); $event.stopPropagation(); return }; $el.setAttribute('data-loading', 'true'); $dispatch('open-event-activity-preview', { activityId: {{ (int) $activity->id }} })"
-                                            @class([
-                                                'peer absolute inset-0 z-[1] block rounded-lg motion-reduce:transition-none data-loading:cursor-wait',
-                                                'cursor-pointer bg-primary/[0.02] ring-inset ring-primary/0 transition duration-200 group-hover:ring-2 group-hover:ring-primary/25 active:bg-primary/[0.08] active:ring-2 active:ring-primary/40' => ! $planActivitySortable,
-                                                'cursor-grab bg-transparent ring-0 active:cursor-grabbing active:bg-transparent' => $planActivitySortable,
-                                            ])
-                                            aria-label="{{ $activity->name }}"
-                                            data-ui="event-show-slot-open-activity-preview"
-                                        >
-                                        </button>
-                                        <div
-                                            class="pointer-events-auto absolute inset-0 z-[15] flex items-center justify-center rounded-xl bg-base-100/60 backdrop-blur-[1px] not-peer-data-loading:hidden"
-                                            @if ($planActivitySortable) wire:sort:ignore @endif
-                                            aria-live="polite"
-                                            role="status"
-                                            data-ui="event-show-slot-activity-preview-loading"
-                                        >
-                                            <span class="sr-only">{{ __('ui.common.loading') }}</span>
-                                            <span class="loading loading-spinner loading-lg text-primary" aria-hidden="true"></span>
-                                        </div>
-                                    @endif
-                                    <div @class(['relative z-[2] flex items-start justify-between gap-2', 'pointer-events-none' => $activity])>
-                                        <div class="min-w-0 flex-1 space-y-1.5">
-                                            @if ($activity)
+                                                        <x-ui.overflow-menu-item
+                                                            icon="o-pencil"
+                                                            data-ui="event-show-slot-edit"
+                                                            x-on:click="window.openSlotEditModal?.({{ $slot->id }})"
+                                                        >
+                                                            {{ __('ui.events.edit_slot') }}
+                                                        </x-ui.overflow-menu-item>
+                                                        <x-ui.overflow-menu-item
+                                                            icon="o-trash"
+                                                            class="text-error"
+                                                            wire:click="confirmDeleteSlot({{ $slot->id }})"
+                                                            data-ui="event-show-slot-delete"
+                                                        >
+                                                            {{ __('ui.common.delete') }}
+                                                        </x-ui.overflow-menu-item>
+                                                    </x-ui.overflow-menu>
+                                                </div>
+                                            @endif
+                                        @endauth
+                                    </div>
+                                    <div class="px-3 pb-3 sm:px-4">
+                                        <div class="relative z-[2] flex items-start justify-between gap-2">
+                                            <div class="min-w-0 flex-1 space-y-1.5">
                                                 @php
-                                                    $slotActivityParticipantsFilled = (int) ($activity->participants_count ?? 0);
-                                                    $slotActivityParticipantsMax = $activity->max_participants !== null
-                                                        ? (int) $activity->max_participants
-                                                        : null;
-                                                    $slotActivityParticipantsCounter = app(\App\Support\Ui\ActivityParticipantsCounter::class);
-                                                    $slotActivityShowParticipantsCounter = $slotActivityParticipantsCounter->shouldShow(
-                                                        $slotActivityParticipantsMax,
-                                                        $slotActivityParticipantsFilled,
-                                                    );
-                                                    $slotActivityParticipantsLabel = $slotActivityShowParticipantsCounter
-                                                        ? $slotActivityParticipantsCounter->label(
-                                                            $slotActivityParticipantsMax,
-                                                            $slotActivityParticipantsFilled,
-                                                        )
-                                                        : '';
+                                                    $slotPlaceLabel = $slot->place?->planLabel($eventHasMultipleVenues ?? false);
                                                 @endphp
-                                                <div class="flex items-baseline gap-2">
-                                                    <h2 class="min-w-0 flex-1 truncate text-base font-semibold leading-snug text-base-content">{{ $activity->name }}</h2>
-                                                    @if ($slotActivityShowParticipantsCounter)
-                                                        <span class="inline-flex shrink-0 items-center gap-1.5 text-sm tabular-nums text-base-content/75" title="{{ $slotActivityParticipantsLabel }}" aria-label="{{ $slotActivityParticipantsLabel }}">
-                                                            <x-icon name="o-users" class="h-4 w-4 shrink-0 text-base-content/50" />
-                                                            <span>{{ $slotActivityParticipantsLabel }}</span>
+                                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+                                                    <span class="font-medium text-base-content">{{ $slot->name }}</span>
+                                                    @if ($slot->starts_at || $slot->ends_at)
+                                                        <span class="inline-flex items-center gap-1.5 tabular-nums text-base-content/75">
+                                                            <x-icon name="o-clock" class="h-4 w-4 shrink-0 text-base-content/50" />
+                                                            <span>
+                                                                @if ($slot->starts_at && $slot->ends_at)
+                                                                    {{ format_in_user_tz($slot->starts_at, 'H:i') }}<span class="text-base-content/45"> – </span>{{ format_in_user_tz($slot->ends_at, 'H:i') }}
+                                                                @elseif ($slot->starts_at)
+                                                                    {{ format_in_user_tz($slot->starts_at, 'H:i') }}
+                                                                @else
+                                                                    {{ format_in_user_tz($slot->ends_at, 'H:i') }}
+                                                                @endif
+                                                            </span>
+                                                        </span>
+                                                    @endif
+                                                    @if ($slotPlaceLabel)
+                                                        <span class="inline-flex min-w-0 items-center gap-1.5 text-base-content/75" data-ui="event-show-slot-place">
+                                                            <x-icon name="o-map-pin" class="h-4 w-4 shrink-0 text-base-content/50" />
+                                                            <span class="min-w-0 truncate">{{ $slotPlaceLabel }}</span>
+                                                        </span>
+                                                    @endif
+                                                    @if ($participantsCount !== null)
+                                                        <span class="inline-flex shrink-0 items-center gap-1.5 tabular-nums text-base-content/60" title="{{ $participantsCount }}" aria-label="{{ $participantsCount }}">
+                                                            <x-icon name="o-users" class="h-4 w-4 shrink-0" />
+                                                            <span>{{ $participantsCount }}</span>
                                                         </span>
                                                     @endif
                                                 </div>
-                                                @if ($activity->isCancelled())
-                                                    <div class="mt-1">
-                                                        <span class="badge badge-warning">{{ __('ui.activities.cancelled_badge') }}</span>
-                                                    </div>
-                                                @endif
-                                            @endif
-                                            @php
-                                                $slotPlaceLabel = $slot->place?->planLabel($eventHasMultipleVenues ?? false);
-                                            @endphp
-                                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-                                                <span @class(['font-medium text-base-content' => ! $activity, 'font-medium text-base-content/85' => $activity])>{{ $slot->name }}</span>
-                                                @if ($slot->starts_at || $slot->ends_at)
-                                                    <span class="inline-flex items-center gap-1.5 tabular-nums text-base-content/75">
-                                                        <x-icon name="o-clock" class="h-4 w-4 shrink-0 text-base-content/50" />
-                                                        <span>
-                                                            @if ($slot->starts_at && $slot->ends_at)
-                                                                {{ format_in_user_tz($slot->starts_at, 'H:i') }}<span class="text-base-content/45"> – </span>{{ format_in_user_tz($slot->ends_at, 'H:i') }}
-                                                            @elseif ($slot->starts_at)
-                                                                {{ format_in_user_tz($slot->starts_at, 'H:i') }}
-                                                            @else
-                                                                {{ format_in_user_tz($slot->ends_at, 'H:i') }}
-                                                            @endif
-                                                        </span>
-                                                    </span>
-                                                @endif
-                                                @if ($slotPlaceLabel)
-                                                    <span class="inline-flex min-w-0 items-center gap-1.5 text-base-content/75" data-ui="event-show-slot-place">
-                                                        <x-icon name="o-map-pin" class="h-4 w-4 shrink-0 text-base-content/50" />
-                                                        <span class="min-w-0 truncate">{{ $slotPlaceLabel }}</span>
-                                                    </span>
-                                                @endif
-                                                @if (! $activity && $participantsCount !== null)
-                                                    <span class="inline-flex shrink-0 items-center gap-1.5 tabular-nums text-base-content/60" title="{{ $participantsCount }}" aria-label="{{ $participantsCount }}">
-                                                        <x-icon name="o-users" class="h-4 w-4 shrink-0" />
-                                                        <span>{{ $participantsCount }}</span>
-                                                    </span>
-                                                @endif
                                             </div>
-
-                                            @if ($activity && isset($activeWindowRemainingByActivityId[(int) $activity->id]))
-                                                <p class="text-xs text-base-content/70">
-                                                    {{ __('ui.events.enrollment_window_activity_spots_remaining', [
-                                                        'remaining' => $activeWindowRemainingByActivityId[(int) $activity->id],
-                                                        'max' => $activeEnrollmentWindow?->maxAllowedParticipantsPerActivityEffective(),
-                                                    ]) }}
-                                                </p>
-                                            @endif
-                                            @if ($activity)
-                                                @if ($activity->isCancelled() && $activity->cancel_reason)
-                                                    <p class="mt-2 text-xs text-error">{{ __('ui.activities.cancel_reason_label') }}: {{ $activity->cancel_reason }}</p>
-                                                @endif
-                                                @if ($activity->creator)
-                                                    <div class="relative z-[3] mt-1 inline-flex w-fit max-w-full pointer-events-auto" data-ui="event-show-slot-host">
-                                                        <x-user-badge
-                                                            :user="$activity->creator"
-                                                            :organization="$activity->organization"
-                                                            size="sm"
-                                                            :context-activity-id="$activity->id"
-                                                            name-class="truncate text-xs font-medium text-base-content"
-                                                        />
-                                                    </div>
-                                                @endif
-                                            @endif
                                         </div>
-                                    </div>
-                                    @if ($activity)
-                                        <div @class(['relative z-[2] mt-4', 'pointer-events-none' => $activity])>
-                                            <x-ui.activity-badge-group
-                                                :items="$slotBadgeItems"
-                                                data-ui="event-show-slot-badge-group"
-                                            />
-                                        </div>
-                                    @elseif (! empty($slotTypeBadgeItems))
-                                        <div class="relative z-[2] mt-4">
-                                            <x-ui.activity-badge-group
-                                                :items="$slotTypeBadgeItems"
-                                                data-ui="event-show-slot-type-badges"
-                                            />
-                                        </div>
-                                    @endif
-                                </div>
-                                @if ($activity)
+                                        @if (! empty($slotTypeBadgeItems))
+                                            <div class="relative z-[2] mt-4">
+                                                <x-ui.activity-badge-group
+                                                    :items="$slotTypeBadgeItems"
+                                                    data-ui="event-show-slot-type-badges"
+                                                />
+                                            </div>
+                                        @endif
                                     </div>
                                 @endif
                             </li>
