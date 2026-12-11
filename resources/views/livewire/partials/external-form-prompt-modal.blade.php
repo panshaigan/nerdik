@@ -21,14 +21,49 @@
         @endif
 
         @if ($externalFormIframeSrc !== '')
-            <div class="ui-external-form-prompt-iframe-host" wire:ignore>
+            <div
+                class="ui-external-form-prompt-iframe-host"
+                wire:ignore
+                x-data
+                x-init="
+                    const iframe = $el.querySelector('iframe');
+                    const embedSrc = iframe?.dataset.src ?? '';
+                    if (! iframe || embedSrc === '') {
+                        return;
+                    }
+
+                    const loadOnce = () => {
+                        if (iframe.src !== '') {
+                            return true;
+                        }
+
+                        if ($el.clientWidth > 0 && $el.clientHeight > 0) {
+                            iframe.src = embedSrc;
+
+                            return true;
+                        }
+
+                        return false;
+                    };
+
+                    if (loadOnce()) {
+                        return;
+                    }
+
+                    const observer = new ResizeObserver(() => {
+                        if (loadOnce()) {
+                            observer.disconnect();
+                        }
+                    });
+
+                    observer.observe($el);
+                    $cleanup(() => observer.disconnect());
+                "
+            >
                 <iframe
-                    src="{{ $externalFormIframeSrc }}"
+                    data-src="{{ $externalFormIframeSrc }}"
                     title="{{ __('ui.activities.external_form_modal_title') }}"
                     class="ui-external-form-prompt-iframe"
-                    width="100%"
-                    height="100%"
-                    loading="lazy"
                     allowfullscreen
                 ></iframe>
             </div>
