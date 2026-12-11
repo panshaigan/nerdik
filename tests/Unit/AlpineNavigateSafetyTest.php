@@ -27,6 +27,8 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString('removeDuringNavigate', $source);
         $this->assertStringContainsString('modal-alpine-root', $source);
         $this->assertStringContainsString('alpineRoot.remove()', $source);
+        $this->assertStringContainsString('_nerdikModalStopStack', $source);
+        $this->assertStringContainsString('abortStackListeners', $source);
         $this->assertStringContainsString('closeMaryModalsInDocument(document, { removeDuringNavigate: true })', $source);
         $this->assertStringContainsString('pinLivewireAlpineRuntime', $source);
         $this->assertStringContainsString('__nerdikLivewireAlpinePinned', $source);
@@ -42,6 +44,10 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString('x-ref="dialog"', $source);
         $this->assertStringContainsString('$refs.dialog', $source);
         $this->assertStringContainsString("\$watch('\$data.isOpen'", $source);
+        $this->assertStringContainsString('listenStack', $source);
+        $this->assertStringContainsString('_nerdikModalStopStack', $source);
+        $this->assertStringContainsString('destroy() { $el._nerdikModalStopStack?.() }', $source);
+        $this->assertStringContainsString('removeEventListener(stackEvent, onStack)', $source);
         $this->assertStringContainsString('x-bind:class="{\'modal-open !animate-none\': !!$data.isOpen}"', $source);
         $this->assertStringContainsString('x-trap="!!$data.isOpen && $data.stackTick >= 0 && window.__nerdikOverlayModal?.isTopDialog($refs.dialog) !== false"', $source);
         $this->assertStringContainsString('x-bind:inert="!$data.isOpen"', $source);
@@ -67,6 +73,10 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString('requestAnimationFrame(retry)', $source);
         $this->assertStringContainsString('nerdik-modal-stack', $source);
         $this->assertStringContainsString('window.__nerdikOverlayModal', $source);
+        $this->assertStringContainsString('function listenOverlayModalStack', $source);
+        $this->assertStringContainsString('function abortOverlayModalStackListeners', $source);
+        $this->assertStringContainsString('listenStack: listenOverlayModalStack', $source);
+        $this->assertStringContainsString('abortStackListeners: abortOverlayModalStackListeners', $source);
     }
 
     public function test_tab_guards_selected_expressions(): void

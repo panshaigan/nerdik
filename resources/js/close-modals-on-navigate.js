@@ -31,7 +31,16 @@ function pinLivewireAlpineRuntime() {
     });
 }
 
+function stopModalStackListener(element) {
+    if (typeof element?._nerdikModalStopStack === 'function') {
+        element._nerdikModalStopStack();
+        element._nerdikModalStopStack = undefined;
+    }
+}
+
 function destroyAlpineTree(element) {
+    stopModalStackListener(element);
+
     if (typeof window.Alpine?.destroyTree === 'function') {
         window.Alpine.destroyTree(element);
 
@@ -169,6 +178,7 @@ function prepareForNavigate(event) {
     }
 
     markNavigating();
+    window.__nerdikOverlayModal?.abortStackListeners?.();
     closeLivewireModalsBeforeNavigate();
     closeMaryModalsInDocument(document, { removeDuringNavigate: true });
 }
@@ -187,6 +197,7 @@ document.addEventListener('livewire:navigating', (event) => {
 
     if (typeof event.detail?.onSwap === 'function') {
         event.detail.onSwap(() => {
+            window.__nerdikOverlayModal?.abortStackListeners?.();
             closeMaryModalsInDocument(document, { removeDuringNavigate: true });
         });
     }

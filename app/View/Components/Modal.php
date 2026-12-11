@@ -87,13 +87,27 @@ class Modal extends Component
                 @else
                 <div
                     data-ui="modal-alpine-root"
-                    x-data="{ isOpen: $wire.entangle(@js($attributes->wire('model')->value())).live, stackTick: 0 }"
+                    x-data="{ isOpen: $wire.entangle(@js($attributes->wire('model')->value())).live, stackTick: 0, destroy() { $el._nerdikModalStopStack?.() } }"
                     x-init="
                         const overlay = () => window.__nerdikOverlayModal;
                         const syncDialog = (value) => overlay()?.syncDialog($refs.dialog, value, $nextTick);
-                        const onStack = () => { $data.stackTick++; };
-                        const stackEvent = overlay()?.stackEvent ?? 'nerdik-modal-stack';
-                        window.addEventListener(stackEvent, onStack);
+                        const onStack = () => {
+                            if (! $el.isConnected) {
+                                $el._nerdikModalStopStack?.();
+                                return;
+                            }
+                            try {
+                                $data.stackTick++;
+                            } catch {
+                                $el._nerdikModalStopStack?.();
+                            }
+                        };
+                        $el._nerdikModalStopStack = overlay()?.listenStack?.(onStack, $el);
+                        if (typeof $el._nerdikModalStopStack !== 'function') {
+                            const stackEvent = overlay()?.stackEvent ?? 'nerdik-modal-stack';
+                            window.addEventListener(stackEvent, onStack);
+                            $el._nerdikModalStopStack = () => window.removeEventListener(stackEvent, onStack);
+                        }
                         $watch('$data.isOpen', (value) => {
                             if (! value) {
                                 $dispatch('nerdik-modal-close');

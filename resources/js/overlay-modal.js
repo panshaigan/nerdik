@@ -1,5 +1,8 @@
 const STACK_EVENT = 'nerdik-modal-stack';
 
+/** @type {Set<AbortController>} */
+const stackAborts = new Set();
+
 function overlayDialogs() {
     return [...document.querySelectorAll('dialog.modal')];
 }
@@ -24,6 +27,42 @@ export function isTopOverlayDialog(dialog) {
 
 export function bumpOverlayModalStack() {
     window.dispatchEvent(new CustomEvent(STACK_EVENT));
+}
+
+/**
+ * @param {() => void} handler
+ * @param {Element | null} [element]
+ * @returns {() => void}
+ */
+export function listenOverlayModalStack(handler, element = null) {
+    const abort = new AbortController();
+    stackAborts.add(abort);
+
+    abort.signal.addEventListener('abort', () => {
+        stackAborts.delete(abort);
+    }, { once: true });
+
+    const wrapped = () => {
+        if (element instanceof Element && ! element.isConnected) {
+            abort.abort();
+
+            return;
+        }
+
+        try {
+            handler();
+        } catch {
+            abort.abort();
+        }
+    };
+
+    window.addEventListener(STACK_EVENT, wrapped, { signal: abort.signal });
+
+    return () => abort.abort();
+}
+
+export function abortOverlayModalStackListeners() {
+    [...stackAborts].forEach((abort) => abort.abort());
 }
 
 function showModalSafely(dialog) {
@@ -52,9 +91,9 @@ export function syncOverlayDialog(dialog, shouldOpen, nextTick) {
             } catch {
                 // Already closed after a morph or teleport.
             }
-        }
 
-        bumpOverlayModalStack();
+            bumpOverlayModalStack();
+        }
 
         return Promise.resolve();
     }
@@ -98,6 +137,8 @@ function bindOverlayModalApi() {
         syncDialog: syncOverlayDialog,
         isTopDialog: isTopOverlayDialog,
         bumpStack: bumpOverlayModalStack,
+        listenStack: listenOverlayModalStack,
+        abortStackListeners: abortOverlayModalStackListeners,
         stackEvent: STACK_EVENT,
     };
 }
