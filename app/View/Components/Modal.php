@@ -87,7 +87,7 @@ class Modal extends Component
                 @else
                 <div
                     data-ui="modal-alpine-root"
-                    x-data="{ isOpen: $wire.entangle(@js($attributes->wire('model')->value())).live, stackTick: 0, destroy() { $el._nerdikModalStopStack?.() } }"
+                    x-data="{ isOpen: $wire.entangle(@js($attributes->wire('model')->value())).live, stackTick: 0, destroy() { $el._nerdikModalStopStack?.(); window.__nerdikOverlayModal?.forgetDialog?.($refs.dialog); } }"
                     x-init="
                         const overlay = () => window.__nerdikOverlayModal;
                         const syncDialog = (value) => overlay()?.syncDialog($refs.dialog, value, $nextTick);
@@ -119,13 +119,17 @@ class Modal extends Component
                         });
                         const dialog = $refs.dialog;
                         dialog?.addEventListener('close', () => {
-                            if (! $data.isOpen) {
+                            if (! $data.isOpen || overlay()?.isReordering?.(dialog)) {
                                 return;
                             }
 
                             queueMicrotask(() => {
                                 if ($data.isOpen && dialog && ! dialog.open) {
-                                    syncDialog(true);
+                                    if (overlay()?.recoverDialog) {
+                                        overlay().recoverDialog(dialog, $nextTick);
+                                    } else {
+                                        syncDialog(true);
+                                    }
                                 }
                             });
                         });

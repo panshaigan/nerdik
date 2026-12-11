@@ -47,7 +47,9 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString("\$watch('\$data.isOpen'", $source);
         $this->assertStringContainsString('listenStack', $source);
         $this->assertStringContainsString('_nerdikModalStopStack', $source);
-        $this->assertStringContainsString('destroy() { $el._nerdikModalStopStack?.() }', $source);
+        $this->assertStringContainsString('destroy() { $el._nerdikModalStopStack?.(); window.__nerdikOverlayModal?.forgetDialog?.($refs.dialog); }', $source);
+        $this->assertStringContainsString('isReordering?.(dialog)', $source);
+        $this->assertStringContainsString('recoverDialog(dialog, $nextTick)', $source);
         $this->assertStringContainsString('removeEventListener(stackEvent, onStack)', $source);
         $this->assertStringContainsString('x-bind:class="{\'modal-open !animate-none\': !!$data.isOpen}"', $source);
         $this->assertStringContainsString('x-trap="!!$data.isOpen && $data.stackTick >= 0 && window.__nerdikOverlayModal?.isTopDialog($refs.dialog) !== false"', $source);
@@ -78,6 +80,13 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString('function abortOverlayModalStackListeners', $source);
         $this->assertStringContainsString('listenStack: listenOverlayModalStack', $source);
         $this->assertStringContainsString('abortStackListeners: abortOverlayModalStackListeners', $source);
+        $this->assertStringContainsString("window.Livewire.hook('morph.updating'", $source);
+        $this->assertStringContainsString("toEl.setAttribute('open'", $source);
+        $this->assertStringContainsString('function recoverOverlayDialog', $source);
+        $this->assertStringContainsString('function restoreTopLayerAbove', $source);
+        $this->assertStringContainsString('recoverDialog: recoverOverlayDialog', $source);
+        $this->assertStringContainsString('forgetDialog: forgetOverlayDialog', $source);
+        $this->assertStringContainsString('isReordering: isReorderingOverlayDialog', $source);
     }
 
     public function test_tab_guards_selected_expressions(): void
