@@ -28,7 +28,7 @@ class EchoClientConfigTest extends TestCase
         $response->assertSee('nerdik.app', false);
     }
 
-    public function test_guest_layout_omits_echo_client_config_when_not_configured(): void
+    public function test_guest_layout_injects_null_echo_client_config_when_not_configured(): void
     {
         config([
             'broadcasting.echo_client' => null,
@@ -37,7 +37,7 @@ class EchoClientConfigTest extends TestCase
         $response = $this->get(route('login'));
 
         $response->assertOk();
-        $response->assertDontSee('window.__nerdikEchoConfig', false);
+        $response->assertSee('window.__nerdikEchoConfig = null', false);
     }
 
     public function test_welcome_page_injects_echo_client_config_when_broadcasting_is_configured(): void

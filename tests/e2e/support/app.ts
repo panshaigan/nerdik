@@ -1,6 +1,21 @@
 import path from 'node:path';
 
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+const OSM_TILE_PNG = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+);
+
+test.beforeEach(async ({ page }) => {
+    await page.route(/https:\/\/([a-z]\.)?tile\.openstreetmap\.org\//, async (route) => {
+        await route.fulfill({
+            status: 200,
+            contentType: 'image/png',
+            body: OSM_TILE_PNG,
+        });
+    });
+});
 
 export async function waitForLivewireIdle(page: Page): Promise<void> {
     await expect(page.locator('html')).not.toHaveClass(/ui-navigating/, { timeout: 20_000 });

@@ -10,7 +10,7 @@ export default defineConfig({
     forbidOnly: isCi,
     retries: isCi ? 1 : 0,
     workers: 1,
-    reporter: isCi ? [['github'], ['html', { open: 'never' }]] : 'list',
+    reporter: isCi ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
     timeout: 60_000,
     expect: {
         timeout: 15_000,
@@ -30,10 +30,12 @@ export default defineConfig({
     ],
     webServer: isCi
         ? {
-            command: 'php artisan serve --host=127.0.0.1 --port=8000',
+            command: 'bash scripts/ci-e2e-server.sh',
             url: 'http://localhost:8000',
             reuseExistingServer: false,
             timeout: 120_000,
+            stdout: 'pipe',
+            stderr: 'pipe',
         }
         : undefined,
 });

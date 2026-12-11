@@ -162,6 +162,15 @@ BASH;
         $this->assertLessThan($e2e, $pint);
     }
 
+    public function test_ci_e2e_server_starts_php_built_in_server_with_workers(): void
+    {
+        $script = file_get_contents(base_path('scripts/ci-e2e-server.sh'));
+        $this->assertIsString($script);
+        $this->assertStringContainsString('PHP_CLI_SERVER_WORKERS', $script);
+        $this->assertStringContainsString('exec php -S', $script);
+        $this->assertStringNotContainsString('php artisan serve', $script);
+    }
+
     private function removeTree(string $root): void
     {
         if (! is_dir($root)) {

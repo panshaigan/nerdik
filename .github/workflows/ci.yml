@@ -115,6 +115,7 @@ jobs:
   browser:
     name: Browser
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       contents: read
       actions: write
@@ -135,6 +136,12 @@ jobs:
       QUEUE_CONNECTION: sync
       CACHE_STORE: array
       MAIL_MAILER: array
+      PHP_CLI_SERVER_WORKERS: "8"
+      VITE_REVERB_APP_KEY: ""
+      VITE_REVERB_HOST: ""
+      REVERB_APP_KEY: ""
+      MEDIA_QUEUE_CONVERSIONS: "false"
+      QUEUE_CONVERSIONS_BY_DEFAULT: "false"
 
     steps:
       - name: Checkout

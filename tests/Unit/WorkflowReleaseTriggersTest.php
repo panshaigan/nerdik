@@ -24,6 +24,24 @@ final class WorkflowReleaseTriggersTest extends TestCase
         // a broadcast connection named "" while booting artisan in composer install.
         $this->assertStringContainsString('BROADCAST_CONNECTION: "null"', $ci);
         $this->assertDoesNotMatchRegularExpression('/BROADCAST_CONNECTION:\s+null\s*$/m', $ci);
+        $this->assertStringContainsString('timeout-minutes:', $ci);
+        $this->assertStringContainsString('PHP_CLI_SERVER_WORKERS:', $ci);
+        $this->assertStringContainsString('VITE_REVERB_APP_KEY: ""', $ci);
+    }
+
+    #[Test]
+    public function browser_e2e_does_not_use_artisan_serve_and_prints_list_progress(): void
+    {
+        $playwright = file_get_contents(base_path('playwright.config.ts'));
+        $server = file_get_contents(base_path('scripts/ci-e2e-server.sh'));
+
+        $this->assertIsString($playwright);
+        $this->assertIsString($server);
+        $this->assertStringContainsString('scripts/ci-e2e-server.sh', $playwright);
+        $this->assertStringNotContainsString('php artisan serve', $playwright);
+        $this->assertStringContainsString("['github'], ['list']", $playwright);
+        $this->assertStringContainsString('exec php -S', $server);
+        $this->assertStringContainsString('PHP_CLI_SERVER_WORKERS', $server);
     }
 
     #[Test]

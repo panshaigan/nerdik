@@ -343,6 +343,10 @@ function bootFeatureModules() {
 let realtimeReady = null;
 
 function echoIsConfigured() {
+    if (window.__nerdikEchoConfig === null) {
+        return false;
+    }
+
     return Boolean(window.__nerdikEchoConfig?.key || import.meta.env.VITE_REVERB_APP_KEY);
 }
 

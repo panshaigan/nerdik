@@ -10,6 +10,10 @@ window.Pusher = Pusher;
 function resolveEchoConfig() {
     const runtime = window.__nerdikEchoConfig;
 
+    if (runtime === null) {
+        return null;
+    }
+
     if (runtime?.key) {
         return {
             key: runtime.key,
