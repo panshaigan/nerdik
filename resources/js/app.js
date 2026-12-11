@@ -1,6 +1,7 @@
 import '../css/app.css';
 import './datetime-picker-bridge';
 import './close-modals-on-navigate';
+import './overlay-modal';
 import { captureBrowserTimezone } from './browser-timezone';
 import './auth-login-form';
 import './auth-recaptcha';

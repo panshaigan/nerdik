@@ -87,37 +87,47 @@ class Modal extends Component
                 @else
                 <div
                     data-ui="modal-alpine-root"
-                    x-data="{ isOpen: $wire.entangle(@js($attributes->wire('model')->value())).live }"
+                    x-data="{ isOpen: $wire.entangle(@js($attributes->wire('model')->value())).live, stackTick: 0 }"
                     x-init="
-                        const syncDialog = (value) => {
-                            const dialog = $refs.dialog;
-                            if (! dialog) {
-                                return;
-                            }
-
-                            if (value) {
-                                if (! dialog.open) {
-                                    dialog.showModal?.();
-                                }
-                            } else if (dialog.open) {
-                                dialog.close?.();
-                            }
-                        };
-
+                        const overlay = () => window.__nerdikOverlayModal;
+                        const syncDialog = (value) => overlay()?.syncDialog($refs.dialog, value, $nextTick);
+                        const onStack = () => { $data.stackTick++; };
+                        const stackEvent = overlay()?.stackEvent ?? 'nerdik-modal-stack';
+                        window.addEventListener(stackEvent, onStack);
                         $watch('$data.isOpen', (value) => {
                             if (! value) {
-                                $dispatch('close');
+                                $dispatch('nerdik-modal-close');
                             } else {
-                                $dispatch('open');
+                                $dispatch('nerdik-modal-open');
                             }
 
                             syncDialog(value);
                         });
+                        const dialog = $refs.dialog;
+                        dialog?.addEventListener('close', () => {
+                            if (! $data.isOpen) {
+                                return;
+                            }
 
+                            queueMicrotask(() => {
+                                if ($data.isOpen && dialog && ! dialog.open) {
+                                    syncDialog(true);
+                                }
+                            });
+                        });
+                        dialog?.addEventListener('cancel', (event) => {
+                            event.preventDefault();
+                            @if($persistent)
+                                return;
+                            @endif
+                            if (overlay()?.isTopDialog(dialog)) {
+                                $data.isOpen = false;
+                            }
+                        });
                         syncDialog($data.isOpen);
                     "
                     @if(!$persistent)
-                        @keydown.escape.window = "$wire.{{ $attributes->wire('model')->value() }} = false"
+                        @keydown.escape.window="if ($data.isOpen && ($data.stackTick >= 0) && window.__nerdikOverlayModal?.isTopDialog($refs.dialog)) { $data.isOpen = false }"
                     @endif
                 >
                     <dialog
@@ -125,7 +135,7 @@ class Modal extends Component
                         {{ $attributes->except('wire:model')->class(["modal"]) }}
                         x-bind:class="{'modal-open !animate-none': !!$data.isOpen}"
                         @if(!$withoutTrapFocus)
-                            x-trap="!!$data.isOpen"
+                            x-trap="!!$data.isOpen && $data.stackTick >= 0 && window.__nerdikOverlayModal?.isTopDialog($refs.dialog) !== false"
                             x-bind:inert="!$data.isOpen"
                         @endif
                     >

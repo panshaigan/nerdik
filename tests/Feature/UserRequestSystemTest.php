@@ -45,6 +45,8 @@ class UserRequestSystemTest extends TestCase
 
         Livewire::actingAs($user)
             ->test(SendUserRequest::class, ['type' => 'event_organizer_flag'])
+            ->assertSet('modalOpen', false)
+            ->assertSeeHtml('data-ui="overlay-sheet send-user-request-modal"')
             ->call('openModal')
             ->assertSet('modalOpen', true);
     }

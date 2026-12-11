@@ -43,15 +43,30 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString('$refs.dialog', $source);
         $this->assertStringContainsString("\$watch('\$data.isOpen'", $source);
         $this->assertStringContainsString('x-bind:class="{\'modal-open !animate-none\': !!$data.isOpen}"', $source);
-        $this->assertStringContainsString('x-trap="!!$data.isOpen"', $source);
+        $this->assertStringContainsString('x-trap="!!$data.isOpen && $data.stackTick >= 0 && window.__nerdikOverlayModal?.isTopDialog($refs.dialog) !== false"', $source);
         $this->assertStringContainsString('x-bind:inert="!$data.isOpen"', $source);
         $this->assertStringContainsString('syncDialog($data.isOpen)', $source);
+        $this->assertStringContainsString('$dispatch(\'nerdik-modal-close\')', $source);
+        $this->assertStringContainsString('$dispatch(\'nerdik-modal-open\')', $source);
+        $this->assertStringContainsString("addEventListener('cancel'", $source);
         $this->assertStringContainsString('$wire.entangle(@js($attributes->wire(\'model\')->value())).live', $source);
         $this->assertStringNotContainsString('window.Livewire.find', $source);
         $this->assertStringNotContainsString("\$watch('isOpen'", $source);
         $this->assertStringNotContainsString(':class="{\'modal-open !animate-none\': isOpen}"', $source);
         $this->assertStringNotContainsString('x-bind:inert="!isOpen"', $source);
-        $this->assertStringNotContainsString('x-trap="isOpen"', $source);
+        $this->assertStringNotContainsString("\$dispatch('close')", $source);
+        $this->assertStringNotContainsString("\$dispatch('open')", $source);
+    }
+
+    public function test_overlay_modal_retries_show_modal_and_tracks_top_dialog(): void
+    {
+        $source = (string) file_get_contents(resource_path('js/overlay-modal.js'));
+
+        $this->assertStringContainsString('function isTopOverlayDialog', $source);
+        $this->assertStringContainsString('dialog.showModal()', $source);
+        $this->assertStringContainsString('requestAnimationFrame(retry)', $source);
+        $this->assertStringContainsString('nerdik-modal-stack', $source);
+        $this->assertStringContainsString('window.__nerdikOverlayModal', $source);
     }
 
     public function test_tab_guards_selected_expressions(): void
