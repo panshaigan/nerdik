@@ -15,6 +15,7 @@ class ActivityWaitlistEntry extends Model
         'user_id',
         'position',
         'familiarity',
+        'external_form_acknowledged_at',
     ];
 
     /**
@@ -24,6 +25,7 @@ class ActivityWaitlistEntry extends Model
     {
         return [
             'familiarity' => 'array',
+            'external_form_acknowledged_at' => 'datetime',
         ];
     }
 

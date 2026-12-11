@@ -432,4 +432,5 @@
     @endif
 
     @include('livewire.partials.familiarity-prompt-modal')
+    @include('livewire.partials.external-form-prompt-modal')
 </div>

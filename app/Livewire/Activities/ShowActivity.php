@@ -4,6 +4,7 @@ namespace App\Livewire\Activities;
 
 use App\Domain\ActivityBadges\ActivityBadgeGroupBuilder;
 use App\Domain\ActivityBadges\ActivityBadgeGroupConfig;
+use App\Livewire\Concerns\WithExternalFormPrompt;
 use App\Livewire\Concerns\WithFamiliarityPrompt;
 use App\Livewire\Concerns\WithParticipantsInfoJoinModal;
 use App\Livewire\Concerns\WithUiConfirmModal;
@@ -33,6 +34,7 @@ use Mary\Traits\Toast;
 class ShowActivity extends Component
 {
     use Toast;
+    use WithExternalFormPrompt;
     use WithFamiliarityPrompt;
     use WithParticipantsInfoJoinModal;
     use WithUiConfirmModal;
@@ -318,7 +320,7 @@ class ShowActivity extends Component
             $participation->join($activity, $user, $snapshot);
             $this->toastFromSessionStatus();
             $activity->refresh();
-            $this->openParticipantsInfoModalAfterJoin($activity);
+            $this->afterEnrollmentOpenExternalFormIfNeeded($activity, wasDirectJoin: true);
         });
     }
 
@@ -340,6 +342,8 @@ class ShowActivity extends Component
         $this->beginFamiliarityOrRun($activity, 'join_waitlist', function (?array $snapshot) use ($participation, $activity, $user): void {
             $participation->joinWaitlist($activity, $user, $snapshot);
             $this->toastFromSessionStatus();
+            $activity->refresh();
+            $this->afterEnrollmentOpenExternalFormIfNeeded($activity, wasDirectJoin: false);
         });
     }
 
@@ -363,10 +367,14 @@ class ShowActivity extends Component
         };
 
         $this->toastFromSessionStatus();
+        $activity->refresh();
 
         if ($pendingAction === 'join') {
-            $activity->refresh();
-            $this->openParticipantsInfoModalAfterJoin($activity);
+            $this->afterEnrollmentOpenExternalFormIfNeeded($activity, wasDirectJoin: true);
+        }
+
+        if ($pendingAction === 'join_waitlist') {
+            $this->afterEnrollmentOpenExternalFormIfNeeded($activity, wasDirectJoin: false);
         }
     }
 

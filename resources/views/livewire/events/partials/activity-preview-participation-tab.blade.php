@@ -46,6 +46,9 @@
                         </div>
                         @if (auth()->user()?->canModifyEntity($activity))
                             <x-activity.familiarity-summary :familiarity="$participant->familiarity" />
+                            @if (filled($activity->external_form_url))
+                                <x-activity.external-form-roster-status :acknowledged-at="$participant->external_form_acknowledged_at" class="mt-1" />
+                            @endif
                         @endif
                     </x-slot:value>
                 </x-list-item>
@@ -79,6 +82,9 @@
                                 />
                                 @if (auth()->user()?->canModifyEntity($activity))
                                     <x-activity.familiarity-summary :familiarity="$entry->familiarity" />
+                                    @if (filled($activity->external_form_url))
+                                        <x-activity.external-form-roster-status :acknowledged-at="$entry->external_form_acknowledged_at" class="mt-1" />
+                                    @endif
                                 @endif
                             </x-slot:value>
                         </x-list-item>

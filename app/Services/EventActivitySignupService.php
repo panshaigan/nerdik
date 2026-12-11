@@ -12,6 +12,7 @@ use App\Notifications\ActivityParticipantJoinedNotification;
 use App\Notifications\ActivityParticipantLeftNotification;
 use App\Notifications\WaitlistPromotedNotification;
 use App\Services\Notifications\InterestedPlacesThresholdNotifier;
+use App\Support\Activities\ActivityExternalFormUrl;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -108,8 +109,9 @@ class EventActivitySignupService
             $promotedUser = $first->user;
             $familiarity = app(ActivityFamiliarityService::class)->familiarityFromWaitlistEntry($first);
             $first->delete();
+            $payload = app(ActivityFamiliarityService::class)->participantCreatePayload((int) $first->user_id, $familiarity);
             $activity->participants()->create(
-                app(ActivityFamiliarityService::class)->participantCreatePayload((int) $first->user_id, $familiarity)
+                ActivityExternalFormUrl::mergeParticipantCreatePayload($payload, $first->external_form_acknowledged_at)
             );
             $activity->waitlist()->orderBy('position')->get()->each(function ($entry, $index): void {
                 $entry->update(['position' => $index + 1]);
@@ -154,8 +156,9 @@ class EventActivitySignupService
             $familiarity = app(ActivityFamiliarityService::class)->familiarityFromWaitlistEntry($waitlistEntry);
             $waitlistEntry->delete();
             $activity->waitlist()->where('position', '>', $pos)->decrement('position');
+            $payload = app(ActivityFamiliarityService::class)->participantCreatePayload((int) $waitlistEntry->user_id, $familiarity);
             $activity->participants()->create(
-                app(ActivityFamiliarityService::class)->participantCreatePayload((int) $waitlistEntry->user_id, $familiarity)
+                ActivityExternalFormUrl::mergeParticipantCreatePayload($payload, $waitlistEntry->external_form_acknowledged_at)
             );
         });
 

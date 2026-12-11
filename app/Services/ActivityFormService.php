@@ -16,6 +16,7 @@ use App\Models\ActivityLotteryDraw;
 use App\Models\ActivityProposal;
 use App\Models\Event;
 use App\Models\Place;
+use App\Support\Activities\ActivityExternalFormUrl;
 use App\Support\Performance\PersistenceTiming;
 use App\Support\RichText;
 use Illuminate\Support\Arr;
@@ -48,6 +49,7 @@ class ActivityFormService
             ?? ParticipationMode::Open;
         $validated['allows_observers'] = (bool) ($validated['allows_observers'] ?? false);
         $validated['collect_familiarity'] = (bool) ($validated['collect_familiarity'] ?? false);
+        $validated['external_form_url'] = ActivityExternalFormUrl::normalizeStored($validated['external_form_url'] ?? null);
         $validated['is_host_passive'] = (bool) ($validated['is_host_passive'] ?? false);
 
         $payload = Arr::except(

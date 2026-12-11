@@ -100,6 +100,7 @@ class Activity extends Model implements HasMedia
         'duration_in_minutes',
         'allows_observers',
         'collect_familiarity',
+        'external_form_url',
         'host_late_minutes',
         'slug',
     ];

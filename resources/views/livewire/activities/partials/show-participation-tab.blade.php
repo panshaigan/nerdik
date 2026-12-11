@@ -99,6 +99,9 @@
                             </div>
                             @if ($canManageActivity)
                                 <x-activity.familiarity-summary :familiarity="$p->familiarity" />
+                                @if (filled($activity->external_form_url))
+                                    <x-activity.external-form-roster-status :acknowledged-at="$p->external_form_acknowledged_at" class="mt-1" />
+                                @endif
                             @endif
                     </x-slot:value>
                     @if (($canManageActivity || $canMarkParticipantsAbsent || $canSetOthersLate) && (int) $p->user_id !== $hostUserId)
@@ -166,9 +169,14 @@
             @endforelse
             @auth
                 @if (($isParticipant || $canJoin) && ! filled($stateBlockedMessage ?? null))
-                    <div class="mt-6 flex flex-wrap gap-2" data-ui="activity-show-participants-actions">
+                    <div class="mt-6 flex flex-wrap gap-2 justify-center" data-ui="activity-show-participants-actions">
                         @if ($isParticipant)
-                            <x-button type="button" class="btn-error mx-auto" wire:click="leave" spinner="leave">{{ __('ui.activities.leave') }}</x-button>
+                            @if (filled($activity->external_form_url))
+                                <x-button type="button" class="btn-outline" wire:click="reopenExternalFormSheet" spinner="reopenExternalFormSheet" data-ui="activity-external-form-reopen">
+                                    {{ __('ui.activities.external_form_reopen') }}
+                                </x-button>
+                            @endif
+                            <x-button type="button" class="btn-error" wire:click="leave" spinner="leave">{{ __('ui.activities.leave') }}</x-button>
                         @elseif ($canJoin && $activity->isOpenParticipationMode() && ! $isFull)
                             <x-button type="button" class="btn-primary mx-auto" wire:click="join" spinner="join">{{ __('ui.activities.join') }}</x-button>
                         @endif
@@ -227,6 +235,9 @@
                                 </div>
                                 @if ($canManageActivity)
                                     <x-activity.familiarity-summary :familiarity="$entry->familiarity" />
+                                    @if (filled($activity->external_form_url))
+                                        <x-activity.external-form-roster-status :acknowledged-at="$entry->external_form_acknowledged_at" class="mt-1" />
+                                    @endif
                                 @endif
                             </x-slot:value>
                         </x-list-item>
@@ -237,6 +248,11 @@
                 @if (($onWaitlist || $canJoin) && ! filled($stateBlockedMessage ?? null))
                     <div class="mt-6 flex flex-wrap gap-2 justify-end" data-ui="activity-show-waitlist-actions">
                         @if ($onWaitlist)
+                            @if (filled($activity->external_form_url))
+                                <x-button type="button" class="btn-outline" wire:click="reopenExternalFormSheet" spinner="reopenExternalFormSheet" data-ui="activity-external-form-reopen-waitlist">
+                                    {{ __('ui.activities.external_form_reopen') }}
+                                </x-button>
+                            @endif
                             <x-button type="button" class="btn-neutral" wire:click="leaveWaitlist" spinner="leaveWaitlist">{{ __('ui.activities.leave_waitlist') }}</x-button>
                         @elseif ($canJoin && ($usesWaitlistSignup || $isFull))
                             <x-button type="button" class="btn-primary" wire:click="joinWaitlist" spinner="joinWaitlist">{{ __('ui.activities.join_waitlist') }}</x-button>

@@ -57,6 +57,10 @@ class ActivityForm
                 Toggle::make('collect_familiarity')
                     ->label('Collect familiarity')
                     ->helperText('Ask joiners how familiar they are with the activity type, games, mechanics, and settings. Informative only — does not block signup.'),
+                TextInput::make('external_form_url')
+                    ->label('External signup form URL')
+                    ->maxLength(2048)
+                    ->helperText('HTTPS Microsoft Forms or Google Forms link shown after join.'),
                 Toggle::make('is_host_passive')
                     ->required(),
                 Select::make('participation_mode')

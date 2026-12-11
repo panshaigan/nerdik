@@ -10,6 +10,7 @@ use App\Models\Event;
 use App\Models\Place;
 use App\Models\Tag;
 use App\Models\User;
+use App\Rules\ActivityExternalFormUrlRule;
 use App\Services\OrganizerScheduledActivityService;
 use App\Services\PlayerProposalService;
 use App\Services\SlotFormService;
@@ -48,6 +49,8 @@ class CreateScheduledActivityForm extends Component
     public bool $allows_observers = false;
 
     public bool $collect_familiarity = false;
+
+    public ?string $external_form_url = null;
 
     public bool $participationConstrainedBySlots = false;
 
@@ -170,6 +173,7 @@ class CreateScheduledActivityForm extends Component
                 ],
                 'allows_observers' => ['nullable', 'boolean'],
                 'collect_familiarity' => ['nullable', 'boolean'],
+                'external_form_url' => ['nullable', 'string', 'max:2048', new ActivityExternalFormUrlRule],
             ],
             [],
             [
@@ -261,6 +265,7 @@ class CreateScheduledActivityForm extends Component
         $this->lottery_draw_in_hours = 24;
         $this->allows_observers = false;
         $this->collect_familiarity = false;
+        $this->external_form_url = null;
         $this->resetActivityTypeDefault();
         $this->resetValidation();
     }

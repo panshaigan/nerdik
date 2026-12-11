@@ -6,6 +6,7 @@ use App\Models\Activity;
 use App\Models\ActivityUser;
 use App\Models\User;
 use App\Notifications\ActivityRemovedByHostNotification;
+use App\Support\Activities\ActivityExternalFormUrl;
 use Illuminate\Support\Facades\DB;
 
 class ActivityParticipantRosterService
@@ -55,7 +56,9 @@ class ActivityParticipantRosterService
             if ($familiarity !== null) {
                 $payload['familiarity'] = $familiarity;
             }
-            $activity->waitlist()->create($payload);
+            $activity->waitlist()->create(
+                ActivityExternalFormUrl::mergeWaitlistCreatePayload($payload, $participant->external_form_acknowledged_at)
+            );
         });
 
         if ($user instanceof User && $activity !== null) {

@@ -18,6 +18,7 @@ use Livewire\Attributes\On;
 
 trait WithActivityPreviewModal
 {
+    use WithExternalFormPrompt;
     use WithFamiliarityPrompt;
     use WithParticipantsInfoJoinModal;
 
@@ -134,7 +135,13 @@ trait WithActivityPreviewModal
 
         $this->beginFamiliarityOrRun($activity, 'join_preview_waitlist', function (?array $snapshot) use ($participation, $activity, $user): void {
             $participation->joinWaitlist($activity, $user, $snapshot);
-            $this->showPreviewParticipationTab();
+            $activity->refresh();
+            $this->afterEnrollmentOpenExternalFormIfNeeded($activity, wasDirectJoin: false);
+            if (! $this->externalFormModalOpen) {
+                $this->showPreviewParticipationTab();
+            } else {
+                $this->activityPreviewRefreshTick++;
+            }
             $this->toastPreviewParticipationStatus();
         });
     }
@@ -158,10 +165,17 @@ trait WithActivityPreviewModal
             default => null,
         };
 
+        $activity->refresh();
+
         if ($pendingAction === 'join_preview') {
             $this->afterPreviewJoinSucceeded($activity);
-        } else {
-            $this->showPreviewParticipationTab();
+        } elseif ($pendingAction === 'join_preview_waitlist') {
+            $this->afterEnrollmentOpenExternalFormIfNeeded($activity, wasDirectJoin: false);
+            if (! $this->externalFormModalOpen) {
+                $this->showPreviewParticipationTab();
+            } else {
+                $this->activityPreviewRefreshTick++;
+            }
         }
 
         $this->toastPreviewParticipationStatus();
@@ -362,9 +376,9 @@ trait WithActivityPreviewModal
     private function afterPreviewJoinSucceeded(Activity $activity): void
     {
         $activity->refresh();
-        $this->openParticipantsInfoModalAfterJoin($activity);
+        $this->afterEnrollmentOpenExternalFormIfNeeded($activity, wasDirectJoin: true);
 
-        if ($this->participantsInfoModalOpen) {
+        if ($this->externalFormModalOpen || $this->participantsInfoModalOpen) {
             $this->activityPreviewRefreshTick++;
             $this->afterPreviewParticipationChanged();
 

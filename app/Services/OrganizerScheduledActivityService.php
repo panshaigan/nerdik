@@ -9,6 +9,7 @@ use App\Models\Activity;
 use App\Models\Event;
 use App\Models\Slot;
 use App\Models\User;
+use App\Support\Activities\ActivityExternalFormUrl;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -89,6 +90,7 @@ class OrganizerScheduledActivityService
                     : null,
                 'allows_observers' => filter_var($validated['allows_observers'] ?? false, FILTER_VALIDATE_BOOLEAN),
                 'collect_familiarity' => filter_var($validated['collect_familiarity'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                'external_form_url' => ActivityExternalFormUrl::normalizeStored($validated['external_form_url'] ?? null),
                 'duration_in_minutes' => $durationMinutes,
                 'hosting_mode' => Activity::HOSTING_MODE_DRAFT,
             ]);

@@ -16,6 +16,7 @@ use App\Models\Place;
 use App\Models\Slot;
 use App\Models\Tag;
 use App\Models\TagCategory;
+use App\Rules\ActivityExternalFormUrlRule;
 use App\Services\ActivityFormService;
 use App\Services\ActivityHostingModeService;
 use App\Services\ActivitySuggestedBringService;
@@ -120,6 +121,8 @@ class ManageActivityForm extends Component
     public bool $allows_observers = false;
 
     public bool $collect_familiarity = false;
+
+    public ?string $external_form_url = null;
 
     public bool $participationConstrainedBySlots = false;
 
@@ -236,6 +239,7 @@ class ManageActivityForm extends Component
             $this->participation_mode = $activity->participationMode()->value;
             $this->allows_observers = (bool) $activity->allows_observers;
             $this->collect_familiarity = (bool) $activity->collect_familiarity;
+            $this->external_form_url = $activity->external_form_url;
             $this->hosting_mode = (int) ($activity->hosting_mode ?: Activity::HOSTING_MODE_DRAFT);
             $this->initialHostingMode = $this->hosting_mode;
             $this->self_hosted_place_id = $activity->place_id;
@@ -486,7 +490,7 @@ class ManageActivityForm extends Component
             'name', 'description', 'activity_type_id', 'min_participants', 'max_participants',
             'minimum_age', 'maximum_age', 'duration_in_minutes', 'cancellation_deadline_in_hours' => 'main-details',
             'participants_only_description', 'provided_bring_item_ids', 'dismissed_bring_item_ids', 'suggested_bring_extras' => 'minor-details',
-            'lottery_draw_in_hours', 'participation_mode', 'allows_observers', 'collect_familiarity' => 'participation-rules',
+            'lottery_draw_in_hours', 'participation_mode', 'allows_observers', 'collect_familiarity', 'external_form_url' => 'participation-rules',
             'tag_ids', 'new_tags' => 'tags',
             'logo_source', 'selected_tag_media_id', 'gallery_media_id', 'croppedLogo', 'sourceImage' => 'image',
             default => 'hosting-mode',
@@ -717,6 +721,7 @@ class ManageActivityForm extends Component
         $this->participation_mode = $source->participationMode()->value;
         $this->allows_observers = (bool) $source->allows_observers;
         $this->collect_familiarity = (bool) $source->collect_familiarity;
+        $this->external_form_url = $source->external_form_url;
         $this->tag_ids = $source->tags->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
         $this->new_tags = [];
         $this->duplicateSourceActivityId = (int) $source->id;
@@ -1325,6 +1330,7 @@ class ManageActivityForm extends Component
                 },
             ],
             'collect_familiarity' => ['nullable', 'boolean'],
+            'external_form_url' => ['nullable', 'string', 'max:2048', new ActivityExternalFormUrlRule],
             'is_host_passive' => ['nullable', 'boolean'],
             'tag_ids' => ['nullable', 'array'],
             'tag_ids.*' => ['integer', 'exists:tags,id'],

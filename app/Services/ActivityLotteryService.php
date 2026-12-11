@@ -11,6 +11,7 @@ use App\Models\EventEnrollmentWindow;
 use App\Models\User;
 use App\Notifications\WaitlistPromotedNotification;
 use App\Services\Notifications\InterestedPlacesThresholdNotifier;
+use App\Support\Activities\ActivityExternalFormUrl;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -371,8 +372,9 @@ class ActivityLotteryService
         $familiarity = app(ActivityFamiliarityService::class)->familiarityFromWaitlistEntry($entry);
         $entry->delete();
         $activity->waitlist()->where('position', '>', $pos)->decrement('position');
+        $payload = app(ActivityFamiliarityService::class)->participantCreatePayload((int) $entry->user_id, $familiarity);
         $participant = $activity->participants()->create(
-            app(ActivityFamiliarityService::class)->participantCreatePayload((int) $entry->user_id, $familiarity)
+            ActivityExternalFormUrl::mergeParticipantCreatePayload($payload, $entry->external_form_acknowledged_at)
         );
 
         if ($activity->relationLoaded('waitlist')) {

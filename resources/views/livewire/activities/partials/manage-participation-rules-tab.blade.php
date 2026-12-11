@@ -123,4 +123,14 @@
         wire:model="collect_familiarity"
         :hint="__('ui.activities.collect_familiarity')"
     />
+
+    <x-input
+        id="external_form_url"
+        :label="__('ui.activities.external_form_url_label')"
+        wire:model="external_form_url"
+        :hint="__('ui.activities.external_form_url_hint')"
+        type="url"
+        placeholder="https://forms.cloud.microsoft/..."
+    />
+    <x-field-error :messages="$errors->get('external_form_url')" class="mt-1" />
 </div>

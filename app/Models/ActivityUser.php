@@ -15,6 +15,7 @@ class ActivityUser extends Model
         'is_absent',
         'late_minutes',
         'familiarity',
+        'external_form_acknowledged_at',
         'created_by',
         'updated_by',
         'deleted_at',
@@ -25,6 +26,7 @@ class ActivityUser extends Model
         'is_absent' => 'boolean',
         'late_minutes' => 'integer',
         'familiarity' => 'array',
+        'external_form_acknowledged_at' => 'datetime',
         'deleted_at' => 'datetime',
     ];
 

@@ -132,10 +132,20 @@
                 @auth
                     @if ($showPreviewParticipationTab ?? false)
                         @if ($previewActivityParticipation?->isParticipant)
+                            @if (filled($previewActivity?->external_form_url))
+                                <x-button type="button" class="btn-outline btn-sm sm:btn-md" wire:click="reopenExternalFormSheet" spinner="reopenExternalFormSheet">
+                                    {{ __('ui.activities.external_form_reopen') }}
+                                </x-button>
+                            @endif
                             <x-button type="button" class="btn-error btn-sm sm:btn-md" wire:click="leavePreviewActivity" spinner="leavePreviewActivity">
                                 {{ __('ui.activities.leave') }}
                             </x-button>
                         @elseif ($previewActivityParticipation?->onWaitlist)
+                            @if (filled($previewActivity?->external_form_url))
+                                <x-button type="button" class="btn-outline btn-sm sm:btn-md" wire:click="reopenExternalFormSheet" spinner="reopenExternalFormSheet">
+                                    {{ __('ui.activities.external_form_reopen') }}
+                                </x-button>
+                            @endif
                             <x-button type="button" class="btn-neutral btn-sm sm:btn-md" wire:click="leavePreviewWaitlist" spinner="leavePreviewWaitlist">
                                 {{ __('ui.activities.leave_waitlist') }}
                             </x-button>
