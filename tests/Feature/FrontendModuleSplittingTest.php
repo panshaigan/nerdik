@@ -47,6 +47,7 @@ final class FrontendModuleSplittingTest extends TestCase
         $this->assertStringContainsString('#ui-image-crop-modal', $source);
         $this->assertStringContainsString('form[data-activity-form]', $source);
         $this->assertStringContainsString('bootImageCropperFeature', $source);
+        $this->assertStringContainsString('mod?.bootImageCropper?.()', $source);
         $this->assertStringContainsString('[data-browse-date-range]', $source);
         $this->assertStringContainsString('dateRangeLoaderBound', $source);
         $this->assertStringContainsString('openBrowseDateRangePicker', $source);

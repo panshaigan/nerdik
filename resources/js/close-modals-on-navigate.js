@@ -86,7 +86,7 @@ function resetMaryModalDialog(dialog) {
 
 function closeMaryModalsInDocument(root = document, { removeDuringNavigate = false } = {}) {
     root.querySelectorAll('dialog.modal').forEach((dialog) => {
-        if (dialog.id === 'ui-session-expired-modal') {
+        if (dialog.id === 'ui-session-expired-modal' || dialog.id === 'ui-image-crop-modal') {
             return;
         }
 

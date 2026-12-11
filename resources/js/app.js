@@ -294,9 +294,10 @@ function bootImageCropperFeature() {
         return;
     }
 
-    // Import only; image-cropper.js binds document listeners once (event delegation).
-    // Do not re-boot on every MutationObserver pass — that aborts listeners mid file pick.
-    loadOnce('image-cropper', true, () => import('./image-cropper'));
+    // Lazy-load chunk; bootImageCropper is a no-op when listeners are already bound.
+    loadOnce('image-cropper', true, () => import('./image-cropper')).then((mod) => {
+        mod?.bootImageCropper?.();
+    });
 }
 
 function bootFeatureModules() {

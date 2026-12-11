@@ -39,6 +39,20 @@ final class ProfileAvatarCropModalTest extends TestCase
     }
 
     #[Test]
+    public function test_profile_tabs_render_crop_modal_when_only_images_tab_is_loaded(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
+        Livewire::withoutLazyLoading()
+            ->test(ProfileTabs::class)
+            ->set('tab', 'images')
+            ->assertSet('tab', 'images')
+            ->assertSeeHtml('id="ui-image-crop-modal"');
+    }
+
+    #[Test]
     public function test_avatar_form_has_preview_hook_and_intact_submit_form(): void
     {
         $user = User::factory()->create();

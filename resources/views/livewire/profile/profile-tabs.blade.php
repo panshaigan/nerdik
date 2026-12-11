@@ -66,7 +66,7 @@
             </x-tab>
         </x-ui.tabs-with-toolbar>
 
-        @if (isset($loadedTabs['avatar']))
+        @if (isset($loadedTabs['avatar']) || isset($loadedTabs['images']))
             <x-image-crop-modal :title="__('ui.profile.crop_avatar')" />
         @endif
     </div>

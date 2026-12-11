@@ -30,6 +30,7 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString('_nerdikModalStopStack', $source);
         $this->assertStringContainsString('abortStackListeners', $source);
         $this->assertStringContainsString('closeMaryModalsInDocument(document, { removeDuringNavigate: true })', $source);
+        $this->assertStringContainsString("dialog.id === 'ui-image-crop-modal'", $source);
         $this->assertStringContainsString('pinLivewireAlpineRuntime', $source);
         $this->assertStringContainsString('__nerdikLivewireAlpinePinned', $source);
         $this->assertStringContainsString("Object.defineProperty(window, 'Livewire'", $source);
