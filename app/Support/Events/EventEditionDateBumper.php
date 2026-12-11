@@ -10,6 +10,9 @@ use Carbon\CarbonInterface;
 /**
  * Bumps an event datetime by one calendar month for duplicate prefill,
  * preserving local wall-clock time and weekday in the display timezone.
+ *
+ * Weekday correction always advances (never wraps backward) so a start/end
+ * pair such as Saturday–Sunday stays in chronological order.
  */
 final class EventEditionDateBumper
 {
@@ -28,8 +31,9 @@ final class EventEditionDateBumper
         $bumped = $local->copy()->addMonthNoOverflow();
         $bumped->setTime($hour, $minute, $second);
 
-        if ($bumped->dayOfWeek !== $weekday) {
-            $bumped->addDays($weekday - $bumped->dayOfWeek);
+        $daysUntilWeekday = ($weekday - $bumped->dayOfWeek + 7) % 7;
+        if ($daysUntilWeekday !== 0) {
+            $bumped->addDays($daysUntilWeekday);
             $bumped->setTime($hour, $minute, $second);
         }
 

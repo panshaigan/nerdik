@@ -45,6 +45,23 @@ final class EventEditionDateBumperTest extends TestCase
     }
 
     #[Test]
+    public function it_keeps_a_next_day_end_after_the_bumped_start(): void
+    {
+        $start = Carbon::parse('2026-12-19 12:00:00', 'UTC');
+        $end = Carbon::parse('2026-12-20 12:00:00', 'UTC');
+        $this->assertSame(Carbon::SATURDAY, $start->timezone(display_timezone())->dayOfWeek);
+        $this->assertSame(Carbon::SUNDAY, $end->timezone(display_timezone())->dayOfWeek);
+
+        $bumpedStart = $this->bumper->bump($start);
+        $bumpedEnd = $this->bumper->bump($end);
+
+        $this->assertTrue($bumpedEnd->greaterThan($bumpedStart));
+        $this->assertSame(Carbon::SATURDAY, $bumpedStart->dayOfWeek);
+        $this->assertSame(Carbon::SUNDAY, $bumpedEnd->dayOfWeek);
+        $this->assertTrue($bumpedStart->copy()->addDay()->equalTo($bumpedEnd));
+    }
+
+    #[Test]
     public function it_formats_datetime_local_in_display_timezone(): void
     {
         $original = Carbon::parse('2026-06-15 17:00:00', 'UTC');
