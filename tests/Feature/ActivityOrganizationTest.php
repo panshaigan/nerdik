@@ -85,6 +85,7 @@ class ActivityOrganizationTest extends TestCase
 
         $organization = Organization::query()->where('name', 'Brand New Guild')->first();
         $this->assertNotNull($organization);
+        $this->assertSame($organization->id, $user->fresh()->organization_id);
         $this->assertDatabaseHas('activities', [
             'name' => 'New Org Activity',
             'organization_id' => $organization->id,

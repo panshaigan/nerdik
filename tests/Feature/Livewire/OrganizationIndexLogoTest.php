@@ -39,6 +39,7 @@ final class OrganizationIndexLogoTest extends TestCase
 
         $organization = Organization::query()->where('name', 'Generated Logo Org')->first();
         $this->assertNotNull($organization);
+        $this->assertSame($organization->id, $user->fresh()->organization_id);
         $this->assertSame(OrganizationLogoSource::Generated, $organization->logo_source);
         $this->assertSame('GLO', $organization->acronym);
         $this->assertSame('#ff0000', $organization->logo_bg_color);

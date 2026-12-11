@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\Organizations\AssignOrganizationCreatorMembership;
 use App\Actions\Organizations\ResolveOrganizationLogoUrl;
 use App\Enums\OrganizationLogoSource;
 use App\Models\Concerns\PrunesExpiredSoftDeletes;
@@ -17,6 +18,14 @@ use Illuminate\Support\Facades\Storage;
 class Organization extends Model
 {
     use HasAutoSlug, HasEntityLinks, HasFactory, HasMetaColumns, PrunesExpiredSoftDeletes, SoftDeletes;
+
+    #[\Override]
+    protected static function booted(): void
+    {
+        static::created(function (Organization $organization): void {
+            app(AssignOrganizationCreatorMembership::class)($organization);
+        });
+    }
 
     #[\Override]
     public function getRouteKeyName(): string
