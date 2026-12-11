@@ -34,7 +34,7 @@ final class ActivityExternalFormUrlTest extends TestCase
     {
         $microsoft = ActivityExternalFormUrl::embedUrl(self::MICROSOFT_FORM);
         $this->assertStringContainsString('embed=true', $microsoft);
-        $this->assertStringContainsString('route=shorturl', $microsoft);
+        $this->assertStringNotContainsString('route=shorturl', $microsoft);
 
         $google = ActivityExternalFormUrl::embedUrl(self::GOOGLE_FORM);
         $this->assertStringContainsString('embedded=true', $google);

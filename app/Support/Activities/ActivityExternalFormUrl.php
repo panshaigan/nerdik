@@ -84,9 +84,8 @@ final class ActivityExternalFormUrl
         }
 
         if (in_array($host, ['forms.office.com', 'forms.cloud.microsoft'], true)) {
-            if (! array_key_exists('embed', $query)) {
-                $query['embed'] = 'true';
-            }
+            $query['embed'] = 'true';
+            unset($query['route']);
         }
 
         if ($host === 'docs.google.com') {
@@ -101,7 +100,7 @@ final class ActivityExternalFormUrl
         }
         $rebuilt .= $parsed['path'] ?? '';
         if ($query !== []) {
-            $rebuilt .= '?'.http_build_query($query);
+            $rebuilt .= '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
         }
         if (isset($parsed['fragment']) && $parsed['fragment'] !== '') {
             $rebuilt .= '#'.$parsed['fragment'];

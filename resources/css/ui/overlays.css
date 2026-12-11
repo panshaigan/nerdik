@@ -227,3 +227,40 @@ html:not(.ui-collapse-motion-ready) :is(
     margin: -2rem -1rem;
     padding: 2rem 1rem;
 }
+
+/**
+ * External signup form sheet: mobile browsers default iframes to 300×150 unless the host
+ * gets an explicit flex min-height. Strip embed quirks via ActivityExternalFormUrl::embedUrl().
+ */
+.ui-overlay-shell.modal-box.ui-external-form-prompt-sheet > div:has([data-ui='external-form-prompt']) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: min(70dvh, calc(100svh - 11rem));
+}
+
+.ui-external-form-prompt {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-height: 0;
+}
+
+.ui-external-form-prompt-iframe-host {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: min(60dvh, calc(100svh - 16rem));
+    overflow: hidden;
+    border-radius: var(--rounded-box, 1rem);
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 15%, transparent);
+    background-color: var(--color-base-100);
+}
+
+.ui-external-form-prompt-iframe {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: min(60dvh, calc(100svh - 16rem));
+    border: 0;
+}

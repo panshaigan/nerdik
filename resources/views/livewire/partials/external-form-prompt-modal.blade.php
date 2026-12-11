@@ -1,32 +1,33 @@
 <x-modal
     wire:model="externalFormModalOpen"
-    box-class="overflow-x-hidden ui-modal-surface ui-overlay-shell ui-overlay-sheet !max-w-xl w-full"
+    box-class="overflow-x-hidden ui-modal-surface ui-overlay-shell ui-overlay-sheet ui-external-form-prompt-sheet !max-w-xl w-full"
     class="backdrop-blur modal-bottom md:modal-end"
     data-ui="external-form-prompt-modal"
     :title="__('ui.activities.external_form_modal_title')"
     persistent
     separator
 >
-    <div class="space-y-3" data-ui="external-form-prompt">
+    <div class="ui-external-form-prompt" data-ui="external-form-prompt">
         <p class="text-sm text-base-content/70">{{ __('ui.activities.external_form_modal_intro') }}</p>
 
         @if ($externalFormOpenInTabUrl !== '')
-            <p class="text-sm">
-                <a
-                    href="{{ $externalFormOpenInTabUrl }}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="link link-primary"
-                >{{ __('ui.activities.external_form_open_in_tab') }}</a>
-            </p>
+            <a
+                href="{{ $externalFormOpenInTabUrl }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-outline btn-sm w-full sm:w-auto"
+                data-ui="external-form-open-tab"
+            >{{ __('ui.activities.external_form_open_in_tab') }}</a>
         @endif
 
         @if ($externalFormIframeSrc !== '')
-            <div class="min-h-[70vh] w-full overflow-hidden rounded-lg border border-base-300 bg-base-100" wire:ignore>
+            <div class="ui-external-form-prompt-iframe-host" wire:ignore>
                 <iframe
                     src="{{ $externalFormIframeSrc }}"
                     title="{{ __('ui.activities.external_form_modal_title') }}"
-                    class="h-[70vh] w-full border-0"
+                    class="ui-external-form-prompt-iframe"
+                    width="100%"
+                    height="100%"
                     loading="lazy"
                     allowfullscreen
                 ></iframe>

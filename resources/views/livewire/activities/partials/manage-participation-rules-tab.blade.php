@@ -132,5 +132,4 @@
         type="url"
         placeholder="https://forms.cloud.microsoft/..."
     />
-    <x-field-error :messages="$errors->get('external_form_url')" class="mt-1" />
 </div>
