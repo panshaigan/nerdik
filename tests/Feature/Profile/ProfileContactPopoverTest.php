@@ -296,7 +296,11 @@ class ProfileContactPopoverTest extends TestCase
     public function test_organization_contact_popover_shows_empty_members_message(): void
     {
         $viewer = User::factory()->create();
-        $organization = Organization::factory()->create();
+        $creator = User::factory()->create(['organization_id' => null]);
+        $organization = Organization::withoutEvents(fn () => Organization::factory()->create([
+            'created_by' => $creator->id,
+            'updated_by' => $creator->id,
+        ]));
 
         Livewire::actingAs($viewer)
             ->test(OrganizationContactPopover::class, [
