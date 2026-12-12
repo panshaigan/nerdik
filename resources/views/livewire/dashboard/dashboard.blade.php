@@ -1,5 +1,10 @@
 <div class="p-1">
-    <x-page-header :title="__('ui.dashboard.title')"/>
+    <h1
+        class="font-display my-5 text-xl font-medium leading-tight text-glow-base-100 sm:mx-6 sm:text-4xl lg:mx-8"
+        data-ui="dashboard-title"
+    >
+        {{ __('ui.dashboard.title') }}
+    </h1>
     <div class="max-w-7xl mx-auto space-y-8 sm:px-6 lg:px-8">
         @if ($platformStats !== null && $platformStatsUrls !== null)
             @include('livewire.dashboard.partials.admin-platform-stats', [
