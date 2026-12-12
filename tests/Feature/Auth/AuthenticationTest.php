@@ -55,6 +55,7 @@ class AuthenticationTest extends TestCase
         $this->get(route('login', ['return' => $returnPath]))
             ->assertOk();
 
+        $this->assertSame($returnPath, session('auth.login_return'));
         $this->assertSame(url($returnPath), session('url.intended'));
 
         Volt::test('pages.auth.login')

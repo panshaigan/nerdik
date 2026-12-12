@@ -9,10 +9,22 @@ test('player joins an activity from the event plan preview', async ({ page }) =>
     await page.goto(`${fixtures.event.path}?tab=plan`);
     await waitForLivewireIdle(page);
 
-    await page
-        .locator('[data-ui="event-show-slots"]')
-        .getByRole('button', { name: fixtures.activity.name, exact: true })
-        .click();
+    const slots = page.locator('[data-ui="event-show-slots"]');
+    await expect(slots).toBeVisible({ timeout: 20_000 });
+
+    const card = slots.locator('[data-ui="event-show-slot"]').filter({
+        has: page.locator('[data-ui="event-show-slot-title-link"]', { hasText: fixtures.activity.name }),
+    });
+    await expect(card).toBeAttached({ timeout: 20_000 });
+
+    const preview = card.locator('[data-ui="event-show-slot-open-activity-preview"]');
+
+    if (!await preview.isVisible()) {
+        const collapse = card.locator('xpath=ancestor::*[contains(@class,"collapse")][1]');
+        await collapse.locator('.collapse-title').click();
+    }
+
+    await preview.click();
     await expect(page.locator('[data-ui="event-activity-preview-modal"]')).toBeVisible();
 
     const actions = page.locator('[data-ui="event-activity-preview-actions"]');

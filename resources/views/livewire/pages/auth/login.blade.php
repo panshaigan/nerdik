@@ -22,6 +22,7 @@ new #[Layout('layouts.guest')] class extends Component
     {
         $this->returnUrl = $this->returnUrlFromRequest();
         if ($this->returnUrl !== null) {
+            session(['auth.login_return' => $this->returnUrl]);
             Redirect::setIntendedUrl(url($this->returnUrl));
         }
     }
@@ -37,8 +38,9 @@ new #[Layout('layouts.guest')] class extends Component
 
         Session::regenerate();
 
-        $intended = $this->returnUrlFromRequest()
-            ?? safe_return_url($this->returnUrl)
+        $intended = safe_return_url($this->returnUrl)
+            ?? $this->returnUrlFromRequest()
+            ?? safe_return_url(session()->pull('auth.login_return'))
             ?? safe_return_url(session()->pull('url.intended'));
 
         $this->redirect($intended ?? route('dashboard', absolute: false));
