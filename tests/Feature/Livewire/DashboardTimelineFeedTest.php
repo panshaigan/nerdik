@@ -16,6 +16,17 @@ class DashboardTimelineFeedTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Freeze early in the week so in-week fixtures stay valid regardless of CI weekday.
+        $timezone = display_timezone();
+        $this->travelTo(
+            now()->setTimezone($timezone)->startOfWeek()->setTime(10, 0)->utc()->toDateTimeString()
+        );
+    }
+
     public function test_all_upcoming_feed_omits_listings_already_shown_in_this_week(): void
     {
         $viewer = User::factory()->create();

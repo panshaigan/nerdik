@@ -11,7 +11,6 @@ use App\Models\Event;
 use App\Models\Slot;
 use App\Models\Tag;
 use App\Models\User;
-use App\Support\Ui\ListingCardPicture;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Support\AttachesFixtureMedia;
@@ -31,6 +30,7 @@ class ShowEventPlanTabCoverPicturesTest extends TestCase
         $media = $this->attachTagSampleMedia($tag);
 
         $activity = Activity::factory()->scheduled()->create([
+            'name' => 'Plan Cover Activity',
             'created_by' => $owner->id,
             'updated_by' => $owner->id,
             'logo_source' => ActivityLogoSource::Tag,
@@ -47,11 +47,9 @@ class ShowEventPlanTabCoverPicturesTest extends TestCase
         $component = Livewire::withoutLazyLoading()
             ->test(EventShowPlanTab::class, ['eventId' => $event->id]);
 
-        $component->assertViewHas('activityCoverPicturesById', function (array $pictures) use ($activity): bool {
-            $picture = $pictures[(int) $activity->id] ?? null;
-
-            return $picture instanceof ListingCardPicture
-                && $picture->hasDisplayableImage();
-        });
+        $component
+            ->assertSee('Plan Cover Activity')
+            ->assertSeeHtml('<picture')
+            ->assertSeeHtml('/'.$media->id.'/');
     }
 }
