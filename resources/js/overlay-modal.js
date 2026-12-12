@@ -9,30 +9,83 @@ const logicalStack = [];
 /** @type {WeakSet<HTMLDialogElement>} */
 const reorderingDialogs = new WeakSet();
 
+/**
+ * Indexes vacated by a dialog node Livewire just swapped out. The replacement
+ * node is inserted there so a morph cannot become "newer" than a shelf that
+ * opened on top of it. Cleared on the next microtask so a later, real open
+ * still appends.
+ *
+ * @type {number[]}
+ */
+const replacementSlots = [];
+
+let replacementSlotClearQueued = false;
+
+let restackGeneration = 0;
+
+/** @type {HTMLDialogElement | null} */
+let lastShownDialog = null;
+
 let morphHookRegistered = false;
+
+function armReplacementSlot(index) {
+    replacementSlots.push(index);
+
+    if (replacementSlotClearQueued) {
+        return;
+    }
+
+    replacementSlotClearQueued = true;
+
+    queueMicrotask(() => {
+        replacementSlots.length = 0;
+        replacementSlotClearQueued = false;
+    });
+}
+
+function takeReplacementSlot() {
+    if (replacementSlots.length === 0) {
+        return null;
+    }
+
+    return replacementSlots.shift();
+}
+
+function forgetLastShown(dialog) {
+    if (lastShownDialog === dialog) {
+        lastShownDialog = null;
+    }
+}
 
 function pruneLogicalStack() {
     for (let i = logicalStack.length - 1; i >= 0; i -= 1) {
         if (! logicalStack[i].isConnected) {
-            logicalStack.splice(i, 1);
+            const [removed] = logicalStack.splice(i, 1);
+            forgetLastShown(removed);
+            armReplacementSlot(i);
         }
     }
 }
 
-function addToLogicalStack(dialog, { promote = true } = {}) {
+/**
+ * @returns {boolean} True when the dialog was not already tracked.
+ */
+function addToLogicalStack(dialog) {
     pruneLogicalStack();
 
-    const existingIndex = logicalStack.indexOf(dialog);
-
-    if (existingIndex !== -1) {
-        if (! promote) {
-            return;
-        }
-
-        logicalStack.splice(existingIndex, 1);
+    if (logicalStack.includes(dialog)) {
+        return false;
     }
 
-    logicalStack.push(dialog);
+    const slot = takeReplacementSlot();
+
+    if (slot === null) {
+        logicalStack.push(dialog);
+    } else {
+        logicalStack.splice(Math.min(slot, logicalStack.length), 0, dialog);
+    }
+
+    return true;
 }
 
 function removeFromLogicalStack(dialog) {
@@ -40,6 +93,11 @@ function removeFromLogicalStack(dialog) {
 
     if (existingIndex !== -1) {
         logicalStack.splice(existingIndex, 1);
+        forgetLastShown(dialog);
+
+        if (! dialog.isConnected) {
+            armReplacementSlot(existingIndex);
+        }
     }
 
     pruneLogicalStack();
@@ -53,6 +111,49 @@ function overlayDialogs() {
 
 function openOverlayDialogs() {
     return overlayDialogs().filter((dialog) => dialog.open);
+}
+
+function trackedOpenDialogs() {
+    pruneLogicalStack();
+
+    return logicalStack.filter((dialog) => dialog.isConnected && dialog.open);
+}
+
+/**
+ * `dialog.open` is also true for a non-modal dialog (the open attribute set
+ * without showModal()). Only `:modal` is in the Top Layer, above z-index.
+ */
+function isTopLayerModal(dialog) {
+    if (!(dialog instanceof HTMLDialogElement) || ! dialog.open) {
+        return false;
+    }
+
+    try {
+        return dialog.matches(':modal');
+    } catch {
+        return true;
+    }
+}
+
+/**
+ * True when a later showModal() painted an older shelf above a newer one, or
+ * a dialog is open without entering the Top Layer.
+ */
+function topLayerNeedsRepair() {
+    const tracked = trackedOpenDialogs();
+
+    if (tracked.length === 0) {
+        return false;
+    }
+
+    if (tracked.some((dialog) => ! isTopLayerModal(dialog))) {
+        return true;
+    }
+
+    return lastShownDialog instanceof HTMLDialogElement
+        && lastShownDialog.isConnected
+        && lastShownDialog.open
+        && lastShownDialog !== tracked[tracked.length - 1];
 }
 
 export function isTopOverlayDialog(dialog) {
@@ -124,54 +225,117 @@ export function listenOverlayModalStack(handler, element = null) {
 }
 
 export function abortOverlayModalStackListeners() {
+    restackGeneration += 1;
+    lastShownDialog = null;
+    replacementSlots.length = 0;
     [...stackAborts].forEach((abort) => abort.abort());
     logicalStack.length = 0;
 }
 
-function showModalSafely(dialog) {
-    if (!(dialog instanceof HTMLDialogElement) || dialog.open) {
-        return dialog instanceof HTMLDialogElement && dialog.open;
-    }
+/**
+ * @param {HTMLDialogElement} dialog
+ */
+function reopenInTopLayer(dialog) {
+    reorderingDialogs.add(dialog);
 
     try {
+        if (dialog.open) {
+            dialog.close();
+        }
+
         dialog.showModal();
+        lastShownDialog = dialog;
 
         return true;
     } catch {
         return false;
+    } finally {
+        reorderingDialogs.delete(dialog);
+    }
+}
+
+function showModalSafely(dialog) {
+    if (!(dialog instanceof HTMLDialogElement) || ! dialog.isConnected) {
+        return false;
+    }
+
+    if (isTopLayerModal(dialog)) {
+        return true;
+    }
+
+    return reopenInTopLayer(dialog);
+}
+
+/**
+ * Close and showModal every tracked dialog from oldest to newest so the
+ * newest shelf is the last one in the Top Layer. Also rebuilds compositor
+ * layers when backdrop-filter left an older dialog painted on top.
+ */
+function replayTopLayer() {
+    pruneLogicalStack();
+
+    const tracked = logicalStack.filter((dialog) => dialog.isConnected);
+
+    if (tracked.length === 0) {
+        return;
+    }
+
+    if (tracked.length === 1 && isTopLayerModal(tracked[0]) && lastShownDialog === tracked[0]) {
+        return;
+    }
+
+    tracked.forEach((dialog) => {
+        reorderingDialogs.add(dialog);
+    });
+
+    try {
+        tracked.forEach((dialog) => {
+            if (! dialog.isConnected) {
+                return;
+            }
+
+            try {
+                if (dialog.open) {
+                    dialog.close();
+                }
+
+                dialog.showModal();
+                lastShownDialog = dialog;
+            } catch {
+                // Detached or not yet in the document.
+            }
+        });
+    } finally {
+        tracked.forEach((dialog) => {
+            reorderingDialogs.delete(dialog);
+        });
     }
 }
 
 /**
- * After a lower dialog re-enters the Top Layer, re-promote any open dialogs
- * above it in logicalStack so newer modals stay painted on top.
+ * Run after same-turn showModal retries. Replays only when a later showModal
+ * left an older shelf above the logical top.
  */
-function restoreTopLayerAbove(dialog) {
-    pruneLogicalStack();
+function scheduleTopLayerRestack() {
+    const generation = ++restackGeneration;
 
-    const index = logicalStack.indexOf(dialog);
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            if (generation !== restackGeneration) {
+                return;
+            }
 
-    if (index === -1 || index === logicalStack.length - 1) {
-        return;
-    }
+            if (! topLayerNeedsRepair()) {
+                return;
+            }
 
-    const above = logicalStack.slice(index + 1).filter((item) => item.open);
-
-    above.forEach((item) => {
-        reorderingDialogs.add(item);
-
-        try {
-            item.close();
-            item.showModal();
-        } catch {
-            // Ignore dialogs detached or invalidated mid-morph.
-        } finally {
-            reorderingDialogs.delete(item);
-        }
+            replayTopLayer();
+            bumpOverlayModalStack();
+        });
     });
 }
 
-export function syncOverlayDialog(dialog, shouldOpen, nextTick, { promote = true } = {}) {
+export function syncOverlayDialog(dialog, shouldOpen, nextTick) {
     if (!(dialog instanceof HTMLDialogElement)) {
         return Promise.resolve();
     }
@@ -192,13 +356,17 @@ export function syncOverlayDialog(dialog, shouldOpen, nextTick, { promote = true
         return Promise.resolve();
     }
 
-    addToLogicalStack(dialog, { promote });
+    const newlyAdded = addToLogicalStack(dialog);
 
     const tryOpen = () => {
         const opened = showModalSafely(dialog);
 
-        if (opened) {
-            restoreTopLayerAbove(dialog);
+        if (opened && (newlyAdded || topLayerNeedsRepair())) {
+            replayTopLayer();
+        }
+
+        if (topLayerNeedsRepair() || (opened && newlyAdded)) {
+            scheduleTopLayerRestack();
         }
 
         bumpOverlayModalStack();
@@ -216,16 +384,7 @@ export function syncOverlayDialog(dialog, shouldOpen, nextTick, { promote = true
 
     if (typeof nextTick === 'function') {
         return Promise.resolve(nextTick()).then(() => {
-            if (dialog.open) {
-                restoreTopLayerAbove(dialog);
-                bumpOverlayModalStack();
-
-                return;
-            }
-
-            retry();
-
-            if (! dialog.open) {
+            if (! tryOpen()) {
                 requestAnimationFrame(retry);
             }
         });
@@ -237,7 +396,7 @@ export function syncOverlayDialog(dialog, shouldOpen, nextTick, { promote = true
 }
 
 export function recoverOverlayDialog(dialog, nextTick) {
-    return syncOverlayDialog(dialog, true, nextTick, { promote: false });
+    return syncOverlayDialog(dialog, true, nextTick);
 }
 
 function registerLivewireMorphHook() {
@@ -247,9 +406,9 @@ function registerLivewireMorphHook() {
 
     morphHookRegistered = true;
 
-    // Livewire renders <dialog class="modal"> without `open`; keep `open` on
-    // already-open dialogs during morph so they don't close and re-promote over
-    // newer Top Layer dialogs.
+    // Livewire renders <dialog class="modal"> without `open`. Copying `open`
+    // onto the incoming node keeps an already-modal dialog from dialog.close()
+    // during morph, which would showModal() it again above a newer shelf.
     window.Livewire.hook('morph.updating', ({ el, toEl }) => {
         if (
             el instanceof HTMLDialogElement

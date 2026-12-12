@@ -83,7 +83,9 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString("window.Livewire.hook('morph.updating'", $source);
         $this->assertStringContainsString("toEl.setAttribute('open'", $source);
         $this->assertStringContainsString('function recoverOverlayDialog', $source);
-        $this->assertStringContainsString('function restoreTopLayerAbove', $source);
+        $this->assertStringContainsString('function replayTopLayer', $source);
+        $this->assertStringContainsString('function scheduleTopLayerRestack', $source);
+        $this->assertStringContainsString("matches(':modal')", $source);
         $this->assertStringContainsString('recoverDialog: recoverOverlayDialog', $source);
         $this->assertStringContainsString('forgetDialog: forgetOverlayDialog', $source);
         $this->assertStringContainsString('isReordering: isReorderingOverlayDialog', $source);
