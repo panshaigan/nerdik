@@ -34,6 +34,7 @@ use App\View\Components\Modal;
 use App\View\Components\Popover;
 use App\View\Components\Tab;
 use App\View\Components\ThemeToggle;
+use App\View\Components\Toast;
 use App\View\Composers\SeoComposer;
 use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -174,6 +175,7 @@ class AppServiceProvider extends ServiceProvider
             Blade::component('tab', Tab::class);
             Blade::component('collapse', Collapse::class);
             Blade::component('popover', Popover::class);
+            Blade::component('toast', Toast::class);
 
             // Livewire's @entangle compiles to window.Livewire.find(id), which is
             // undefined when Alpine inits before the component is registered (SPA

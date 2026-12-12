@@ -169,7 +169,16 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString('<script data-navigate-once>', $source);
         $this->assertStringContainsString('__nerdikToastLivewireHook', $source);
         $this->assertStringContainsString('encodeURIComponent(notificationId)', $source);
+        $this->assertStringContainsString('popover="manual"', $source);
+        $this->assertStringContainsString('promoteToTopLayer', $source);
+        $this->assertStringContainsString('showPopover', $source);
         $this->assertMatchesRegularExpression('/@endpersist\s*<script data-navigate-once>/', $source);
+
+        $html = Blade::render('<x-toast />');
+
+        $this->assertStringContainsString('popover="manual"', $html);
+        $this->assertStringContainsString('promoteToTopLayer', $html);
+        $this->assertStringNotContainsString('delay for DOM initiation', $html);
     }
 
     public function test_collapse_associates_heading_with_checkbox(): void

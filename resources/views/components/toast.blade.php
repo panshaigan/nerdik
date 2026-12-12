@@ -30,10 +30,31 @@
                 this.initialProgress = this.progress;
                 this.startTime = Date.now();
 
-                setTimeout(() => this.show = true, 50);
+                setTimeout(() => {
+                    this.show = true;
+                    this.$nextTick(() => this.promoteToTopLayer());
+                }, 50);
 
                 this.startProgress();
                 this.startCloseTimer();
+            },
+
+            promoteToTopLayer() {
+                const el = this.$refs.toast;
+
+                if (! this.show || ! el || typeof el.showPopover !== 'function') {
+                    return;
+                }
+
+                try {
+                    if (el.matches(':popover-open')) {
+                        el.hidePopover();
+                    }
+
+                    el.showPopover();
+                } catch {
+                    // Popover API unavailable or the node is detached mid-navigate.
+                }
             },
 
             startProgress() {
@@ -87,6 +108,18 @@
             close() {
                 this.show = false;
                 this.clearTimers();
+
+                const el = this.$refs.toast;
+
+                if (el && typeof el.hidePopover === 'function') {
+                    try {
+                        if (el.matches(':popover-open')) {
+                            el.hidePopover();
+                        }
+                    } catch {
+                        // Already closed or detached.
+                    }
+                }
             },
 
             clearTimers() {
@@ -119,9 +152,13 @@
             },
         }"
         @mary-toast.window="start($event.detail.toast)"
+        @nerdik-modal-stack.window="if (show) promoteToTopLayer()"
     >
         <div
-            class="toast !whitespace-normal rounded-box fixed cursor-pointer z-[999] overflow-hidden"
+            x-ref="toast"
+            popover="manual"
+            data-ui="app-toast"
+            class="toast ui-app-toast !whitespace-normal rounded-box fixed cursor-pointer overflow-hidden"
             :class="toast.position || '{{ $position }}'"
             x-show="show"
             @mouseenter="pause()"

@@ -126,6 +126,68 @@
 }
 
 /**
+ * Mary toasts must paint in the Top Layer above native <dialog class="modal">
+ * overlay shelves. popover="manual" does that; these unlayered rules beat the
+ * UA [popover] stylesheet (inset: 0; margin: auto) so DaisyUI toast placement
+ * still applies.
+ */
+.toast.ui-app-toast[popover] {
+    position: fixed;
+    inset-inline: auto 1rem;
+    top: auto;
+    bottom: 1rem;
+    z-index: 2147483647;
+    display: flex;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: none;
+    background-color: transparent;
+    color: inherit;
+    translate: var(--toast-x, 0) var(--toast-y, 0);
+}
+
+.toast.ui-app-toast[popover]:popover-open {
+    display: flex;
+}
+
+.toast.ui-app-toast[popover].toast-start {
+    --toast-x: 0;
+    inset-inline: 1rem auto;
+}
+
+.toast.ui-app-toast[popover].toast-center {
+    --toast-x: -50%;
+    inset-inline: 50%;
+}
+
+.toast.ui-app-toast[popover].toast-end {
+    --toast-x: 0;
+    inset-inline: auto 1rem;
+}
+
+.toast.ui-app-toast[popover].toast-bottom {
+    --toast-y: 0;
+    top: auto;
+    bottom: 1rem;
+}
+
+.toast.ui-app-toast[popover].toast-middle {
+    --toast-y: -50%;
+    top: 50%;
+    bottom: auto;
+}
+
+.toast.ui-app-toast[popover].toast-top {
+    --toast-y: 0;
+    top: 1rem;
+    bottom: auto;
+}
+
+/**
  * Overlay sheets: bottom sheet on small screens, right shelf from md up.
  * Pair with DaisyUI `modal-bottom md:modal-end` on the dialog.
  * Used by listing previews, feedback, and user/organization contact popups.
