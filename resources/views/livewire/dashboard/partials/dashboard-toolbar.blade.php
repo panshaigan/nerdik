@@ -51,6 +51,15 @@
             spinner="toggleGroupsPanel"
             data-ui="dashboard-action-groups"
         />
+
+        <x-button
+            :link="route('profile')"
+            wire:navigate
+            class="btn-ghost btn-sm"
+            icon="o-cog-6-tooth"
+            :label="__('ui.nav.account_settings')"
+            data-ui="dashboard-action-account-settings"
+        />
     </div>
 
     @if ($groupsPanelOpen)

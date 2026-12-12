@@ -21,6 +21,13 @@ class MyGroups extends Component
 
     public string $description = '';
 
+    public function mount(): void
+    {
+        if (request()->boolean('create')) {
+            $this->openCreateModal();
+        }
+    }
+
     public function openCreateModal(): void
     {
         $this->reset(['name', 'description']);

@@ -73,10 +73,18 @@
         <x-button
             :link="route('groups.index')"
             wire:navigate
-            class="btn-primary btn-sm"
+            class="btn-ghost btn-sm"
             icon="o-magnifying-glass"
             :label="__('ui.dashboard.find_groups')"
             data-ui="dashboard-groups-find"
+        />
+        <x-button
+            :link="route('groups.index', ['create' => 1])"
+            wire:navigate
+            class="btn-primary btn-sm"
+            icon="o-plus"
+            :label="__('ui.groups.create')"
+            data-ui="dashboard-groups-create"
         />
     </div>
 </div>
