@@ -383,7 +383,6 @@ class EventShowProposalsTab extends Component
         }
 
         $decisions->unignore($proposal);
-        $this->dispatch('event-show-shell-refresh');
         $this->success(__('ui.status.proposal_unignored'));
     }
 

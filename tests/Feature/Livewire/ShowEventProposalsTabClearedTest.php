@@ -160,7 +160,8 @@ class ShowEventProposalsTabClearedTest extends TestCase
         Livewire::actingAs($owner)
             ->test(EventShowProposalsTab::class, ['eventId' => $event->id])
             ->call('unignoreProposal', $proposal->id)
-            ->assertHasNoErrors();
+            ->assertHasNoErrors()
+            ->assertNotDispatched('event-show-shell-refresh');
 
         $fresh = $proposal->fresh();
         $this->assertNull($fresh->ignored_at);
