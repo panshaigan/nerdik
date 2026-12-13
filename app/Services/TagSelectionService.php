@@ -132,13 +132,35 @@ class TagSelectionService
     /**
      * Include tag IDs reachable via `tag_relations` (tag_id → related_tag_id).
      *
+     * Related tags whose category is already occupied by a selected tag are not attached,
+     * but are still traversed so deeper genre/setting links remain reachable.
+     *
      * @param  list<int>  $tagIds
      * @return list<int>
      */
     public function expandTagIdsViaRelations(array $tagIds): array
     {
         $all = array_values(array_unique($tagIds));
+        if ($all === []) {
+            return [];
+        }
+
+        $categoryByTagId = DB::table('tags')
+            ->whereIn('id', $all)
+            ->pluck('tag_category_id', 'id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $occupiedCategoryIds = [];
+        foreach ($all as $id) {
+            $categoryId = $categoryByTagId[$id] ?? null;
+            if ($categoryId !== null && $categoryId > 0) {
+                $occupiedCategoryIds[$categoryId] = true;
+            }
+        }
+
         $queue = $all;
+        $visited = array_fill_keys($all, true);
 
         while (! empty($queue)) {
             $chunk = $queue;
@@ -150,10 +172,33 @@ class TagSelectionService
                 ->map(fn ($id) => (int) $id)
                 ->all();
 
+            $missingCategoryIds = array_values(array_diff($linkedIds, array_keys($categoryByTagId)));
+            if ($missingCategoryIds !== []) {
+                $fetched = DB::table('tags')
+                    ->whereIn('id', $missingCategoryIds)
+                    ->pluck('tag_category_id', 'id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
+                foreach ($fetched as $tagId => $categoryId) {
+                    $categoryByTagId[(int) $tagId] = $categoryId;
+                }
+            }
+
             foreach ($linkedIds as $id) {
-                if (! in_array($id, $all, true)) {
-                    $all[] = $id;
-                    $queue[] = $id;
+                if (isset($visited[$id])) {
+                    continue;
+                }
+                $visited[$id] = true;
+                $queue[] = $id;
+
+                $categoryId = $categoryByTagId[$id] ?? 0;
+                if ($categoryId > 0 && isset($occupiedCategoryIds[$categoryId])) {
+                    continue;
+                }
+
+                $all[] = $id;
+                if ($categoryId > 0) {
+                    $occupiedCategoryIds[$categoryId] = true;
                 }
             }
         }

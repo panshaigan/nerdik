@@ -286,6 +286,35 @@ export function initActivityTagPicker(root) {
         pendingNew = pendingNew.filter((t) => Number(t.category_id) !== cid);
     }
 
+    function clearAutoSelectionsForCategory(catId) {
+        const cid = Number(catId);
+        [...autoSelected].forEach((id) => {
+            if (explicitSelected.has(id)) {
+                return;
+            }
+            const t = byId.get(id);
+            if (t && Number(t.category_id) === cid) {
+                selected.delete(id);
+                autoSelected.delete(id);
+            }
+        });
+    }
+
+    function categoryHasExplicitOrPending(catId) {
+        const cid = Number(catId);
+        if (cid <= 0) {
+            return false;
+        }
+        for (const id of explicitSelected) {
+            const t = byId.get(id);
+            if (t && Number(t.category_id) === cid) {
+                return true;
+            }
+        }
+
+        return pendingNew.some((t) => Number(t.category_id) === cid);
+    }
+
     function updateInputPlaceholders() {
         const fallback = String(cfg.inputPlaceholder || cfg.strings?.typeToSearch || '');
         rowUi.forEach((ui) => {
@@ -427,10 +456,15 @@ export function initActivityTagPicker(root) {
         const catId = rootTag ? Number(rootTag.category_id) : 0;
         if (catId > 0 && maxTagsForCategory(catId) === 1) {
             clearSelectionsForCategory(catId);
+        } else if (catId > 0) {
+            clearAutoSelectionsForCategory(catId);
         }
 
         if (!selected.has(rootId)) {
             selected.add(rootId);
+            explicitSelected.add(rootId);
+            autoSelected.delete(rootId);
+        } else {
             explicitSelected.add(rootId);
             autoSelected.delete(rootId);
         }
@@ -448,30 +482,35 @@ export function initActivityTagPicker(root) {
         }
 
         const queue = [];
-        const queued = new Set();
+        const visited = new Set([rootId]);
         (rootTag?.related_ids || []).forEach((aid) => {
             const relatedId = Number(aid);
-            if (relatedId > 0 && !selected.has(relatedId) && !queued.has(relatedId)) {
-                queued.add(relatedId);
+            if (relatedId > 0 && !visited.has(relatedId)) {
+                visited.add(relatedId);
                 queue.push(relatedId);
             }
         });
 
         while (queue.length > 0 && !hasGenreAmongSelected()) {
             const curId = queue.shift();
-            queued.delete(curId);
-            if (!curId || selected.has(curId)) {
+            if (!curId) {
                 continue;
             }
 
-            selected.add(curId);
-            autoSelected.add(curId);
-
             const tag = byId.get(curId);
+            const relatedCatId = tag ? Number(tag.category_id) : 0;
+            const skipAttach =
+                !selected.has(curId) && relatedCatId > 0 && categoryHasExplicitOrPending(relatedCatId);
+
+            if (!selected.has(curId) && !skipAttach) {
+                selected.add(curId);
+                autoSelected.add(curId);
+            }
+
             (tag?.related_ids || []).forEach((aid) => {
                 const relatedId = Number(aid);
-                if (relatedId > 0 && !selected.has(relatedId) && !queued.has(relatedId)) {
-                    queued.add(relatedId);
+                if (relatedId > 0 && !visited.has(relatedId)) {
+                    visited.add(relatedId);
                     queue.push(relatedId);
                 }
             });

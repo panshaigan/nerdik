@@ -505,6 +505,35 @@ export function initTagSelector(root) {
         renderSelected();
     }
 
+    function clearAutoSelectionsForCategory(catId) {
+        const cid = Number(catId);
+        [...autoSelected].forEach((id) => {
+            if (explicitSelected.has(id)) {
+                return;
+            }
+            const t = byId.get(id);
+            if (t && Number(t.category_id) === cid) {
+                selected.delete(id);
+                autoSelected.delete(id);
+            }
+        });
+    }
+
+    function categoryHasExplicitSelection(catId) {
+        const cid = Number(catId);
+        if (cid <= 0) {
+            return false;
+        }
+        for (const id of explicitSelected) {
+            const t = byId.get(id);
+            if (t && Number(t.category_id) === cid) {
+                return true;
+            }
+        }
+
+        return pendingNew.some((t) => Number(t.category_id) === cid);
+    }
+
     function addWithAttached(id) {
         const rootId = Number(id);
         if (root.hasAttribute('data-browse-tag-selector')) {
@@ -516,21 +545,45 @@ export function initTagSelector(root) {
             return;
         }
 
+        const rootTag = byId.get(rootId);
+        const rootCatId = rootTag ? Number(rootTag.category_id) : 0;
+        if (rootCatId > 0) {
+            clearAutoSelectionsForCategory(rootCatId);
+        }
+
         const stack = [{ id: rootId, isAuto: false }];
+        const visited = new Set();
         while (stack.length) {
             const curMeta = stack.pop();
             const cur = curMeta?.id;
-            if (!cur || selected.has(cur)) continue;
-            selected.add(cur);
-            if (curMeta?.isAuto) {
-                autoSelected.add(cur);
-            } else {
+            if (!cur || visited.has(cur)) continue;
+            visited.add(cur);
+
+            const t = byId.get(cur);
+            const catId = t ? Number(t.category_id) : 0;
+            const isAuto = Boolean(curMeta?.isAuto);
+            const skipAttach =
+                isAuto && !selected.has(cur) && catId > 0 && categoryHasExplicitSelection(catId);
+
+            if (!selected.has(cur) && !skipAttach) {
+                selected.add(cur);
+                if (isAuto) {
+                    autoSelected.add(cur);
+                } else {
+                    explicitSelected.add(cur);
+                    autoSelected.delete(cur);
+                }
+            } else if (!isAuto) {
+                selected.add(cur);
                 explicitSelected.add(cur);
                 autoSelected.delete(cur);
             }
-            const t = byId.get(cur);
+
             (t?.related_ids || []).forEach((aid) => {
-                if (!selected.has(Number(aid))) stack.push({ id: Number(aid), isAuto: true });
+                const relatedId = Number(aid);
+                if (relatedId > 0 && !visited.has(relatedId)) {
+                    stack.push({ id: relatedId, isAuto: true });
+                }
             });
         }
         renderSelected();
