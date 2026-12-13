@@ -21,7 +21,11 @@ new class extends Component
     /** @var mixed */
     public $sourceImage = null;
 
+    public bool $confirmingDelete = false;
+
     public ?int $confirmingDeleteMediaId = null;
+
+    public string $deleteConfirmMessage = '';
 
     public function clearCroppedLogo(): void
     {
@@ -62,19 +66,35 @@ new class extends Component
 
     public function confirmDelete(int $mediaId): void
     {
+        $user = Auth::user();
+        $catalog = app(UserGalleryCatalog::class);
+        $owned = $catalog->findForUser($mediaId, $user);
+
+        if ($owned === null) {
+            return;
+        }
+
         $this->confirmingDeleteMediaId = $mediaId;
+        $this->deleteConfirmMessage = $catalog->deleteConfirmMessage(
+            $catalog->usageCounts($mediaId, $user),
+        );
+        $this->confirmingDelete = true;
     }
 
-    public function cancelDelete(): void
+    public function deleteImage(): void
     {
-        $this->confirmingDeleteMediaId = null;
-    }
+        $mediaId = $this->confirmingDeleteMediaId;
+        if ($mediaId === null) {
+            $this->confirmingDelete = false;
 
-    public function deleteImage(int $mediaId): void
-    {
+            return;
+        }
+
         $this->reportProfileTabValidation('images', function () use ($mediaId): void {
             app(DeleteUserGalleryImage::class)(Auth::user(), $mediaId);
+            $this->confirmingDelete = false;
             $this->confirmingDeleteMediaId = null;
+            $this->deleteConfirmMessage = '';
 
             if ($this->galleryImages->isEmpty() && $this->getPage() > 1) {
                 $this->previousPage();
@@ -130,37 +150,17 @@ new class extends Component
                             class="aspect-video w-full object-cover"
                         />
                         <div class="absolute inset-x-0 bottom-0 flex justify-end bg-gradient-to-t from-black/60 to-transparent p-2">
-                            @if ($confirmingDeleteMediaId === $mediaId)
-                                <div class="flex gap-2">
-                                    <button
-                                        type="button"
-                                        class="btn btn-xs btn-error"
-                                        wire:click="deleteImage({{ $mediaId }})"
-                                    >
-                                        {{ __('ui.profile.gallery_delete_confirm') }}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="btn btn-xs"
-                                        wire:click="cancelDelete"
-                                    >
-                                        {{ __('ui.common.cancel') }}
-                                    </button>
-                                </div>
-                            @else
-                                <button
-                                    type="button"
-                                    class="btn btn-xs btn-ghost text-white"
-                                    wire:click="confirmDelete({{ $mediaId }})"
-                                >
-                                    {{ __('ui.profile.gallery_delete') }}
-                                </button>
-                            @endif
+                            <button
+                                type="button"
+                                class="btn btn-xs btn-ghost text-white"
+                                wire:click="confirmDelete({{ $mediaId }})"
+                            >
+                                {{ __('ui.profile.gallery_delete') }}
+                            </button>
                         </div>
                     </div>
                 @endforeach
             </div>
-            <p class="mt-3 text-xs text-base-content/60">{{ __('ui.profile.gallery_delete_help') }}</p>
 
             @if ($this->galleryImages->hasPages())
                 <div class="mt-4">
@@ -169,4 +169,11 @@ new class extends Component
             @endif
         @endif
     </div>
+
+    <x-ui.confirm-modal
+        wire:model="confirmingDelete"
+        :title="__('ui.profile.gallery_delete_modal_title')"
+        :message="$deleteConfirmMessage"
+        confirm-action="deleteImage"
+    />
 </section>

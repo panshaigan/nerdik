@@ -6,8 +6,10 @@ namespace Tests\Feature\Media;
 
 use App\Actions\Media\DeleteUserGalleryImage;
 use App\Actions\Media\StoreUserGalleryImage;
+use App\Enums\ActivityLogoSource;
 use App\Enums\AvatarSource;
 use App\Enums\EventLogoSource;
+use App\Models\Activity;
 use App\Models\Event;
 use App\Models\User;
 use App\Support\Media\UserGalleryCatalog;
@@ -142,10 +144,79 @@ final class UserGalleryTest extends TestCase
         $mediaId = (int) $user->fresh()->getMedia(UserGalleryCatalog::COLLECTION)->first()->id;
 
         Volt::test('profile.manage-gallery-form')
-            ->call('deleteImage', $mediaId)
+            ->call('confirmDelete', $mediaId)
+            ->assertSet('confirmingDelete', true)
+            ->assertSet('confirmingDeleteMediaId', $mediaId)
+            ->assertSet('deleteConfirmMessage', __('ui.profile.gallery_delete_modal_message'))
+            ->call('deleteImage')
+            ->assertSet('confirmingDelete', false)
             ->assertHasNoErrors();
 
         $this->assertCount(0, $user->fresh()->getMedia(UserGalleryCatalog::COLLECTION));
+    }
+
+    #[Test]
+    public function profile_gallery_delete_confirm_lists_activity_and_event_usage(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->organizer()->create();
+        $media = app(StoreUserGalleryImage::class)(
+            $user,
+            UploadedFile::fake()->image('cover.jpg', 800, 450),
+            1280,
+            720,
+        );
+
+        Event::factory()->create([
+            'created_by' => $user->id,
+            'updated_by' => $user->id,
+            'logo_source' => EventLogoSource::Gallery,
+            'gallery_media_id' => $media->id,
+            'listing_media_id' => null,
+            'logo_path' => null,
+        ]);
+        Activity::factory()->create([
+            'created_by' => $user->id,
+            'updated_by' => $user->id,
+            'logo_source' => ActivityLogoSource::Gallery,
+            'gallery_media_id' => $media->id,
+            'tag_media_id' => null,
+            'logo_path' => null,
+        ]);
+
+        $profile = $user->profile()->firstOrCreate();
+        $profile->forceFill([
+            'avatar_source' => AvatarSource::Gallery,
+            'gallery_media_id' => $media->id,
+        ])->save();
+
+        $catalog = app(UserGalleryCatalog::class);
+        $expectedMessage = $catalog->deleteConfirmMessage(
+            $catalog->usageCounts((int) $media->id, $user->fresh()),
+        );
+
+        $this->assertSame([
+            'events' => 1,
+            'activities' => 1,
+            'avatar' => true,
+        ], $catalog->usageCounts((int) $media->id, $user->fresh()));
+
+        $this->actingAs($user);
+
+        Volt::test('profile.manage-gallery-form')
+            ->call('confirmDelete', (int) $media->id)
+            ->assertSet('confirmingDelete', true)
+            ->assertSet('deleteConfirmMessage', $expectedMessage);
+
+        $this->assertStringContainsString(
+            __('ui.profile.gallery_delete_modal_used_by', [
+                'usage' => trans_choice('ui.profile.gallery_delete_usage_activities', 1, ['count' => 1])
+                    .__('ui.profile.gallery_delete_usage_join')
+                    .trans_choice('ui.profile.gallery_delete_usage_events', 1, ['count' => 1]),
+            ]),
+            $expectedMessage,
+        );
+        $this->assertStringContainsString(__('ui.profile.gallery_delete_modal_avatar'), $expectedMessage);
     }
 
     #[Test]

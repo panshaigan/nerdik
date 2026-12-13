@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Media;
 
+use App\Models\Activity;
+use App\Models\Event;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
@@ -121,5 +123,74 @@ final class UserGalleryCatalog
         if (is_string($path) && $path !== '') {
             Storage::disk('public')->delete($path);
         }
+    }
+
+    /**
+     * @return array{events: int, activities: int, avatar: bool}
+     */
+    public function usageCounts(int $mediaId, User $user): array
+    {
+        return [
+            'events' => Event::query()->where('gallery_media_id', $mediaId)->count(),
+            'activities' => Activity::query()->where('gallery_media_id', $mediaId)->count(),
+            'avatar' => (int) ($user->profile?->gallery_media_id) === $mediaId,
+        ];
+    }
+
+    /**
+     * @param  array{events: int, activities: int, avatar: bool}  $usage
+     */
+    public function deleteConfirmMessage(array $usage): string
+    {
+        $lines = [__('ui.profile.gallery_delete_modal_message')];
+
+        $parts = [];
+        if ($usage['activities'] > 0) {
+            $parts[] = trans_choice(
+                'ui.profile.gallery_delete_usage_activities',
+                $usage['activities'],
+                ['count' => $usage['activities']],
+            );
+        }
+        if ($usage['events'] > 0) {
+            $parts[] = trans_choice(
+                'ui.profile.gallery_delete_usage_events',
+                $usage['events'],
+                ['count' => $usage['events']],
+            );
+        }
+
+        if ($parts !== []) {
+            $lines[] = __('ui.profile.gallery_delete_modal_used_by', [
+                'usage' => $this->joinUsageParts($parts),
+            ]);
+        }
+
+        if ($usage['avatar']) {
+            $lines[] = __('ui.profile.gallery_delete_modal_avatar');
+        }
+
+        return implode("\n\n", $lines);
+    }
+
+    /**
+     * @param  list<string>  $parts
+     */
+    private function joinUsageParts(array $parts): string
+    {
+        $parts = array_values($parts);
+        $count = count($parts);
+
+        if ($count === 0) {
+            return '';
+        }
+
+        if ($count === 1) {
+            return $parts[0];
+        }
+
+        $last = array_pop($parts);
+
+        return implode(', ', $parts).__('ui.profile.gallery_delete_usage_join').$last;
     }
 }
