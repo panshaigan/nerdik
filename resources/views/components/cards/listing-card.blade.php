@@ -143,8 +143,8 @@
             </div>
         </div>
         <div class="relative flex min-h-0 flex-1 flex-col px-3 pb-2">
-            <h3 class="text-lg font-bold leading-snug text-neutral sm:text-xl">
-                <span class="ui-link ui-link-title" data-ui="{{ $d->dataUiPrefix }}-title-link">{{ $d->name }}</span>
+            <h3 class="min-w-0 text-lg font-bold leading-snug text-neutral sm:text-xl">
+                <span class="ui-link ui-link-title block truncate" data-ui="{{ $d->dataUiPrefix }}-title-link">{{ $d->name }}</span>
             </h3>
             @if ($listing instanceof \App\Models\Activity && $listing->isCancelled())
                 <div class="mt-1">
@@ -153,13 +153,58 @@
             @endif
             <dl class="mt-3 mb-3 min-h-0 flex-1 space-y-2.5 text-sm">
                 @if ($d->timeSummary !== '')
-                    <div class="flex gap-2">
+                    <div class="flex gap-2" @if ($d->showParticipants) data-ui="browse-card-participants" @endif>
                         <dt class="sr-only">{{ __($timeSrLabelKey) }}</dt>
-                        <dd class="flex min-w-0 flex-1 gap-2 text-base-content">
-                            <x-icon :name="$timeIcon" class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                            <span class="min-w-0 leading-snug">
-                                {{ $d->timeSummary }}
+                        <dd class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-base-content">
+                            <span class="inline-flex min-w-0 items-start gap-2">
+                                <x-icon :name="$timeIcon" class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                                <span class="min-w-0 leading-snug">
+                                    {{ $d->timeSummary }}
+                                </span>
                             </span>
+                            @if ($d->showParticipants)
+                                <span class="inline-flex min-w-0 items-center gap-2">
+                                    <x-icon name="o-users" class="h-4 w-4 shrink-0 text-primary" />
+                                    <span class="sr-only">{{ __('ui.browse.participants_count') }}</span>
+                                    <span class="min-w-0 leading-snug tabular-nums">
+                                        @if ($d->participantsMax !== null)
+                                            {{ __('ui.browse.participants_filled_max', ['filled' => $d->participantsFilled, 'max' => $d->participantsMax]) }}
+                                        @else
+                                            {{ $d->participantsFilled }}
+                                        @endif
+                                    </span>
+                                </span>
+                                @if ($d->kind === 'activity' && $d->discussionPostCount > 0)
+                                    <span class="inline-flex min-w-0 items-center gap-2" data-ui="browse-card-discussion-count">
+                                        <x-icon name="o-chat-bubble-left-right" class="h-4 w-4 shrink-0 text-primary" />
+                                        <span class="sr-only">{{ __('ui.browse.discussion_messages_count') }}</span>
+                                        <span class="min-w-0 leading-snug tabular-nums">{{ $d->discussionPostCount }}</span>
+                                    </span>
+                                @endif
+                            @endif
+                        </dd>
+                    </div>
+                @elseif ($d->showParticipants)
+                    <div class="flex gap-2" data-ui="browse-card-participants">
+                        <dt class="sr-only">{{ __('ui.browse.participants_count') }}</dt>
+                        <dd class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-base-content">
+                            <span class="inline-flex min-w-0 items-center gap-2">
+                                <x-icon name="o-users" class="h-4 w-4 shrink-0 text-primary" />
+                                <span class="min-w-0 leading-snug tabular-nums">
+                                    @if ($d->participantsMax !== null)
+                                        {{ __('ui.browse.participants_filled_max', ['filled' => $d->participantsFilled, 'max' => $d->participantsMax]) }}
+                                    @else
+                                        {{ $d->participantsFilled }}
+                                    @endif
+                                </span>
+                            </span>
+                            @if ($d->kind === 'activity' && $d->discussionPostCount > 0)
+                                <span class="inline-flex min-w-0 items-center gap-2" data-ui="browse-card-discussion-count">
+                                    <x-icon name="o-chat-bubble-left-right" class="h-4 w-4 shrink-0 text-primary" />
+                                    <span class="sr-only">{{ __('ui.browse.discussion_messages_count') }}</span>
+                                    <span class="min-w-0 leading-snug tabular-nums">{{ $d->discussionPostCount }}</span>
+                                </span>
+                            @endif
                         </dd>
                     </div>
                 @endif
@@ -216,30 +261,6 @@
                                     data-ui="{{ $d->dataUiPrefix }}-series-link"
                                 >{{ __($seriesNameKey, ['name' => $d->seriesName]) }}</a>
                             </span>
-                        </dd>
-                    </div>
-                @endif
-                @if ($d->showParticipants)
-                    <div class="flex gap-2" data-ui="browse-card-participants">
-                        <dt class="sr-only">{{ __('ui.browse.participants_count') }}</dt>
-                        <dd class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-base-content">
-                            <span class="inline-flex min-w-0 items-center gap-2">
-                                <x-icon name="o-users" class="h-4 w-4 shrink-0 text-primary" />
-                                <span class="min-w-0 leading-snug tabular-nums">
-                                    @if ($d->participantsMax !== null)
-                                        {{ __('ui.browse.participants_filled_max', ['filled' => $d->participantsFilled, 'max' => $d->participantsMax]) }}
-                                    @else
-                                        {{ $d->participantsFilled }}
-                                    @endif
-                                </span>
-                            </span>
-                            @if ($d->kind === 'activity' && $d->discussionPostCount > 0)
-                                <span class="inline-flex min-w-0 items-center gap-2" data-ui="browse-card-discussion-count">
-                                    <x-icon name="o-chat-bubble-left-right" class="h-4 w-4 shrink-0 text-primary" />
-                                    <span class="sr-only">{{ __('ui.browse.discussion_messages_count') }}</span>
-                                    <span class="min-w-0 leading-snug tabular-nums">{{ $d->discussionPostCount }}</span>
-                                </span>
-                            @endif
                         </dd>
                     </div>
                 @endif
