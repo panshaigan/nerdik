@@ -65,6 +65,10 @@ new class extends Component
         $this->replaceUsageHint = $catalog->replaceUsageHint(
             $catalog->usageCounts($mediaId, $user),
         );
+
+        $this->js(
+            "document.querySelector('[data-ui=\"profile-gallery-upload-form\"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
+        );
     }
 
     public function cancelReplace(): void
@@ -214,29 +218,39 @@ new class extends Component
                         $isReplacing = $replacingMediaId === $mediaId;
                     @endphp
                     <div
-                        class="group relative overflow-hidden rounded-xl border {{ $isReplacing ? 'border-warning' : 'border-base-300' }}"
+                        class="group relative overflow-visible rounded-xl border {{ $isReplacing ? 'border-warning' : 'border-base-300' }}"
                         wire:key="gallery-media-{{ $mediaId }}"
+                        data-ui="profile-gallery-tile"
                     >
-                        <x-media-picture
-                            :sources="$image['sources']"
-                            class="aspect-video w-full object-cover"
-                        />
-                        <div class="absolute inset-x-0 bottom-0 flex justify-end gap-2 bg-gradient-to-t from-black/60 to-transparent p-2">
-                            <button
+                        <div class="overflow-hidden rounded-[calc(0.75rem-1px)]">
+                            <x-media-picture
+                                :sources="$image['sources']"
+                                class="aspect-video w-full object-cover"
+                            />
+                        </div>
+                        <div
+                            class="absolute right-2 top-2 z-20 flex gap-1"
+                            data-ui="profile-gallery-tile-actions"
+                        >
+                            <x-button
                                 type="button"
-                                class="btn btn-xs btn-ghost text-white"
                                 wire:click="startReplace({{ $mediaId }})"
-                                @disabled($isReplacing)
-                            >
-                                {{ __('ui.profile.gallery_replace') }}
-                            </button>
-                            <button
+                                class="btn btn-xs btn-square rounded-lg border-base-300 bg-base-100/85 ui-tooltip-elevated profile-gallery-tile-tooltip"
+                                :tooltip-top="__('ui.profile.gallery_replace')"
+                                :aria-label="__('ui.profile.gallery_replace')"
+                                icon="o-arrow-path"
+                                :disabled="$isReplacing"
+                                data-ui="profile-gallery-replace-{{ $mediaId }}"
+                            />
+                            <x-button
                                 type="button"
-                                class="btn btn-xs btn-ghost text-white"
                                 wire:click="confirmDelete({{ $mediaId }})"
-                            >
-                                {{ __('ui.profile.gallery_delete') }}
-                            </button>
+                                class="btn btn-xs btn-square rounded-lg border-base-300 bg-base-100/85 text-error ui-tooltip-elevated profile-gallery-tile-tooltip"
+                                :tooltip-top="__('ui.profile.gallery_delete')"
+                                :aria-label="__('ui.profile.gallery_delete')"
+                                icon="o-trash"
+                                data-ui="profile-gallery-delete-{{ $mediaId }}"
+                            />
                         </div>
                     </div>
                 @endforeach

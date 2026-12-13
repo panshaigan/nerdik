@@ -109,3 +109,21 @@
 [data-ui='my-proposals-index'] .my-proposal-discussion-tooltip[data-tip]::after {
     z-index: 50;
 }
+
+/**
+ * Profile gallery tiles: Mary uses lg:tooltip; show DaisyUI tips at all breakpoints
+ * and keep hosts overflow-visible so tips are not clipped by the image radius.
+ */
+[data-ui='profile-gallery-section'] [data-ui='profile-gallery-tile'],
+[data-ui='profile-gallery-section'] [data-ui='profile-gallery-tile-actions'] {
+    overflow: visible;
+}
+
+[data-ui='profile-gallery-section'] .profile-gallery-tile-tooltip[data-tip] {
+    @apply tooltip tooltip-top;
+}
+
+[data-ui='profile-gallery-section'] .profile-gallery-tile-tooltip[data-tip]::before,
+[data-ui='profile-gallery-section'] .profile-gallery-tile-tooltip[data-tip]::after {
+    z-index: 50;
+}

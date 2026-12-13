@@ -439,6 +439,9 @@ final class UserGalleryTest extends TestCase
         Volt::test('profile.manage-gallery-form')
             ->call('startReplace', $mediaId)
             ->assertSet('replacingMediaId', $mediaId)
+            ->assertJs(
+                "document.querySelector('[data-ui=\"profile-gallery-upload-form\"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
+            )
             ->call('cancelReplace')
             ->assertSet('replacingMediaId', null)
             ->assertSet('replaceUsageHint', null);
