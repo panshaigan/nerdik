@@ -5,7 +5,7 @@
     $activeSort = $sort ?? 'date';
     $labelNamespace = $labelNamespace ?? 'ui.browse';
 @endphp
-<div class="flex flex-wrap items-center gap-x-6 gap-y-2 pl-2" data-ui="{{ $prefix }}-sort-controls">
+<div class="relative z-50 flex flex-wrap items-center gap-x-6 gap-y-2 overflow-visible pl-2" data-ui="{{ $prefix }}-sort-controls">
     @foreach ($fields as $field)
         @php
             $labelKey = match ($field) {
@@ -24,13 +24,13 @@
             };
             $isActive = $activeSort === $field;
         @endphp
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 overflow-visible">
             <span class="text-sm font-medium text-base-content">{{ __($labelKey) }}</span>
             <x-button
                 type="button"
                 wire:click="toggleSort('{{ $field }}')"
                 wire:key="{{ $prefix }}-sort-{{ $field }}"
-                class="btn-ghost btn-xs h-8 min-h-8 w-8 shrink-0 rounded-lg p-0 {{ $isActive ? 'text-neutral' : 'text-base-content/35 hover:text-base-content/70' }}"
+                class="btn-ghost btn-xs h-8 min-h-8 w-8 shrink-0 rounded-lg p-0 ui-tooltip-elevated {{ $isActive ? 'text-neutral' : 'text-base-content/35 hover:text-base-content/70' }}"
                 :tooltip="__($toggleKey)"
                 :aria-label="__($toggleKey)"
                 aria-pressed="{{ $isActive ? 'true' : 'false' }}"
