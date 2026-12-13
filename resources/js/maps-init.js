@@ -1,30 +1,74 @@
+/**
+ * After a map module runs, clear the in-flight LoadStarted flag when init did not stick
+ * so a later morph/boot can retry (DOM may have been incomplete on the first attempt).
+ *
+ * @param {HTMLElement} root
+ * @param {string} loadKey
+ * @param {string} readyKey
+ */
+function releaseLoadGuardIfNotReady(root, loadKey, readyKey) {
+    if (root.dataset[readyKey] !== '1') {
+        delete root.dataset[loadKey];
+    }
+}
+
 function bootEventPlacesUnified() {
     document.querySelectorAll('[data-event-places-unified]').forEach((root) => {
-        if (root.dataset.epLoadStarted) {
+        if (!(root instanceof HTMLElement)) {
+            return;
+        }
+        if (root.dataset.epInitialized === '1' || root.dataset.epLoadStarted === '1') {
             return;
         }
         root.dataset.epLoadStarted = '1';
-        import('./maps/event-places-unified.js').then((m) => m.initEventPlacesUnified(root));
+        import('./maps/event-places-unified.js')
+            .then((m) => {
+                m.initEventPlacesUnified(root);
+                releaseLoadGuardIfNotReady(root, 'epLoadStarted', 'epInitialized');
+            })
+            .catch(() => {
+                delete root.dataset.epLoadStarted;
+            });
     });
 }
 
 function bootPlaceLocationMaps() {
     document.querySelectorAll('[data-place-location-map]').forEach((root) => {
-        if (root.dataset.plmLoadStarted) {
+        if (!(root instanceof HTMLElement)) {
+            return;
+        }
+        if (root.dataset.plmInitialized === '1' || root.dataset.plmLoadStarted === '1') {
             return;
         }
         root.dataset.plmLoadStarted = '1';
-        import('./maps/place-location-map.js').then((m) => m.initPlaceLocationMap(root));
+        import('./maps/place-location-map.js')
+            .then((m) => {
+                m.initPlaceLocationMap(root);
+                releaseLoadGuardIfNotReady(root, 'plmLoadStarted', 'plmInitialized');
+            })
+            .catch(() => {
+                delete root.dataset.plmLoadStarted;
+            });
     });
 }
 
 function bootPlayAreaMaps() {
     document.querySelectorAll('[data-play-area-map]').forEach((root) => {
-        if (root.dataset.pamLoadStarted) {
+        if (!(root instanceof HTMLElement)) {
+            return;
+        }
+        if (root.dataset.pamInitialized === '1' || root.dataset.pamLoadStarted === '1') {
             return;
         }
         root.dataset.pamLoadStarted = '1';
-        import('./maps/play-area-map.js').then((m) => m.initPlayAreaMap(root));
+        import('./maps/play-area-map.js')
+            .then((m) => {
+                m.initPlayAreaMap(root);
+                releaseLoadGuardIfNotReady(root, 'pamLoadStarted', 'pamInitialized');
+            })
+            .catch(() => {
+                delete root.dataset.pamLoadStarted;
+            });
     });
 }
 
@@ -33,8 +77,41 @@ function bootUserPlayAreaPreviewMaps() {
         if (root.dataset.upapmInitialized === '1' || root.dataset.upapmPending === '1') {
             return;
         }
-        import('./maps/user-play-area-preview-map.js').then((m) => m.initUserPlayAreaPreviewMap(root));
+        import('./maps/user-play-area-preview-map.js')
+            .then((m) => m.initUserPlayAreaPreviewMap(root))
+            .catch(() => {});
     });
+}
+
+function bootEventShowMaps() {
+    document.querySelectorAll('[data-event-show-map-root]').forEach((root) => {
+        if (!(root instanceof HTMLElement)) {
+            return;
+        }
+        if (root.dataset.eventShowMapInit === '1' || root.dataset.eventShowMapLoadStarted === '1') {
+            return;
+        }
+        root.dataset.eventShowMapLoadStarted = '1';
+        import('./maps/event-show-map.js')
+            .then((m) => {
+                m.initEventShowMap(root);
+                releaseLoadGuardIfNotReady(root, 'eventShowMapLoadStarted', 'eventShowMapInit');
+            })
+            .catch(() => {
+                delete root.dataset.eventShowMapLoadStarted;
+            });
+    });
+}
+
+function bootBrowseEventsMap() {
+    if (!document.querySelector('[data-browse-events-map]')) {
+        return;
+    }
+    import('./maps/browse-events-map.js')
+        .then((m) => {
+            m.initBrowseEventsMap();
+        })
+        .catch(() => {});
 }
 
 export function bootMaps() {
@@ -42,18 +119,8 @@ export function bootMaps() {
     bootPlaceLocationMaps();
     bootPlayAreaMaps();
     bootUserPlayAreaPreviewMaps();
-    document.querySelectorAll('[data-event-show-map-root]').forEach((root) => {
-        if (root.dataset.eventShowMapLoadStarted) return;
-        root.dataset.eventShowMapLoadStarted = '1';
-        import('./maps/event-show-map.js').then((m) => m.initEventShowMap(root));
-    });
-    if (document.querySelector('[data-browse-events-map]')) {
-        import('./maps/browse-events-map.js')
-            .then((m) => {
-                m.initBrowseEventsMap();
-            })
-            .catch(() => {});
-    }
+    bootEventShowMaps();
+    bootBrowseEventsMap();
 }
 
 if (document.readyState === 'loading') {
@@ -67,6 +134,8 @@ window.addEventListener('load', () => {
     bootPlaceLocationMaps();
     bootPlayAreaMaps();
     bootUserPlayAreaPreviewMaps();
+    bootEventShowMaps();
+    bootBrowseEventsMap();
 });
 
 document.addEventListener('livewire:navigated', bootMaps);
@@ -88,10 +157,6 @@ function registerLivewireMapsMorphHook() {
     livewireMapsMorphHookRegistered = true;
     window.Livewire.hook('morphed', () => {
         requestAnimationFrame(() => {
-            bootEventPlacesUnified();
-            bootPlaceLocationMaps();
-            bootPlayAreaMaps();
-            bootUserPlayAreaPreviewMaps();
             bootMaps();
             import('./maps/event-show-map.js')
                 .then((m) => m.invalidateAllEventShowMaps())

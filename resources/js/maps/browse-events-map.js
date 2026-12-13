@@ -521,10 +521,42 @@ function tryStartBrowseEventsMap(root) {
         return false;
     }
     startBrowseEventsMap(root);
-    return true;
+
+    // startBrowseEventsMap clears the init flag on failure — only treat success as done.
+    return root.dataset.leafletBrowseMapInit === '1';
 }
 
 let browseMapMorphHookRegistered = false;
+let browseMapWindowListenersBound = false;
+let browseMapKickInFlight = false;
+
+/**
+ * Retry until the live map root is measurable (or give up).
+ * Always re-queries the DOM so a stale/detached root from a prior toggle cannot strand boot.
+ */
+function kickStartBrowseEventsMap() {
+    if (browseMapKickInFlight) {
+        return;
+    }
+    browseMapKickInFlight = true;
+
+    let attempts = 0;
+    const kick = () => {
+        const root = document.querySelector('[data-browse-events-map]');
+        if (!root) {
+            browseMapKickInFlight = false;
+
+            return;
+        }
+        if (tryStartBrowseEventsMap(root) || attempts++ > 120) {
+            browseMapKickInFlight = false;
+
+            return;
+        }
+        requestAnimationFrame(kick);
+    };
+    kick();
+}
 
 function registerBrowseMapMorphRefetch() {
     if (browseMapMorphHookRegistered) {
@@ -537,7 +569,14 @@ function registerBrowseMapMorphRefetch() {
     window.Livewire.hook('morphed', () => {
         requestAnimationFrame(() => {
             const r = document.querySelector('[data-browse-events-map]');
-            if (!r || r.dataset.leafletBrowseMapInit !== '1') {
+            if (!r) {
+                return;
+            }
+            if (r.dataset.leafletBrowseMapInit !== '1') {
+                // Map root inserted (e.g. Map Filter) after a cold maps chunk load —
+                // do not wait for a browse-events-map:visible event that may already have fired.
+                kickStartBrowseEventsMap();
+
                 return;
             }
             const m = r._leafletBrowseMap;
@@ -551,14 +590,58 @@ function registerBrowseMapMorphRefetch() {
     return true;
 }
 
+function bindBrowseMapWindowListeners() {
+    if (browseMapWindowListenersBound) {
+        return;
+    }
+    browseMapWindowListenersBound = true;
+
+    window.addEventListener('browse-events-map:visible', () => {
+        kickStartBrowseEventsMap();
+    });
+
+    window.addEventListener('browse-events-map:focus-place', (event) => {
+        const mapRoot = document.querySelector('[data-browse-events-map]');
+        if (!mapRoot) {
+            return;
+        }
+        const map = mapRoot._leafletBrowseMap;
+        if (!map) {
+            // Map not ready yet — stash on the root for startBrowseEventsMap.
+            const detail = event.detail || {};
+            if (Number.isFinite(Number(detail.lat)) && Number.isFinite(Number(detail.lng))) {
+                mapRoot.dataset.focusLat = String(detail.lat);
+                mapRoot.dataset.focusLng = String(detail.lng);
+                mapRoot.dataset.focusZoom = String(
+                    Number.isFinite(Number(detail.zoom)) ? detail.zoom : PLACE_FOCUS_ZOOM,
+                );
+            }
+            kickStartBrowseEventsMap();
+
+            return;
+        }
+        if (focusMapOnPlace(map, mapRoot, event.detail)) {
+            const lyr = mapRoot._browseMarkersLayer;
+            if (lyr) {
+                loadMapFeatures(map, lyr, mapRoot);
+            }
+        }
+    });
+}
+
 document.addEventListener('livewire:init', registerBrowseMapMorphRefetch);
 document.addEventListener('livewire:initialized', registerBrowseMapMorphRefetch);
 registerBrowseMapMorphRefetch();
 
 /**
  * Entry: wait until the map container has a real size.
+ * Always runs a long rAF kick — do not rely on browse-events-map:visible having been
+ * observed (that event often fires before this module finishes lazy-loading).
  */
 export function initBrowseEventsMap() {
+    registerBrowseMapMorphRefetch();
+    bindBrowseMapWindowListeners();
+
     const root = document.querySelector('[data-browse-events-map]');
     if (!root) {
         return;
@@ -568,60 +651,5 @@ export function initBrowseEventsMap() {
         return;
     }
 
-    registerBrowseMapMorphRefetch();
-
-    const kickStart = () => {
-        let attempts = 0;
-        const kick = () => {
-            if (tryStartBrowseEventsMap(root) || attempts++ > 120) {
-                return;
-            }
-            requestAnimationFrame(kick);
-        };
-        kick();
-    };
-
-    if (!tryStartBrowseEventsMap(root)) {
-        requestAnimationFrame(() => {
-            if (!tryStartBrowseEventsMap(root)) {
-                requestAnimationFrame(() => tryStartBrowseEventsMap(root));
-            }
-        });
-    }
-
-    if (root.dataset.browseEventsMapVisibleListener !== '1') {
-        root.dataset.browseEventsMapVisibleListener = '1';
-        window.addEventListener('browse-events-map:visible', kickStart);
-    }
-
-    if (root.dataset.browseEventsMapFocusListener !== '1') {
-        root.dataset.browseEventsMapFocusListener = '1';
-        window.addEventListener('browse-events-map:focus-place', (event) => {
-            const mapRoot = document.querySelector('[data-browse-events-map]');
-            if (!mapRoot) {
-                return;
-            }
-            const map = mapRoot._leafletBrowseMap;
-            if (!map) {
-                // Map not ready yet — stash on the root for startBrowseEventsMap.
-                const detail = event.detail || {};
-                if (Number.isFinite(Number(detail.lat)) && Number.isFinite(Number(detail.lng))) {
-                    mapRoot.dataset.focusLat = String(detail.lat);
-                    mapRoot.dataset.focusLng = String(detail.lng);
-                    mapRoot.dataset.focusZoom = String(
-                        Number.isFinite(Number(detail.zoom)) ? detail.zoom : PLACE_FOCUS_ZOOM,
-                    );
-                }
-                kickStart();
-
-                return;
-            }
-            if (focusMapOnPlace(map, mapRoot, event.detail)) {
-                const lyr = mapRoot._browseMarkersLayer;
-                if (lyr) {
-                    loadMapFeatures(map, lyr, mapRoot);
-                }
-            }
-        });
-    }
+    kickStartBrowseEventsMap();
 }

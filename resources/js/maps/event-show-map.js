@@ -9,8 +9,9 @@ function scheduleInvalidateSize(map) {
 }
 
 export function initEventShowMap(root) {
-    if (root.dataset.eventShowMapInit) return;
-    root.dataset.eventShowMapInit = '1';
+    if (root.dataset.eventShowMapInit === '1') {
+        return;
+    }
 
     const INITIAL_CENTER = [52.1, 19.4];
     const INITIAL_ZOOM = 5;
@@ -19,7 +20,10 @@ export function initEventShowMap(root) {
 
     const cfgEl = root.querySelector('script[type="application/json"][data-event-show-map-config]');
     const mapEl = root.querySelector('[data-event-show-map]');
-    if (!cfgEl || !mapEl) return;
+    // Do not set eventShowMapInit until children exist — otherwise bootMaps never retries.
+    if (!cfgEl || !mapEl) {
+        return;
+    }
 
     let cfg = {};
     try {
@@ -29,10 +33,21 @@ export function initEventShowMap(root) {
     }
 
     const places = Array.isArray(cfg.places) ? cfg.places : [];
-    const map = L.map(mapEl, { scrollWheelZoom: true }).setView(INITIAL_CENTER, INITIAL_ZOOM);
-    addThemedBasemapToMap(map, {
-        osmAttribution: '&copy; OpenStreetMap contributors',
-    });
+
+    root.dataset.eventShowMapInit = '1';
+
+    let map;
+    try {
+        map = L.map(mapEl, { scrollWheelZoom: true }).setView(INITIAL_CENTER, INITIAL_ZOOM);
+        addThemedBasemapToMap(map, {
+            osmAttribution: '&copy; OpenStreetMap contributors',
+        });
+    } catch (err) {
+        delete root.dataset.eventShowMapInit;
+        console.error('[event-show-map]', err);
+
+        return;
+    }
 
     /** @type {import('leaflet').Map} */
     root._leafletEventShowMap = map;
