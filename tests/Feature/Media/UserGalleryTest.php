@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Media;
 
+use App\Actions\Media\AttachEntityLogoCrop;
 use App\Actions\Media\DeleteUserGalleryImage;
+use App\Actions\Media\ReplaceUserGalleryImage;
 use App\Actions\Media\StoreUserGalleryImage;
 use App\Enums\ActivityLogoSource;
 use App\Enums\AvatarSource;
@@ -13,6 +15,7 @@ use App\Models\Activity;
 use App\Models\Event;
 use App\Models\User;
 use App\Support\Media\UserGalleryCatalog;
+use App\Support\Ui\ActivityListingImageResolver;
 use App\Support\Ui\EventListingImageResolver;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,6 +24,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Volt\Volt;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\TestCase;
 
 #[Group('slow')]
@@ -282,5 +286,175 @@ final class UserGalleryTest extends TestCase
         $this->assertTrue($catalog->isAllowedGalleryMediaId((int) $owned->id, $editor, (int) $owned->id));
         $this->assertFalse($catalog->isAllowedGalleryMediaId((int) $foreign->id, $editor, (int) $owned->id));
         $this->assertFalse($catalog->isAllowedGalleryMediaId((int) $owned->id, $editor));
+    }
+
+    #[Test]
+    public function replacing_gallery_image_repoints_activity_event_and_avatar_references(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->organizer()->create();
+        $oldMedia = app(StoreUserGalleryImage::class)(
+            $user,
+            UploadedFile::fake()->image('old.jpg', 800, 450),
+            1280,
+            720,
+        );
+
+        $event = Event::factory()->create([
+            'created_by' => $user->id,
+            'updated_by' => $user->id,
+            'logo_source' => EventLogoSource::Gallery,
+            'gallery_media_id' => $oldMedia->id,
+            'listing_media_id' => null,
+            'logo_path' => null,
+        ]);
+        $activity = Activity::factory()->create([
+            'created_by' => $user->id,
+            'updated_by' => $user->id,
+            'logo_source' => ActivityLogoSource::Gallery,
+            'gallery_media_id' => $oldMedia->id,
+            'tag_media_id' => null,
+            'logo_path' => null,
+        ]);
+
+        $profile = $user->profile()->firstOrCreate();
+        $profile->forceFill([
+            'avatar_source' => AvatarSource::Gallery,
+            'gallery_media_id' => $oldMedia->id,
+        ])->save();
+
+        $oldMediaId = (int) $oldMedia->id;
+        $newMedia = app(ReplaceUserGalleryImage::class)(
+            $user,
+            $oldMediaId,
+            UploadedFile::fake()->image('new.jpg', 800, 450),
+            1280,
+            720,
+        );
+
+        $event->refresh();
+        $activity->refresh();
+        $profile->refresh();
+
+        $this->assertSame((int) $newMedia->id, (int) $event->gallery_media_id);
+        $this->assertSame((int) $newMedia->id, (int) $activity->gallery_media_id);
+        $this->assertSame((int) $newMedia->id, (int) $profile->gallery_media_id);
+        $this->assertNull(Media::query()->find($oldMediaId));
+        $this->assertCount(1, $user->fresh()->getMedia(UserGalleryCatalog::COLLECTION));
+        $this->assertTrue(
+            app(EventListingImageResolver::class)->resolve($event->fresh())->hasDisplayableImage()
+        );
+        $this->assertTrue(
+            app(ActivityListingImageResolver::class)->resolve($activity->fresh())->hasDisplayableImage()
+        );
+    }
+
+    #[Test]
+    public function replacing_gallery_image_clears_entity_logo_crops(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->organizer()->create();
+        $oldMedia = app(StoreUserGalleryImage::class)(
+            $user,
+            UploadedFile::fake()->image('old.jpg', 800, 450),
+            1280,
+            720,
+        );
+
+        $activity = Activity::factory()->create([
+            'created_by' => $user->id,
+            'updated_by' => $user->id,
+            'logo_source' => ActivityLogoSource::Gallery,
+            'gallery_media_id' => $oldMedia->id,
+            'tag_media_id' => null,
+            'logo_path' => null,
+        ]);
+        app(AttachEntityLogoCrop::class)(
+            $activity,
+            UploadedFile::fake()->image('crop.jpg', 800, 450),
+            1280,
+            720,
+        );
+
+        $this->assertNotNull($activity->fresh()->getFirstMedia('logo'));
+
+        $newMedia = app(ReplaceUserGalleryImage::class)(
+            $user,
+            (int) $oldMedia->id,
+            UploadedFile::fake()->image('new.jpg', 800, 450),
+            1280,
+            720,
+        );
+
+        $activity = $activity->fresh();
+        $this->assertSame((int) $newMedia->id, (int) $activity->gallery_media_id);
+        $this->assertNull($activity->getFirstMedia('logo'));
+
+        $resolved = app(ActivityListingImageResolver::class)->resolve($activity);
+        $this->assertTrue($resolved->hasDisplayableImage());
+        $this->assertStringContainsString(
+            '/storage/media/'.$newMedia->id.'/',
+            (string) $resolved->sources?->webpSrc(),
+        );
+    }
+
+    #[Test]
+    public function user_cannot_replace_another_users_gallery_image(): void
+    {
+        Storage::fake('public');
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $media = app(StoreUserGalleryImage::class)(
+            $owner,
+            UploadedFile::fake()->image('cover.jpg', 800, 450),
+            1280,
+            720,
+        );
+
+        $this->expectException(AuthorizationException::class);
+        app(ReplaceUserGalleryImage::class)(
+            $other,
+            (int) $media->id,
+            UploadedFile::fake()->image('new.jpg', 800, 450),
+            1280,
+            720,
+        );
+    }
+
+    #[Test]
+    public function profile_gallery_component_can_replace_and_cancel_replace(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+        $media = app(StoreUserGalleryImage::class)(
+            $user,
+            UploadedFile::fake()->image('old.jpg', 800, 450),
+            1280,
+            720,
+        );
+        $mediaId = (int) $media->id;
+
+        $this->actingAs($user);
+
+        Volt::test('profile.manage-gallery-form')
+            ->call('startReplace', $mediaId)
+            ->assertSet('replacingMediaId', $mediaId)
+            ->call('cancelReplace')
+            ->assertSet('replacingMediaId', null)
+            ->assertSet('replaceUsageHint', null);
+
+        Volt::test('profile.manage-gallery-form')
+            ->call('startReplace', $mediaId)
+            ->set('croppedLogo', UploadedFile::fake()->image('replacement.jpg', 800, 450))
+            ->call('uploadImage')
+            ->assertSet('replacingMediaId', null)
+            ->assertHasNoErrors();
+
+        $this->assertNull(Media::query()->find($mediaId));
+        $this->assertCount(1, $user->fresh()->getMedia(UserGalleryCatalog::COLLECTION));
+        $this->assertNotSame(
+            $mediaId,
+            (int) $user->fresh()->getMedia(UserGalleryCatalog::COLLECTION)->first()->id,
+        );
     }
 }

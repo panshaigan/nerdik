@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Media\DeleteUserGalleryImage;
+use App\Actions\Media\ReplaceUserGalleryImage;
 use App\Actions\Media\StoreUserGalleryImage;
 use App\Livewire\Profile\Concerns\ReportsProfileTabValidation;
 use App\Support\Media\UserGalleryCatalog;
@@ -27,6 +28,10 @@ new class extends Component
 
     public string $deleteConfirmMessage = '';
 
+    public ?int $replacingMediaId = null;
+
+    public ?string $replaceUsageHint = null;
+
     public function clearCroppedLogo(): void
     {
         $this->reset('croppedLogo');
@@ -42,6 +47,33 @@ new class extends Component
         return app(UserGalleryCatalog::class)->paginateForUser(Auth::user());
     }
 
+    public function startReplace(int $mediaId): void
+    {
+        $user = Auth::user();
+        $catalog = app(UserGalleryCatalog::class);
+        $owned = $catalog->findForUser($mediaId, $user);
+
+        if ($owned === null) {
+            return;
+        }
+
+        $this->confirmingDelete = false;
+        $this->confirmingDeleteMediaId = null;
+        $this->deleteConfirmMessage = '';
+        $this->reset('croppedLogo', 'sourceImage');
+        $this->replacingMediaId = $mediaId;
+        $this->replaceUsageHint = $catalog->replaceUsageHint(
+            $catalog->usageCounts($mediaId, $user),
+        );
+    }
+
+    public function cancelReplace(): void
+    {
+        $this->replacingMediaId = null;
+        $this->replaceUsageHint = null;
+        $this->reset('croppedLogo', 'sourceImage');
+    }
+
     public function uploadImage(): void
     {
         $this->reportProfileTabValidation('images', function (): void {
@@ -50,8 +82,28 @@ new class extends Component
                 'sourceImage' => ['nullable', 'image', 'max:12288', 'mimes:jpeg,jpg,png,webp'],
             ]);
 
+            $user = Auth::user();
+
+            if ($this->replacingMediaId !== null) {
+                app(ReplaceUserGalleryImage::class)(
+                    $user,
+                    $this->replacingMediaId,
+                    $this->croppedLogo,
+                    1280,
+                    720,
+                    $this->sourceImage,
+                );
+
+                $this->replacingMediaId = null;
+                $this->replaceUsageHint = null;
+                $this->reset('croppedLogo', 'sourceImage');
+                session()->flash('status', __('ui.profile.gallery_replaced_success'));
+
+                return;
+            }
+
             app(StoreUserGalleryImage::class)(
-                Auth::user(),
+                $user,
                 $this->croppedLogo,
                 1280,
                 720,
@@ -74,6 +126,7 @@ new class extends Component
             return;
         }
 
+        $this->cancelReplace();
         $this->confirmingDeleteMediaId = $mediaId;
         $this->deleteConfirmMessage = $catalog->deleteConfirmMessage(
             $catalog->usageCounts($mediaId, $user),
@@ -112,6 +165,15 @@ new class extends Component
     </div>
 
     <form wire:submit="uploadImage" class="space-y-4" data-ui="profile-gallery-upload-form" data-profile-gallery-form>
+        @if ($replacingMediaId !== null)
+            <div class="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-base-content" data-ui="profile-gallery-replace-banner">
+                <p class="font-medium">{{ __('ui.profile.gallery_replace_title') }}</p>
+                @if (filled($replaceUsageHint))
+                    <p class="mt-1 text-base-content/80">{{ $replaceUsageHint }}</p>
+                @endif
+            </div>
+        @endif
+
         <x-image-crop-upload
             aspect="video"
             wire-property="croppedLogo"
@@ -119,16 +181,22 @@ new class extends Component
             error-field="croppedLogo"
             form-selector="data-profile-gallery-form"
             file-input-id="ui-profile-gallery-file"
-            :upload-title="__('ui.profile.gallery_upload')"
+            :upload-title="$replacingMediaId !== null ? __('ui.profile.gallery_replace_title') : __('ui.profile.gallery_upload')"
             :upload-help="__('ui.common.cover_image_upload_help', ['max' => '5 MB'])"
             output-size="1280,720"
             file-name="gallery.webp"
             :modal-title="__('ui.common.crop_cover_image')"
+            :wire:key="$replacingMediaId !== null ? 'gallery-replace-'.$replacingMediaId : 'gallery-upload'"
         />
 
-        <div class="flex justify-end">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+            @if ($replacingMediaId !== null)
+                <button type="button" class="btn btn-ghost" wire:click="cancelReplace">
+                    {{ __('ui.profile.gallery_replace_cancel') }}
+                </button>
+            @endif
             <button type="submit" class="btn btn-primary" wire:loading.attr="disabled">
-                {{ __('ui.profile.gallery_upload_submit') }}
+                {{ $replacingMediaId !== null ? __('ui.profile.gallery_replace_submit') : __('ui.profile.gallery_upload_submit') }}
             </button>
         </div>
     </form>
@@ -143,13 +211,25 @@ new class extends Component
                 @foreach ($this->galleryImages as $image)
                     @php
                         $mediaId = (int) $image['media_id'];
+                        $isReplacing = $replacingMediaId === $mediaId;
                     @endphp
-                    <div class="group relative overflow-hidden rounded-xl border border-base-300" wire:key="gallery-media-{{ $mediaId }}">
+                    <div
+                        class="group relative overflow-hidden rounded-xl border {{ $isReplacing ? 'border-warning' : 'border-base-300' }}"
+                        wire:key="gallery-media-{{ $mediaId }}"
+                    >
                         <x-media-picture
                             :sources="$image['sources']"
                             class="aspect-video w-full object-cover"
                         />
-                        <div class="absolute inset-x-0 bottom-0 flex justify-end bg-gradient-to-t from-black/60 to-transparent p-2">
+                        <div class="absolute inset-x-0 bottom-0 flex justify-end gap-2 bg-gradient-to-t from-black/60 to-transparent p-2">
+                            <button
+                                type="button"
+                                class="btn btn-xs btn-ghost text-white"
+                                wire:click="startReplace({{ $mediaId }})"
+                                @disabled($isReplacing)
+                            >
+                                {{ __('ui.profile.gallery_replace') }}
+                            </button>
                             <button
                                 type="button"
                                 class="btn btn-xs btn-ghost text-white"

@@ -144,6 +144,42 @@ final class UserGalleryCatalog
     {
         $lines = [__('ui.profile.gallery_delete_modal_message')];
 
+        $usageLine = $this->usageSummaryLine($usage, 'ui.profile.gallery_delete_modal_used_by');
+        if ($usageLine !== null) {
+            $lines[] = $usageLine;
+        }
+
+        if ($usage['avatar']) {
+            $lines[] = __('ui.profile.gallery_delete_modal_avatar');
+        }
+
+        return implode("\n\n", $lines);
+    }
+
+    /**
+     * @param  array{events: int, activities: int, avatar: bool}  $usage
+     */
+    public function replaceUsageHint(array $usage): ?string
+    {
+        $lines = [];
+
+        $usageLine = $this->usageSummaryLine($usage, 'ui.profile.gallery_replace_usage');
+        if ($usageLine !== null) {
+            $lines[] = $usageLine;
+        }
+
+        if ($usage['avatar']) {
+            $lines[] = __('ui.profile.gallery_replace_avatar');
+        }
+
+        return $lines === [] ? null : implode(' ', $lines);
+    }
+
+    /**
+     * @param  array{events: int, activities: int, avatar: bool}  $usage
+     */
+    private function usageSummaryLine(array $usage, string $messageKey): ?string
+    {
         $parts = [];
         if ($usage['activities'] > 0) {
             $parts[] = trans_choice(
@@ -160,17 +196,13 @@ final class UserGalleryCatalog
             );
         }
 
-        if ($parts !== []) {
-            $lines[] = __('ui.profile.gallery_delete_modal_used_by', [
-                'usage' => $this->joinUsageParts($parts),
-            ]);
+        if ($parts === []) {
+            return null;
         }
 
-        if ($usage['avatar']) {
-            $lines[] = __('ui.profile.gallery_delete_modal_avatar');
-        }
-
-        return implode("\n\n", $lines);
+        return __($messageKey, [
+            'usage' => $this->joinUsageParts($parts),
+        ]);
     }
 
     /**
