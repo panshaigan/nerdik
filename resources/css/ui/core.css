@@ -36,12 +36,38 @@ a {
 /**
  * Tool overflow menus (share / calendar / manage): Tailwind shadow-* uses black
  * alpha and is nearly invisible on dark base-100. Use content-colored elevation.
+ *
+ * popover="manual" puts the panel in the Top Layer above native <dialog> shelves.
+ * Unlayered rules beat the UA [popover] stylesheet (inset: 0; margin: auto).
  */
 .ui-overflow-menu-panel {
     box-shadow:
         0 0 0 1px color-mix(in oklab, var(--color-base-content) 22%, transparent),
         0 14px 36px color-mix(in oklab, var(--color-base-content) 30%, transparent),
         0 6px 14px color-mix(in oklab, #000 55%, transparent);
+}
+
+.ui-overflow-menu-panel[popover] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    max-width: calc(100vw - 1rem);
+    height: auto;
+    overflow: auto;
+    border-style: solid;
+    background-color: var(--color-base-100);
+    color: inherit;
+    pointer-events: auto;
+    z-index: 2147483647;
+}
+
+/* Beat Tailwind `flex` on the panel so closed popovers stay invisible. */
+.ui-overflow-menu-panel[popover]:not(:popover-open) {
+    display: none !important;
+}
+
+.ui-overflow-menu-panel[popover]:popover-open {
+    display: flex !important;
 }
 
 /**

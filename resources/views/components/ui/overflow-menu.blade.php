@@ -12,71 +12,21 @@
     $listDataUi = $listDataUi ?? (is_string($triggerDataUi) && $triggerDataUi !== '' ? $triggerDataUi.'-list' : null);
 @endphp
 
+{{--
+    Keep the panel in-tree (no body teleport). Body teleports sit outside the open
+    <dialog> and lose hit-testing to that dialog's Top Layer entry. popover="manual"
+    still escapes overflow:clip on DaisyUI .modal / .modal-box.
+--}}
 <div
     {{ $attributes->except('data-ui')->class('relative') }}
-    x-data="{
-        isOpen: false,
-        openUpward: @js((bool) $openUpward),
-        menuStyle: '',
-        toggle() {
-            if (this.isOpen) {
-                this.close();
-                return;
-            }
-
-            this.$dispatch('ui-overflow-menu-open', { el: this.$el });
-            this.isOpen = true;
-            this.$nextTick(() => {
-                requestAnimationFrame(() => {
-                    this.updatePosition();
-                    requestAnimationFrame(() => this.updatePosition());
-                });
-            });
-        },
-        close() {
-            this.isOpen = false;
-        },
-        updatePosition() {
-            const trigger = this.$refs.trigger;
-            const panel = this.$refs.panel;
-            if (! trigger || ! panel) {
-                return;
-            }
-
-            const rect = trigger.getBoundingClientRect();
-            const gap = 2;
-            const panelWidth = panel.offsetWidth || 224;
-            const panelHeight = panel.scrollHeight || panel.offsetHeight || 0;
-            const maxLeft = Math.max(gap, window.innerWidth - panelWidth - gap);
-            const left = Math.min(Math.max(gap, rect.right - panelWidth), maxLeft);
-            const spaceBelow = window.innerHeight - rect.bottom - gap;
-            const spaceAbove = rect.top - gap;
-            const overflowsBelow = rect.bottom + gap + panelHeight > window.innerHeight;
-            const openUpward = this.openUpward
-                || (overflowsBelow && spaceAbove >= panelHeight)
-                || (overflowsBelow && spaceAbove > spaceBelow);
-
-            if (openUpward) {
-                this.menuStyle = `position:fixed;left:${left}px;bottom:${window.innerHeight - rect.top + gap}px;top:auto;max-height:${Math.max(spaceAbove, 120)}px;overflow-y:auto;`;
-            } else {
-                this.menuStyle = `position:fixed;left:${left}px;top:${rect.bottom + gap}px;bottom:auto;max-height:${Math.max(spaceBelow, 120)}px;overflow-y:auto;`;
-            }
-        },
-        onWindowClick(event) {
-            if (! this.isOpen) {
-                return;
-            }
-            if (this.$refs.trigger?.contains(event.target) || this.$refs.panel?.contains(event.target)) {
-                return;
-            }
-            this.close();
-        },
-    }"
-    x-on:ui-overflow-menu-open.window="if ($event.detail.el !== $el) close()"
-    x-on:keydown.escape.window="close()"
-    x-on:click.window="onWindowClick($event)"
+    x-data="uiOverflowMenu({ openUpward: @js((bool) $openUpward), align: 'end', fallbackWidth: 224 })"
+    x-on:ui-overflow-menu-open.window="if ($event.detail.el !== $el) forceHide()"
+    x-on:keydown.escape.window="forceHide()"
+    x-on:pointerdown.window="onPointerDownOutside($event)"
     x-on:resize.window="$data.isOpen && updatePosition()"
-    x-on:scroll.window.passive="$data.isOpen && close()"
+    x-on:scroll.window.passive="onWindowScroll()"
+    x-on:nerdik-modal-stack.window="onModalStack()"
+    x-on:nerdik-modal-close.window="onModalClose()"
 >
     <button
         type="button"
@@ -93,20 +43,19 @@
         <x-icon :name="$icon" class="h-5 w-5" />
     </button>
 
-    <template x-teleport="body">
-        <ul
-            x-ref="panel"
-            x-bind:class="$data.isOpen ? 'flex' : 'hidden'"
-            x-on:click="close()"
-            role="menu"
-            class="ui-overflow-menu-panel fixed z-[10000] flex-col gap-0.5 rounded-box border border-base-300 bg-base-100 p-2 light:border-neutral {{ $panelClass }}"
-            x-bind:style="$data.menuStyle"
-            x-on:scroll.stop
-            @if (is_string($listDataUi) && $listDataUi !== '')
-                data-ui="{{ $listDataUi }}"
-            @endif
-        >
-            {{ $slot }}
-        </ul>
-    </template>
+    <ul
+        x-ref="panel"
+        popover="manual"
+        data-ui-overflow-menu-panel
+        x-on:click.capture="onPanelActivate()"
+        role="menu"
+        class="ui-overflow-menu-panel flex-col gap-0.5 rounded-box border border-base-300 bg-base-100 p-2 light:border-neutral {{ $panelClass }}"
+        x-bind:style="$data.menuStyle"
+        x-on:scroll.stop
+        @if (is_string($listDataUi) && $listDataUi !== '')
+            data-ui="{{ $listDataUi }}"
+        @endif
+    >
+        {{ $slot }}
+    </ul>
 </div>

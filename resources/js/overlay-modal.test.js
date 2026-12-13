@@ -65,12 +65,31 @@ globalThis.window = {
     dispatchEvent() {},
     addEventListener() {},
 };
+/** @type {Element | null} */
+let openMenuPopover = null;
+
+/** @type {Array<{ hidePopover: () => void, showPopover: () => void }>} */
+const openPopovers = [];
+
 globalThis.document = {
     addEventListener() {},
-    querySelectorAll() {
+    querySelector(selector) {
+        if (selector === '[data-ui-overflow-menu-panel][popover]:popover-open') {
+            return openMenuPopover;
+        }
+
+        return null;
+    },
+    querySelectorAll(selector) {
+        if (selector === '[popover]:popover-open') {
+            return openPopovers;
+        }
+
         return [];
     },
 };
+
+globalThis.HTMLElement = class HTMLElement {};
 globalThis.requestAnimationFrame = (callback) => {
     animationFrames.push(callback);
 
@@ -99,6 +118,8 @@ describe('overlay modal top layer', () => {
         overlay.abortOverlayModalStackListeners();
         showOrder.length = 0;
         animationFrames.length = 0;
+        openMenuPopover = null;
+        openPopovers.length = 0;
     });
 
     test('a newly opened shelf is showModal last, above the one already open', () => {
@@ -179,5 +200,44 @@ describe('overlay modal top layer', () => {
         assert.equal(lastShown(), 'form');
         assert.equal(overlay.isTopOverlayDialog(form), true);
         assert.equal(overlay.isTopOverlayDialog(replaced), false);
+    });
+
+    test('restack is skipped while an overflow menu popover is open', () => {
+        const shelf = new FakeDialog('shelf');
+
+        overlay.syncOverlayDialog(shelf, true);
+        flushFrames();
+        showOrder.length = 0;
+
+        openMenuPopover = new globalThis.HTMLElement();
+        shelf.modal = false;
+        overlay.recoverOverlayDialog(shelf);
+        flushFrames();
+
+        assert.equal(showOrder.length, 0);
+        assert.equal(shelf.modal, false);
+    });
+
+    test('open popovers are re-promoted after a restack', () => {
+        const shelf = new FakeDialog('shelf');
+        const form = new FakeDialog('form');
+        let hideCount = 0;
+        let showCount = 0;
+        const popover = new globalThis.HTMLElement();
+        popover.hidePopover = () => {
+            hideCount += 1;
+        };
+        popover.showPopover = () => {
+            showCount += 1;
+        };
+        openPopovers.push(popover);
+
+        overlay.syncOverlayDialog(shelf, true);
+        overlay.syncOverlayDialog(form, true);
+        flushFrames();
+
+        assert.ok(hideCount >= 1);
+        assert.ok(showCount >= 1);
+        assert.equal(lastShown(), 'form');
     });
 });

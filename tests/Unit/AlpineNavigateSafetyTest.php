@@ -85,6 +85,8 @@ final class AlpineNavigateSafetyTest extends TestCase
         $this->assertStringContainsString('function recoverOverlayDialog', $source);
         $this->assertStringContainsString('function replayTopLayer', $source);
         $this->assertStringContainsString('function scheduleTopLayerRestack', $source);
+        $this->assertStringContainsString('function promoteOpenOverlayPopovers', $source);
+        $this->assertStringContainsString('function hasOpenOverlayMenuPopover', $source);
         $this->assertStringContainsString("matches(':modal')", $source);
         $this->assertStringContainsString('recoverDialog: recoverOverlayDialog', $source);
         $this->assertStringContainsString('forgetDialog: forgetOverlayDialog', $source);
@@ -220,28 +222,43 @@ final class AlpineNavigateSafetyTest extends TestCase
         $html = Blade::render(
             '<x-ui.overflow-menu icon="o-share" label="Share"><span>item</span></x-ui.overflow-menu>'
         );
+        $script = (string) file_get_contents(resource_path('js/ui-overflow-menu.js'));
 
-        $this->assertStringContainsString('isOpen: false', $html);
+        $this->assertStringContainsString('uiOverflowMenu(', $html);
         $this->assertStringContainsString('x-bind:aria-expanded="!!$data.isOpen"', $html);
-        $this->assertStringContainsString('x-bind:class="$data.isOpen ? \'flex\' : \'hidden\'"', $html);
         $this->assertStringContainsString('x-bind:style="$data.menuStyle"', $html);
+        $this->assertStringContainsString('popover="manual"', $html);
+        $this->assertStringContainsString('data-ui-overflow-menu-panel', $html);
+        $this->assertStringContainsString('forceHide', $html);
+        $this->assertStringContainsString('onModalClose', $html);
+        $this->assertStringContainsString('onPanelActivate', $html);
+        $this->assertStringContainsString('nerdik-modal-stack', $html);
+        $this->assertStringContainsString('nerdik-modal-close', $html);
+        $this->assertStringContainsString('onPointerDownOutside', $html);
+        $this->assertStringContainsString('hideOpenOverflowMenuPopovers', $script);
+        $this->assertStringContainsString('setTimeout', $script);
+        $this->assertStringNotContainsString('x-teleport="body"', $html);
         $this->assertStringNotContainsString(':aria-expanded="isOpen"', $html);
-        $this->assertStringNotContainsString('x-bind:class="isOpen ?', $html);
         $this->assertStringNotContainsString(':aria-expanded="open"', $html);
         $this->assertStringNotContainsString('x-bind:style="menuStyle"', $html);
+        $this->assertStringNotContainsString("x-bind:class=\"\$data.isOpen ? 'flex' : 'hidden'\"", $html);
     }
 
     public function test_late_announce_menu_uses_data_is_open_for_morph_safe_bindings(): void
     {
         $html = Blade::render('<x-ui.late-announce-menu />');
 
-        $this->assertStringContainsString('isOpen: false', $html);
+        $this->assertStringContainsString('uiOverflowMenu(', $html);
         $this->assertStringContainsString('x-bind:aria-expanded="!!$data.isOpen"', $html);
-        $this->assertStringContainsString('x-bind:class="$data.isOpen ? \'flex\' : \'hidden\'"', $html);
         $this->assertStringContainsString('x-bind:style="$data.menuStyle"', $html);
+        $this->assertStringContainsString('popover="manual"', $html);
+        $this->assertStringContainsString('data-ui-overflow-menu-panel', $html);
+        $this->assertStringContainsString('forceHide', $html);
+        $this->assertStringContainsString('nerdik-modal-close', $html);
+        $this->assertStringNotContainsString('x-teleport="body"', $html);
         $this->assertStringNotContainsString(':aria-expanded="isOpen"', $html);
-        $this->assertStringNotContainsString('x-bind:class="isOpen ?', $html);
         $this->assertStringNotContainsString('x-bind:style="menuStyle"', $html);
+        $this->assertStringNotContainsString("x-bind:class=\"\$data.isOpen ? 'flex' : 'hidden'\"", $html);
     }
 
     public function test_close_modals_on_navigate_does_not_close_modals_after_landing(): void

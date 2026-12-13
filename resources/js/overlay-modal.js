@@ -232,10 +232,55 @@ export function abortOverlayModalStackListeners() {
     logicalStack.length = 0;
 }
 
+function hasOpenOverlayMenuPopover() {
+    if (typeof document?.querySelector !== 'function') {
+        return false;
+    }
+
+    return document.querySelector('[data-ui-overflow-menu-panel][popover]:popover-open') !== null;
+}
+
+/**
+ * showModal() leaves dialogs above any already-open popovers in the Top Layer.
+ * Re-open menu/toast popovers so they keep receiving clicks.
+ */
+function promoteOpenOverlayPopovers() {
+    if (typeof document?.querySelectorAll !== 'function') {
+        return;
+    }
+
+    document.querySelectorAll('[popover]:popover-open').forEach((el) => {
+        if (!(el instanceof HTMLElement) || typeof el.showPopover !== 'function') {
+            return;
+        }
+
+        try {
+            el.hidePopover();
+            el.showPopover();
+        } catch {
+            // Detached mid-morph.
+        }
+    });
+}
+
+function promoteOpenOverlayPopoversAfterPaint() {
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            promoteOpenOverlayPopovers();
+        });
+    });
+}
+
 /**
  * @param {HTMLDialogElement} dialog
  */
 function reopenInTopLayer(dialog) {
+    // An open overflow menu owns the Top Layer. Re-showing this dialog would
+    // cover the menu and steal clicks (visible but dead controls).
+    if (hasOpenOverlayMenuPopover()) {
+        return isTopLayerModal(dialog);
+    }
+
     reorderingDialogs.add(dialog);
 
     try {
@@ -245,6 +290,7 @@ function reopenInTopLayer(dialog) {
 
         dialog.showModal();
         lastShownDialog = dialog;
+        promoteOpenOverlayPopoversAfterPaint();
 
         return true;
     } catch {
@@ -280,6 +326,13 @@ function replayTopLayer() {
         return;
     }
 
+    // Keep open shelf menus above dialogs; restacking would bury them.
+    if (hasOpenOverlayMenuPopover()) {
+        promoteOpenOverlayPopoversAfterPaint();
+
+        return;
+    }
+
     if (tracked.length === 1 && isTopLayerModal(tracked[0]) && lastShownDialog === tracked[0]) {
         return;
     }
@@ -310,6 +363,8 @@ function replayTopLayer() {
             reorderingDialogs.delete(dialog);
         });
     }
+
+    promoteOpenOverlayPopoversAfterPaint();
 }
 
 /**

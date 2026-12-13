@@ -7,6 +7,7 @@ import './auth-login-form';
 import './auth-recaptcha';
 import './copy-to-clipboard';
 import './invite-user-search';
+import './ui-overflow-menu';
 import './browse-search-state';
 
 const moduleLoads = new Map();
