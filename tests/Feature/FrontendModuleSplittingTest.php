@@ -20,7 +20,6 @@ final class FrontendModuleSplittingTest extends TestCase
             './tags-selector',
             './activity-tag-picker',
             './datetime-picker',
-            './browse-date-range-picker',
             './tinymce-field-chrome',
             './echo',
             './sentry',
@@ -28,6 +27,11 @@ final class FrontendModuleSplittingTest extends TestCase
             $this->assertStringContainsString("import('{$module}')", $source);
             $this->assertStringNotContainsString("import '{$module}';", $source);
         }
+
+        $dateRangeBridge = (string) file_get_contents(resource_path('js/browse-date-range-picker-bridge.js'));
+        $this->assertStringContainsString("import('./browse-date-range-picker')", $dateRangeBridge);
+        $this->assertStringNotContainsString("import './browse-date-range-picker';", $source);
+        $this->assertStringNotContainsString("import './browse-date-range-picker';", $dateRangeBridge);
 
         $this->assertStringNotContainsString("import './bootstrap';", $source);
         $this->assertStringNotContainsString("from './sentry'", $source);
@@ -50,8 +54,11 @@ final class FrontendModuleSplittingTest extends TestCase
         $this->assertStringContainsString('mod?.bootImageCropper?.()', $source);
         $this->assertStringContainsString('[data-browse-date-range]', $source);
         $this->assertStringContainsString('dateRangeLoaderBound', $source);
-        $this->assertStringContainsString('openBrowseDateRangePicker', $source);
-        $this->assertStringContainsString('event.stopImmediatePropagation();', $source);
+        $this->assertStringContainsString('preloadBrowseDateRangePickerModule', $source);
+        $dateRangeBridge = (string) file_get_contents(resource_path('js/browse-date-range-picker-bridge.js'));
+        $this->assertStringContainsString('openBrowseDateRangePicker', $dateRangeBridge);
+        $this->assertStringContainsString('stopImmediatePropagation', $dateRangeBridge);
+        $this->assertStringContainsString('pointerdown', $dateRangeBridge);
         $this->assertStringContainsString('[data-activity-tag-picker]', $source);
         $this->assertStringContainsString('new MutationObserver(queueFeatureBoot)', $source);
         $this->assertStringContainsString('tagSelectorLoaderBound', $source);
@@ -69,6 +76,8 @@ final class FrontendModuleSplittingTest extends TestCase
         $this->assertStringContainsString("import 'flatpickr/dist/flatpickr.min.css';", $dateRangePicker);
         $this->assertStringContainsString("import '../css/vendor/flatpickr-theme.css';", $dateRangePicker);
         $this->assertStringContainsString('appendTo: document.body', $dateRangePicker);
+        $this->assertStringContainsString('clickOpens: false', $dateRangePicker);
+        $this->assertStringContainsString('wire.set(fromProp(root), fromValue, false)', $dateRangePicker);
         $this->assertStringContainsString('export function openBrowseDateRangePicker', $dateRangePicker);
         $this->assertStringContainsString("window.Livewire.hook('morphed'", $dateRangePicker);
         $this->assertStringContainsString("import 'flatpickr/dist/flatpickr.min.css';", $datetimePicker);
@@ -79,8 +88,12 @@ final class FrontendModuleSplittingTest extends TestCase
         $this->assertStringContainsString('positionCalendarInDialog', $datetimePicker);
         $this->assertStringContainsString('datetimeInputFormat()', $datetimePicker);
         $this->assertStringContainsString('./datetime-picker-bridge', $entrypoint);
+        $this->assertStringContainsString('./browse-date-range-picker-bridge', $entrypoint);
         $bridge = (string) file_get_contents(resource_path('js/datetime-picker-bridge.js'));
         $this->assertStringContainsString('data-schedule-activity-field', $bridge);
+        $dateRangeBridge = (string) file_get_contents(resource_path('js/browse-date-range-picker-bridge.js'));
+        $this->assertStringContainsString('data-browse-date-range', $dateRangeBridge);
+        $this->assertStringContainsString('bootBrowseDateRangePickers', $dateRangeBridge);
     }
 
     public function test_css_pipeline_splits_app_entry_and_limits_daisyui_and_mary_sources(): void

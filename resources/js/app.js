@@ -1,5 +1,8 @@
 import '../css/app.css';
 import './datetime-picker-bridge';
+import {
+    preloadBrowseDateRangePickerModule,
+} from './browse-date-range-picker-bridge';
 import './close-modals-on-navigate';
 import './overlay-modal';
 import { captureBrowserTimezone } from './browser-timezone';
@@ -220,59 +223,16 @@ window.addEventListener('load', registerLivewireActivityTagPickerMorphHook);
 registerLivewireActivityTagPickerMorphHook();
 
 function bootBrowseDateRangePickersOnDemand() {
+    // Clicks/keydown are handled by browse-date-range-picker-bridge (document capture).
+    // This pass only warms the chunk when a date-range root appears or is hovered.
     document.querySelectorAll('[data-browse-date-range]').forEach((root) => {
         if (!(root instanceof HTMLElement) || root.dataset.dateRangeLoaderBound === '1') {
             return;
         }
 
         root.dataset.dateRangeLoaderBound = '1';
-        /** @type {Promise<typeof import('./browse-date-range-picker') | void> | null} */
-        let modulePromise = null;
-
-        const ensureReady = () => {
-            if (modulePromise === null) {
-                modulePromise = loadOnce(
-                    'browse-date-range-picker',
-                    true,
-                    () => import('./browse-date-range-picker').then((mod) => {
-                        mod.bootBrowseDateRangePickers();
-
-                        return mod;
-                    }),
-                );
-            }
-
-            return modulePromise;
-        };
-
-        root.addEventListener('pointerenter', () => {
-            void ensureReady();
-        }, { once: true });
-        root.addEventListener('focusin', () => {
-            void ensureReady();
-        }, { once: true });
-        root.addEventListener('click', async (event) => {
-            const target = event.target instanceof Element ? event.target : null;
-            if (!target || !root.contains(target)) {
-                return;
-            }
-
-            const trigger = target.closest('[data-browse-date-range-trigger]');
-            const rangeInput = target.closest('[data-browse-date-range-input]');
-            const visibleInput = root.querySelector('input[data-browse-date-range-input]:not(.sr-only)');
-            const clickedVisibleChrome = visibleInput instanceof HTMLInputElement
-                && Boolean(visibleInput.closest('.relative')?.contains(target));
-
-            if (!(trigger instanceof HTMLElement) && !(rangeInput instanceof HTMLInputElement) && !clickedVisibleChrome) {
-                return;
-            }
-
-            event.preventDefault();
-            event.stopImmediatePropagation();
-
-            const mod = await ensureReady();
-            mod?.openBrowseDateRangePicker?.(root);
-        }, { capture: true });
+        root.addEventListener('pointerenter', preloadBrowseDateRangePickerModule, { once: true });
+        root.addEventListener('focusin', preloadBrowseDateRangePickerModule, { once: true });
     });
 }
 

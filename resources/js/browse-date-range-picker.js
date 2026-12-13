@@ -82,8 +82,16 @@ function syncWire(wire, root, from, to) {
         return;
     }
 
-    wire.set(fromProp(root), from || '');
-    wire.set(toProp(root), to || '');
+    const fromValue = from || '';
+    const toValue = to || '';
+
+    // Keep dataset in sync so a later morph re-init does not restore stale dates.
+    root.dataset.fromDate = fromValue;
+    root.dataset.toDate = toValue;
+
+    // Defer the first set so both props commit in one Livewire request / morph.
+    wire.set(fromProp(root), fromValue, false);
+    wire.set(toProp(root), toValue);
 }
 
 /**
@@ -229,7 +237,8 @@ function initBrowseDateRangePicker(root) {
         enableTime: false,
         dateFormat: 'Y-m-d',
         allowInput: false,
-        clickOpens: true,
+        // Bridge opens programmatically; avoid racing Flatpickr's own click handler.
+        clickOpens: false,
         // Keep the calendar outside Livewire-morphed subtrees so range selection
         // is not destroyed after the first date sync.
         appendTo: document.body,
@@ -312,7 +321,7 @@ function initBrowseDateRangePicker(root) {
  * @param {HTMLElement} root
  */
 export function openBrowseDateRangePicker(root) {
-    if (!(root instanceof HTMLElement)) {
+    if (!(root instanceof HTMLElement) || !root.isConnected) {
         return;
     }
 
@@ -347,7 +356,7 @@ function registerLivewireMorphHook() {
     window.Livewire.hook('morphed', () => {
         requestAnimationFrame(() => {
             document.querySelectorAll('[data-browse-date-range]').forEach((root) => {
-                if (!(root instanceof HTMLElement)) {
+                if (!(root instanceof HTMLElement) || !root.isConnected) {
                     return;
                 }
 
