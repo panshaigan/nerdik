@@ -1,15 +1,21 @@
 /**
  * After a map module runs, clear the in-flight LoadStarted flag when init did not stick
  * so a later morph/boot can retry (DOM may have been incomplete on the first attempt).
+ * Keep the guard while a deferred mount is pending (tab still hidden / zero size).
  *
  * @param {HTMLElement} root
  * @param {string} loadKey
  * @param {string} readyKey
+ * @param {string|null} [pendingKey]
  */
-function releaseLoadGuardIfNotReady(root, loadKey, readyKey) {
-    if (root.dataset[readyKey] !== '1') {
-        delete root.dataset[loadKey];
+function releaseLoadGuardIfNotReady(root, loadKey, readyKey, pendingKey = null) {
+    if (root.dataset[readyKey] === '1') {
+        return;
     }
+    if (pendingKey && root.dataset[pendingKey] === '1') {
+        return;
+    }
+    delete root.dataset[loadKey];
 }
 
 function bootEventPlacesUnified() {
@@ -37,14 +43,18 @@ function bootPlaceLocationMaps() {
         if (!(root instanceof HTMLElement)) {
             return;
         }
-        if (root.dataset.plmInitialized === '1' || root.dataset.plmLoadStarted === '1') {
+        if (
+            root.dataset.plmInitialized === '1'
+            || root.dataset.plmPending === '1'
+            || root.dataset.plmLoadStarted === '1'
+        ) {
             return;
         }
         root.dataset.plmLoadStarted = '1';
         import('./maps/place-location-map.js')
             .then((m) => {
                 m.initPlaceLocationMap(root);
-                releaseLoadGuardIfNotReady(root, 'plmLoadStarted', 'plmInitialized');
+                releaseLoadGuardIfNotReady(root, 'plmLoadStarted', 'plmInitialized', 'plmPending');
             })
             .catch(() => {
                 delete root.dataset.plmLoadStarted;
@@ -57,14 +67,18 @@ function bootPlayAreaMaps() {
         if (!(root instanceof HTMLElement)) {
             return;
         }
-        if (root.dataset.pamInitialized === '1' || root.dataset.pamLoadStarted === '1') {
+        if (
+            root.dataset.pamInitialized === '1'
+            || root.dataset.pamPending === '1'
+            || root.dataset.pamLoadStarted === '1'
+        ) {
             return;
         }
         root.dataset.pamLoadStarted = '1';
         import('./maps/play-area-map.js')
             .then((m) => {
                 m.initPlayAreaMap(root);
-                releaseLoadGuardIfNotReady(root, 'pamLoadStarted', 'pamInitialized');
+                releaseLoadGuardIfNotReady(root, 'pamLoadStarted', 'pamInitialized', 'pamPending');
             })
             .catch(() => {
                 delete root.dataset.pamLoadStarted;

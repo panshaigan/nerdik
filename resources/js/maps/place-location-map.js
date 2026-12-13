@@ -1,6 +1,7 @@
 import axios from 'axios';
 import L from './leaflet-setup.js';
 import { addThemedBasemapToMap } from './themed-basemap.js';
+import { attachMapVisibilityInvalidation, whenContainerReady } from './map-mount.js';
 
 const DEFAULT_CENTER = [52.2297, 21.0122];
 const DEFAULT_ZOOM = 6;
@@ -42,43 +43,34 @@ function syncLivewireLocation(root, payload) {
 
 /**
  * @param {HTMLElement} root
+ * @param {HTMLElement} mapEl
+ * @param {Record<string, unknown>} cfg
  */
-export function initPlaceLocationMap(root) {
-    if (root.dataset.plmInitialized === '1') {
-        return;
-    }
-
-    const jsonEl = root.querySelector('script[type="application/json"][data-plm-config]');
-    let cfg = {};
-    try {
-        cfg = jsonEl?.textContent ? JSON.parse(jsonEl.textContent) : {};
-    } catch {
-        cfg = {};
-    }
-
-    const mapEl = root.querySelector('[data-plm-map]');
+function mountPlaceLocationMap(root, mapEl, cfg) {
     const searchInput = root.querySelector('[data-plm-search]');
     const resultsEl = root.querySelector('[data-plm-results]');
-
-    if (!mapEl) {
-        return;
-    }
-
-    root.dataset.plmInitialized = '1';
 
     const initialLat = cfg.latitude != null && cfg.latitude !== '' ? Number(cfg.latitude) : null;
     const initialLng = cfg.longitude != null && cfg.longitude !== '' ? Number(cfg.longitude) : null;
     const hasInitial = Number.isFinite(initialLat) && Number.isFinite(initialLng);
 
-    const map = L.map(mapEl, {
-        zoomControl: true,
-        doubleClickZoom: false,
-    }).setView(
-        hasInitial ? [initialLat, initialLng] : DEFAULT_CENTER,
-        hasInitial ? FOCUS_ZOOM : DEFAULT_ZOOM,
-    );
+    let map;
+    try {
+        map = L.map(mapEl, {
+            zoomControl: true,
+            doubleClickZoom: false,
+        }).setView(
+            hasInitial ? [initialLat, initialLng] : DEFAULT_CENTER,
+            hasInitial ? FOCUS_ZOOM : DEFAULT_ZOOM,
+        );
+        addThemedBasemapToMap(map);
+    } catch (err) {
+        delete root.dataset.plmInitialized;
+        delete root.dataset.plmPending;
+        console.error('[place-location-map]', err);
 
-    addThemedBasemapToMap(map);
+        return;
+    }
 
     /** @type {import('leaflet').Marker|null} */
     let marker = null;
@@ -239,11 +231,42 @@ export function initPlaceLocationMap(root) {
         hideResults();
     });
 
-    requestAnimationFrame(() => {
-        map.invalidateSize();
-    });
-
     root._plmMap = map;
+    root._plmDisconnectVisibility = attachMapVisibilityInvalidation(map, mapEl, root);
+}
+
+/**
+ * @param {HTMLElement} root
+ */
+export function initPlaceLocationMap(root) {
+    if (root.dataset.plmInitialized === '1' || root.dataset.plmPending === '1') {
+        return;
+    }
+
+    const jsonEl = root.querySelector('script[type="application/json"][data-plm-config]');
+    let cfg = {};
+    try {
+        cfg = jsonEl?.textContent ? JSON.parse(jsonEl.textContent) : {};
+    } catch {
+        cfg = {};
+    }
+
+    const mapEl = root.querySelector('[data-plm-map]');
+    if (!(mapEl instanceof HTMLElement)) {
+        return;
+    }
+
+    root.dataset.plmPending = '1';
+    whenContainerReady(mapEl, () => {
+        if (root.dataset.plmInitialized === '1') {
+            delete root.dataset.plmPending;
+
+            return;
+        }
+        root.dataset.plmInitialized = '1';
+        delete root.dataset.plmPending;
+        mountPlaceLocationMap(root, mapEl, cfg);
+    });
 }
 
 export function initAllPlaceLocationMaps() {

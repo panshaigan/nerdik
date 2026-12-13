@@ -87,12 +87,38 @@ class BrowseMapsInitBootTest extends TestCase
 
         $this->assertStringContainsString('function releaseLoadGuardIfNotReady', $source);
         $this->assertStringContainsString("releaseLoadGuardIfNotReady(root, 'epLoadStarted', 'epInitialized')", $source);
-        $this->assertStringContainsString("releaseLoadGuardIfNotReady(root, 'plmLoadStarted', 'plmInitialized')", $source);
-        $this->assertStringContainsString("releaseLoadGuardIfNotReady(root, 'pamLoadStarted', 'pamInitialized')", $source);
+        $this->assertStringContainsString(
+            "releaseLoadGuardIfNotReady(root, 'plmLoadStarted', 'plmInitialized', 'plmPending')",
+            $source,
+        );
+        $this->assertStringContainsString(
+            "releaseLoadGuardIfNotReady(root, 'pamLoadStarted', 'pamInitialized', 'pamPending')",
+            $source,
+        );
         $this->assertStringContainsString(
             "releaseLoadGuardIfNotReady(root, 'eventShowMapLoadStarted', 'eventShowMapInit')",
             $source,
         );
+    }
+
+    public function test_play_area_map_defers_mount_until_container_is_measurable(): void
+    {
+        $source = (string) file_get_contents(resource_path('js/maps/play-area-map.js'));
+
+        $this->assertStringContainsString("from './map-mount.js'", $source);
+        $this->assertStringContainsString('whenContainerReady(mapEl', $source);
+        $this->assertStringContainsString("root.dataset.pamPending = '1'", $source);
+        $this->assertStringContainsString('attachMapVisibilityInvalidation(map, mapEl, root)', $source);
+    }
+
+    public function test_place_location_map_defers_mount_until_container_is_measurable(): void
+    {
+        $source = (string) file_get_contents(resource_path('js/maps/place-location-map.js'));
+
+        $this->assertStringContainsString("from './map-mount.js'", $source);
+        $this->assertStringContainsString('whenContainerReady(mapEl', $source);
+        $this->assertStringContainsString("root.dataset.plmPending = '1'", $source);
+        $this->assertStringContainsString('attachMapVisibilityInvalidation(map, mapEl, root)', $source);
     }
 
     public function test_event_show_map_does_not_set_init_flag_before_children_exist(): void

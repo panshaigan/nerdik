@@ -1,6 +1,7 @@
 import axios from 'axios';
 import L from './leaflet-setup.js';
 import { addThemedBasemapToMap } from './themed-basemap.js';
+import { attachMapVisibilityInvalidation, whenContainerReady } from './map-mount.js';
 
 const DEFAULT_CENTER = [52.2297, 21.0122];
 const DEFAULT_ZOOM = 6;
@@ -65,32 +66,15 @@ function silenceZoomControlAnchors(map) {
 
 /**
  * @param {HTMLElement} root
+ * @param {HTMLElement} mapEl
+ * @param {Record<string, unknown>} cfg
  */
-export function initPlayAreaMap(root) {
-    if (root.dataset.pamInitialized === '1') {
-        return;
-    }
-
-    const jsonEl = root.querySelector('script[type="application/json"][data-pam-config]');
-    let cfg = {};
-    try {
-        cfg = jsonEl?.textContent ? JSON.parse(jsonEl.textContent) : {};
-    } catch {
-        cfg = {};
-    }
-
-    const mapEl = root.querySelector('[data-pam-map]');
+function mountPlayAreaMap(root, mapEl, cfg) {
     const searchInput = root.querySelector('[data-pam-search]');
     const resultsEl = root.querySelector('[data-pam-results]');
     const radiusInput = root.querySelector('[data-pam-radius]');
     const radiusValueEl = root.querySelector('[data-pam-radius-value]');
     const clearBtn = root.querySelector('[data-pam-clear]');
-
-    if (!mapEl) {
-        return;
-    }
-
-    root.dataset.pamInitialized = '1';
 
     const minRadius = Number(cfg.minRadiusKm) || 1;
     const maxRadius = Number(cfg.maxRadiusKm) || 300;
@@ -111,16 +95,24 @@ export function initPlayAreaMap(root) {
         radiusInput.value = String(radiusKm);
     }
 
-    const map = L.map(mapEl, {
-        zoomControl: true,
-        doubleClickZoom: false,
-    }).setView(
-        hasInitial ? [initialLat, initialLng] : DEFAULT_CENTER,
-        hasInitial ? FOCUS_ZOOM : DEFAULT_ZOOM,
-    );
+    let map;
+    try {
+        map = L.map(mapEl, {
+            zoomControl: true,
+            doubleClickZoom: false,
+        }).setView(
+            hasInitial ? [initialLat, initialLng] : DEFAULT_CENTER,
+            hasInitial ? FOCUS_ZOOM : DEFAULT_ZOOM,
+        );
+        addThemedBasemapToMap(map);
+        silenceZoomControlAnchors(map);
+    } catch (err) {
+        delete root.dataset.pamInitialized;
+        delete root.dataset.pamPending;
+        console.error('[play-area-map]', err);
 
-    addThemedBasemapToMap(map);
-    silenceZoomControlAnchors(map);
+        return;
+    }
 
     /** @type {import('leaflet').Marker|null} */
     let marker = null;
@@ -266,11 +258,7 @@ export function initPlayAreaMap(root) {
 
         clearTimeout(radiusSyncTimer);
         radiusSyncTimer = setTimeout(() => {
-            if (state.latitude !== null && state.longitude !== null) {
-                pushStateToLivewire();
-            } else {
-                pushStateToLivewire();
-            }
+            pushStateToLivewire();
         }, RADIUS_SYNC_DEBOUNCE_MS);
     }
 
@@ -396,9 +384,41 @@ export function initPlayAreaMap(root) {
         hideResults();
     });
 
-    requestAnimationFrame(() => {
-        map.invalidateSize();
-    });
-
     root._pamMap = map;
+    root._pamDisconnectVisibility = attachMapVisibilityInvalidation(map, mapEl, root);
+}
+
+/**
+ * @param {HTMLElement} root
+ */
+export function initPlayAreaMap(root) {
+    if (root.dataset.pamInitialized === '1' || root.dataset.pamPending === '1') {
+        return;
+    }
+
+    const jsonEl = root.querySelector('script[type="application/json"][data-pam-config]');
+    let cfg = {};
+    try {
+        cfg = jsonEl?.textContent ? JSON.parse(jsonEl.textContent) : {};
+    } catch {
+        cfg = {};
+    }
+
+    const mapEl = root.querySelector('[data-pam-map]');
+    if (!(mapEl instanceof HTMLElement)) {
+        return;
+    }
+
+    // Wait for Mary/Alpine x-show tabs (profile play-preferences) to give the container a size.
+    root.dataset.pamPending = '1';
+    whenContainerReady(mapEl, () => {
+        if (root.dataset.pamInitialized === '1') {
+            delete root.dataset.pamPending;
+
+            return;
+        }
+        root.dataset.pamInitialized = '1';
+        delete root.dataset.pamPending;
+        mountPlayAreaMap(root, mapEl, cfg);
+    });
 }

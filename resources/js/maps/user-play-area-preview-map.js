@@ -1,5 +1,6 @@
 import L from './leaflet-setup.js';
 import { addThemedBasemapToMap } from './themed-basemap.js';
+import { whenContainerReady } from './map-mount.js';
 
 /**
  * @param {number} radiusKm
@@ -52,50 +53,6 @@ function readPlayAreaConfig(root) {
     }
 
     return { lat, lng, radiusKm };
-}
-
-/**
- * @param {HTMLElement} el
- * @param {() => void} callback
- */
-function whenReadyToMount(el, callback) {
-    let done = false;
-    const finish = () => {
-        if (done) {
-            return;
-        }
-        const rect = el.getBoundingClientRect();
-        if (rect.width < 32 || rect.height < 32) {
-            return;
-        }
-        done = true;
-        io.disconnect();
-        mo.disconnect();
-        callback();
-    };
-
-    const io = new IntersectionObserver(
-        (entries) => {
-            for (const entry of entries) {
-                if (entry.isIntersecting && entry.intersectionRatio > 0) {
-                    finish();
-                    break;
-                }
-            }
-        },
-        { threshold: [0, 0.01] },
-    );
-    io.observe(el);
-
-    const mo = new MutationObserver(() => finish());
-    mo.observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
-    let parent = el.parentElement;
-    while (parent && parent !== document.body) {
-        mo.observe(parent, { attributes: true, attributeFilter: ['style', 'class'] });
-        parent = parent.parentElement;
-    }
-
-    finish();
 }
 
 /**
@@ -181,8 +138,10 @@ export function initUserPlayAreaPreviewMap(root) {
 
     root.dataset.upapmPending = '1';
 
-    whenReadyToMount(root, () => {
+    whenContainerReady(root, () => {
         if (root.dataset.upapmInitialized === '1') {
+            delete root.dataset.upapmPending;
+
             return;
         }
         root.dataset.upapmInitialized = '1';
