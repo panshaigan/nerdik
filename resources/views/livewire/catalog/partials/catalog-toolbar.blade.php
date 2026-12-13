@@ -7,6 +7,7 @@
             wire:model.live.debounce.300ms="q"
             :placeholder="$placeholder"
             type="search"
+            autocomplete="off"
             :omit-error="true"
             class="ui-field w-full"
             data-ui="catalog-search"
