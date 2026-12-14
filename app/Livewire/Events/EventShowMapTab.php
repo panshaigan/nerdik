@@ -36,7 +36,7 @@ class EventShowMapTab extends Component
     public function render(): View
     {
         $event = Event::findVisibleOrFail($this->eventId, auth()->user());
-        $event->load(['places']);
+        $event->loadMissing(['places.city.translations']);
 
         return view('livewire.events.event-show-map-tab', [
             'event' => $event,

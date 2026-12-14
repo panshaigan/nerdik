@@ -91,11 +91,12 @@ class EventShowPlanTab extends Component
         $this->eventId = $eventId;
         $user = auth()->user();
         $event = Event::findVisibleOrFail($this->eventId, $user);
-        $event->loadMissing(['enrollmentWindows', 'slots.activity']);
+        $event->loadMissing(['enrollmentWindows']);
         $this->applyShowEmptySlotsPolicy($event, $user);
 
         // Write-side repair: organizers only — public viewers should not pay for slot end syncs.
         if ($user !== null && $user->canModifyEntity($event)) {
+            $event->loadMissing(['slots.activity']);
             app(SlotScheduleSyncService::class)->syncSlotEndsForEvent($event);
         }
 
@@ -506,8 +507,8 @@ class EventShowPlanTab extends Component
     ): View {
         $event = Event::findVisibleOrFail($this->eventId, auth()->user());
 
-        $event->load([
-            'places',
+        $event->loadMissing([
+            'places.city.translations',
             'enrollmentWindows',
             'links',
         ]);
@@ -529,9 +530,11 @@ class EventShowPlanTab extends Component
         /** @var list<string>|null $slotSurfaceTagKeys */
         $slotSurfaceTagKeys = config('activity-badges.surfaces.event_slot.tag_category_keys');
 
+        // Always refresh the plan slot graph (constrained eager load); keep place cities hot.
         $event->load([
             'slots' => fn ($q) => $q->with([
-                'place.parent',
+                'place.city.translations',
+                'place.parent.city.translations',
                 'activity' => fn ($aq) => $aq->with([
                     'creator',
                     'organization',
@@ -554,6 +557,13 @@ class EventShowPlanTab extends Component
                 'activityTypes',
             ])->orderBy('starts_at'),
         ]);
+
+        // Listing cards resolve location via activity.slot.place — reuse the eager-loaded slot/place.
+        foreach ($event->slots as $slot) {
+            if ($slot->activity !== null) {
+                $slot->activity->setRelation('slot', $slot);
+            }
+        }
 
         $slotHourGroups = $slotPresentation->slotHourGroupsForEvent($event);
         $planTabAutoOpenDay = $slotPresentation->closestSlotDayForAutoOpen(

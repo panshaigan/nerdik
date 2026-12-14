@@ -98,9 +98,11 @@ class ShowEvent extends Component
 
     public function mount(Event $event): void
     {
-        abort_unless($event->isVisibleTo(auth()->user()), 404);
+        $user = auth()->user();
+        abort_unless($event->isVisibleTo($user), 404);
 
         $event->loadMissing('enrollmentWindows');
+        Event::rememberVisible($event, $user);
         $this->eventId = $event->id;
 
         if (! request()->has('tab')) {
@@ -110,7 +112,6 @@ class ShowEvent extends Component
         }
 
         $this->mountedTabs = [$this->tab];
-        $user = auth()->user();
         if (in_array($this->tab, ['proposals', 'player-proposals'], true) && ($user === null || ! $user->canModifyEntity($event))) {
             $this->tab = 'plan';
             $this->mountedTabs = [$this->tab];
@@ -436,13 +437,15 @@ class ShowEvent extends Component
 
         $event = Event::findVisibleOrFail($this->eventId, auth()->user());
 
-        $event->load([
+        // loadMissing: nested Livewire tabs share this memoized Event instance — avoid
+        // re-querying places/enrollmentWindows (and wiping eager city/translations).
+        $event->loadMissing([
             'creator',
             'canceller',
             'organization',
             'eventSeries',
             'listingMedia',
-            'places',
+            'places.city.translations',
             'enrollmentWindows',
             'slots.activityTypes',
             'slots.activity.activityType',

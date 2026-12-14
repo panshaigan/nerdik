@@ -153,7 +153,7 @@ class Place extends Model
     public function compactVenueSummary(?string $locale = null): string
     {
         $locale ??= app()->getLocale();
-        $this->loadMissing(['city', 'parent']);
+        $this->loadMissing(['city.translations', 'parent']);
 
         $venueName = trim($this->venueName());
         if ($venueName === '') {
@@ -174,10 +174,10 @@ class Place extends Model
     public function calendarLocationLabel(?string $locale = null): string
     {
         $locale ??= app()->getLocale();
-        $this->loadMissing(['city', 'parent']);
+        $this->loadMissing(['city.translations', 'parent']);
 
         $venue = $this->parent_id && $this->parent ? $this->parent : $this;
-        $venue->loadMissing('city');
+        $venue->loadMissing('city.translations');
 
         $name = trim((string) $venue->name);
         $address = trim((string) ($venue->address ?? ''));

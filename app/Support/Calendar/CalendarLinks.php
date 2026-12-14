@@ -33,8 +33,14 @@ final class CalendarLinks
 
     public function forEnrollmentWindow(EventEnrollmentWindow $window): ?CalendarPayload
     {
-        $window->loadMissing(['event.places.city']);
-        $event = $window->event;
+        $event = Event::findVisible((int) $window->event_id, auth()->user());
+        if ($event === null) {
+            $window->loadMissing(['event.places.city.translations']);
+            $event = $window->event;
+        } else {
+            $event->loadMissing('places.city.translations');
+            $window->setRelation('event', $event);
+        }
 
         if ($event === null || $event->isCancelled()) {
             return null;
@@ -229,7 +235,7 @@ final class CalendarLinks
             $endsAt = $startsAt;
         }
 
-        $event->loadMissing('places.city');
+        $event->loadMissing('places.city.translations');
         $venues = $this->eventVenues($event);
         [$location, $latitude, $longitude] = $this->locationFromVenues($venues);
 

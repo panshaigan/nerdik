@@ -11,6 +11,7 @@ use App\Traits\HasMetaColumns;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -68,23 +69,48 @@ class Event extends Model implements HasMedia
     }
 
     /**
+     * Seed the request memo with an already-authorized event (e.g. route binding in mount).
+     */
+    public static function rememberVisible(self $event, ?User $user): void
+    {
+        $pairKey = $event->getKey().':'.($user?->getKey() ?? 'guest');
+        /** @var array<string, self|null> $memo */
+        $memo = request()->attributes->get(self::REQUEST_VISIBLE_MODEL_MEMO_KEY, []);
+        $memo[$pairKey] = $event;
+        request()->attributes->set(self::REQUEST_VISIBLE_MODEL_MEMO_KEY, $memo);
+    }
+
+    /**
      * Resolve an event that is visible to the user, memoized for the current HTTP request.
      *
      * Event-show Livewire shells and tabs often re-run the same visibleTo lookup during one
      * request; sharing the row avoids repeated managedByUser / maintainers exists work.
      */
-    public static function findVisibleOrFail(int $eventId, ?User $user): self
+    public static function findVisible(int $eventId, ?User $user): ?self
     {
         $pairKey = $eventId.':'.($user?->getKey() ?? 'guest');
-        /** @var array<string, self> $memo */
+        /** @var array<string, self|null> $memo */
         $memo = request()->attributes->get(self::REQUEST_VISIBLE_MODEL_MEMO_KEY, []);
-        if (isset($memo[$pairKey])) {
+        if (array_key_exists($pairKey, $memo)) {
             return $memo[$pairKey];
         }
 
-        $event = static::query()->visibleTo($user)->whereKey($eventId)->firstOrFail();
+        $event = static::query()->visibleTo($user)->whereKey($eventId)->first();
         $memo[$pairKey] = $event;
         request()->attributes->set(self::REQUEST_VISIBLE_MODEL_MEMO_KEY, $memo);
+
+        return $event;
+    }
+
+    /**
+     * @throws ModelNotFoundException
+     */
+    public static function findVisibleOrFail(int $eventId, ?User $user): self
+    {
+        $event = static::findVisible($eventId, $user);
+        if ($event === null) {
+            throw (new ModelNotFoundException)->setModel(static::class, [$eventId]);
+        }
 
         return $event;
     }
@@ -451,7 +477,7 @@ class Event extends Model implements HasMedia
      */
     public function uniqueVenues(): Collection
     {
-        $this->loadMissing('places.city');
+        $this->loadMissing('places.city.translations');
 
         return $this->places
             ->filter(fn ($place) => $place !== null && $place->type === Place::TYPE_VENUE && filled($place->name))

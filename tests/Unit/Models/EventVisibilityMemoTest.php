@@ -39,6 +39,84 @@ final class EventVisibilityMemoTest extends TestCase
     }
 
     #[Test]
+    public function find_visible_shares_the_memo_with_find_visible_or_fail(): void
+    {
+        $owner = User::factory()->create();
+        $viewer = User::factory()->create();
+        $event = Event::factory()->public()->create([
+            'created_by' => $owner->id,
+        ]);
+
+        $first = Event::findVisibleOrFail((int) $event->id, $viewer);
+
+        $queryCount = 0;
+        DB::listen(function () use (&$queryCount): void {
+            $queryCount++;
+        });
+
+        $second = Event::findVisible((int) $event->id, $viewer);
+
+        $this->assertTrue($first->is($second));
+        $this->assertSame(0, $queryCount);
+    }
+
+    #[Test]
+    public function remember_visible_seeds_the_request_memo_without_a_lookup(): void
+    {
+        $owner = User::factory()->create();
+        $viewer = User::factory()->create();
+        $event = Event::factory()->public()->create([
+            'created_by' => $owner->id,
+        ]);
+        $event->loadMissing('enrollmentWindows');
+
+        Event::rememberVisible($event, $viewer);
+
+        $queryCount = 0;
+        DB::listen(function () use (&$queryCount): void {
+            $queryCount++;
+        });
+
+        $memoized = Event::findVisibleOrFail((int) $event->id, $viewer);
+
+        $this->assertTrue($event->is($memoized));
+        $this->assertTrue($memoized->relationLoaded('enrollmentWindows'));
+        $this->assertSame(0, $queryCount);
+    }
+
+    #[Test]
+    public function load_missing_places_with_city_translations_does_not_requery_on_shared_event(): void
+    {
+        $owner = User::factory()->create();
+        $viewer = User::factory()->create();
+        $event = Event::factory()->public()->create([
+            'created_by' => $owner->id,
+        ]);
+
+        $shared = Event::findVisibleOrFail((int) $event->id, $viewer);
+        $shared->loadMissing(['places.city.translations', 'enrollmentWindows']);
+
+        $placeQueries = 0;
+        $enrollmentQueries = 0;
+        DB::listen(function ($query) use (&$placeQueries, &$enrollmentQueries): void {
+            $sql = (string) $query->sql;
+            if (str_contains($sql, 'event_place') || (str_contains($sql, 'from "places"') && str_contains($sql, 'event_place'))) {
+                $placeQueries++;
+            }
+            if (str_contains($sql, 'event_enrollment_windows')) {
+                $enrollmentQueries++;
+            }
+        });
+
+        $again = Event::findVisibleOrFail((int) $event->id, $viewer);
+        $again->loadMissing(['places.city.translations', 'enrollmentWindows']);
+
+        $this->assertTrue($shared->is($again));
+        $this->assertSame(0, $placeQueries);
+        $this->assertSame(0, $enrollmentQueries);
+    }
+
+    #[Test]
     public function is_maintained_by_memoizes_exists_checks_within_the_same_request(): void
     {
         $owner = User::factory()->create();

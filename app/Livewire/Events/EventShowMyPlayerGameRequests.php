@@ -61,7 +61,7 @@ class EventShowMyPlayerGameRequests extends Component
         $requests = collect();
 
         if ($user !== null) {
-            $event = Event::query()->visibleTo($user)->whereKey($this->eventId)->first();
+            $event = Event::findVisible($this->eventId, $user);
             if ($event !== null) {
                 $requests = $playerProposals->pendingForUser($event, $user);
             }

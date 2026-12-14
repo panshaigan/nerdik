@@ -49,7 +49,7 @@ final class BrowseListingCardPresenter
         $timeSourceStartsAt = $activity->slot?->starts_at ?? $activity->starts_at;
         $timeSourceEndsAt = $activity->slot?->ends_at ?? $activity->ends_at;
         $place = $activity->slot?->place ?? $activity->place;
-        $place?->loadMissing(['city', 'parent']);
+        $place?->loadMissing(['city.translations', 'parent']);
         $activity->loadMissing('activitySeries');
         $series = $activity->activitySeries;
         $interestedPeopleCount = isset($activity->interested_users_count)
