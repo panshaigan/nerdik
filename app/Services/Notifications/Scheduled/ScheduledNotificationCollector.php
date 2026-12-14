@@ -147,6 +147,11 @@ class ScheduledNotificationCollector
                     return null;
                 }
 
+                // Hosted activities belong in host_* digest items, not "Tomorrow's participations".
+                if ((int) ($activity->created_by ?? 0) === (int) $user->id) {
+                    return null;
+                }
+
                 return __('ui.notifications.scheduled.dashboard_feed_activity_line', [
                     'name' => (string) ($activity->name ?? '—'),
                     'when' => $this->formatOccurrenceWhen($start, $activity instanceof Activity ? $this->activityEndedAt($activity) : null, $timezone),

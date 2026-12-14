@@ -450,11 +450,19 @@ class ScheduledNotificationCollectorTest extends TestCase
             'timezone' => 'UTC',
             'notification_preferences' => $this->onlyScheduledDashboardFeedPreferences(),
         ]);
+        $host = User::factory()->create();
 
-        Activity::factory()->create([
-            'created_by' => $user->id,
+        $activity = Activity::factory()->create([
+            'created_by' => $host->id,
             'starts_at' => now()->addDay()->setTime(14, 0),
             'ends_at' => now()->addDay()->setTime(16, 0),
+        ]);
+        DB::table('activity_user')->insert([
+            'activity_id' => $activity->id,
+            'user_id' => $user->id,
+            'is_absent' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         $item = collect($this->collectItems($user, $referenceNow))->firstWhere('category', 'dashboard_feed');
@@ -472,18 +480,96 @@ class ScheduledNotificationCollectorTest extends TestCase
             'timezone' => 'UTC',
             'notification_preferences' => $this->onlyScheduledDashboardFeedPreferences(),
         ]);
+        $host = User::factory()->create();
 
-        Activity::factory()->create([
-            'created_by' => $user->id,
+        $activity = Activity::factory()->create([
+            'created_by' => $host->id,
             'name' => 'Late Tip Activity',
             'starts_at' => now()->addDay()->setTime(14, 0),
             'ends_at' => now()->addDay()->setTime(16, 0),
+        ]);
+        DB::table('activity_user')->insert([
+            'activity_id' => $activity->id,
+            'user_id' => $user->id,
+            'is_absent' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         $lines = collect($this->collectItems($user, $referenceNow))->firstWhere('category', 'dashboard_feed')['lines'] ?? [];
         $joined = implode("\n", is_array($lines) ? $lines : []);
         $this->assertTrue(str_contains($joined, 'Late Tip Activity') && str_contains($joined, 'clock button'));
 
+    }
+
+    public function test_dashboard_feed_excludes_hosted_activity_even_when_host_is_on_roster(): void
+    {
+        $referenceNow = CarbonImmutable::parse('2026-06-01 09:00:00');
+        $this->travelTo($referenceNow->toDateTimeString());
+
+        $host = User::factory()->create();
+        $host->profile()->update([
+            'timezone' => 'UTC',
+            'notification_preferences' => $this->onlyScheduledDashboardFeedPreferences(),
+        ]);
+
+        $activity = Activity::factory()->create([
+            'created_by' => $host->id,
+            'name' => 'Host Only Table',
+            'starts_at' => now()->addDay()->setTime(14, 0),
+            'ends_at' => now()->addDay()->setTime(16, 0),
+        ]);
+        DB::table('activity_user')->insert([
+            'activity_id' => $activity->id,
+            'user_id' => $host->id,
+            'is_absent' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->assertCollectEmpty($host, $referenceNow);
+    }
+
+    public function test_hosted_activity_tomorrow_is_host_reminder_not_dashboard_participation(): void
+    {
+        $referenceNow = CarbonImmutable::parse('2026-06-01 09:00:00');
+        $this->travelTo($referenceNow->toDateTimeString());
+
+        $host = User::factory()->create();
+        $preferences = [];
+        foreach (NotificationPreferenceKey::cases() as $key) {
+            $enabled = in_array($key, [
+                NotificationPreferenceKey::ScheduledDashboardFeed,
+                NotificationPreferenceKey::ScheduledHostMarkAbsences,
+            ], true);
+            $preferences[$key->value] = [
+                'in_app' => $enabled,
+                'email' => $enabled,
+            ];
+        }
+        $host->profile()->update([
+            'timezone' => 'UTC',
+            'notification_preferences' => $preferences,
+        ]);
+        $participant = User::factory()->create();
+
+        $activity = Activity::factory()->create([
+            'created_by' => $host->id,
+            'name' => 'DKK Grozy - Nocny dom',
+            'starts_at' => now()->addDay()->setTime(17, 0),
+            'ends_at' => now()->addDay()->setTime(20, 0),
+        ]);
+        DB::table('activity_user')->insert([
+            'activity_id' => $activity->id,
+            'user_id' => $participant->id,
+            'is_absent' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $items = collect($this->collectItems($host, $referenceNow));
+        $this->assertNull($items->firstWhere('category', 'dashboard_feed'));
+        $this->assertNotNull($items->firstWhere('category', 'host_upcoming_mark_absences'));
     }
 
     public function test_dashboard_feed_when_uses_start_time_not_only_end(): void
