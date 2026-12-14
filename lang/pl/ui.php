@@ -1615,6 +1615,8 @@ return [
         'new_to_create' => 'Nowe tagi do utworzenia',
         'suggested_categories_hint' => 'Sugerowane dla tego typu aktywności: :categories',
         'suggested_category_badge' => 'Sugerowane',
+        'suggested_categories_confirm_title' => 'Pominąć sugerowane tagi?',
+        'suggested_categories_confirm_message' => "Nie uzupełniono tych sugerowanych kategorii tagów: :categories.\n\nZapisać mimo to?",
         'suggested_bring' => [
             'heading' => 'Sugerowane na sesję (opcjonalnie)',
             'help' => 'Jedna pozycja w wierszu. Wyświetlane jako opcjonalne podpowiedzi na aktywnościach.',

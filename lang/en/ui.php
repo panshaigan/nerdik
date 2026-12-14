@@ -1615,6 +1615,8 @@ return [
         'new_to_create' => 'New tags to create',
         'suggested_categories_hint' => 'Suggested for this activity type: :categories',
         'suggested_category_badge' => 'Suggested',
+        'suggested_categories_confirm_title' => 'Skip suggested tags?',
+        'suggested_categories_confirm_message' => "You have not filled these suggested categories: :categories.\n\nSave anyway?",
         'suggested_bring' => [
             'heading' => 'Suggested to bring (optional)',
             'help' => 'One row per item. Shown as optional suggestions on activities.',

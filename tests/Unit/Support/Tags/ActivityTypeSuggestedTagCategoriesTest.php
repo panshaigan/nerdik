@@ -85,4 +85,39 @@ final class ActivityTypeSuggestedTagCategoriesTest extends TestCase
     {
         $this->assertSame($expected, ActivityTypeSuggestedTagCategories::keysForSlug($slug));
     }
+
+    #[Test]
+    public function test_missing_keys_for_slug_excludes_filled_categories(): void
+    {
+        $this->assertSame(
+            [
+                TagCategory::KEY_GENRE,
+                TagCategory::KEY_MECHANIC,
+                TagCategory::KEY_TRIGGER,
+            ],
+            ActivityTypeSuggestedTagCategories::missingKeysForSlug(
+                ActivityType::SLUG_RPG,
+                [TagCategory::KEY_GAME, TagCategory::KEY_OTHER],
+            ),
+        );
+    }
+
+    #[Test]
+    public function test_missing_keys_for_slug_empty_when_all_filled_or_unmapped(): void
+    {
+        $this->assertSame(
+            [],
+            ActivityTypeSuggestedTagCategories::missingKeysForSlug(
+                ActivityType::SLUG_BOARD,
+                [TagCategory::KEY_GAME],
+            ),
+        );
+        $this->assertSame(
+            [],
+            ActivityTypeSuggestedTagCategories::missingKeysForSlug(
+                ActivityType::SLUG_WORKSHOP,
+                [],
+            ),
+        );
+    }
 }

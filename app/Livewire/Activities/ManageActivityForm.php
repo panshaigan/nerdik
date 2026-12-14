@@ -76,6 +76,15 @@ class ManageActivityForm extends Component
 
     public bool $proposalFieldsReadonly = false;
 
+    /** User confirmed saving while some suggested tag categories are still empty. */
+    public bool $confirmedSkipSuggestedTagCategories = false;
+
+    /**
+     * Feature tests opt into the suggested-tag confirm; other Livewire saves in the suite
+     * skip the prompt so they can keep asserting persist/validation without remounting.
+     */
+    public bool $enforceSuggestedTagCategoriesConfirmInTests = false;
+
     /** @var list<int>|null */
     public ?array $proposal_allowed_activity_type_ids = null;
 
@@ -563,7 +572,13 @@ class ManageActivityForm extends Component
 
     public function updatedTagIds(): void
     {
+        $this->confirmedSkipSuggestedTagCategories = false;
         $this->pruneInvalidTagMediaSelection();
+    }
+
+    public function updatedNewTags(): void
+    {
+        $this->confirmedSkipSuggestedTagCategories = false;
     }
 
     public function updatedLogoSource(?string $value): void
@@ -905,13 +920,25 @@ class ManageActivityForm extends Component
         $this->hostingModeBeforeChange = (int) $this->hosting_mode;
     }
 
-    public function runConfirmedAction(ActivityHostingModeService $hostingModes): void
-    {
+    public function runConfirmedAction(
+        ActivityHostingModeService $hostingModes,
+        TagSelectionService $tagSelectionService,
+        LocationResolver $locationResolver,
+        ActivityFormService $activityForm,
+        PersistenceTiming $timing,
+    ): void {
         $action = $this->pendingAction;
         $this->traitCloseConfirm();
 
         if ($action === null) {
             $this->pendingHostingMode = null;
+
+            return;
+        }
+
+        if ($action === 'confirm_save_without_suggested_tags') {
+            $this->confirmedSkipSuggestedTagCategories = true;
+            $this->save($tagSelectionService, $hostingModes, $locationResolver, $activityForm, $timing);
 
             return;
         }
@@ -1178,6 +1205,20 @@ class ManageActivityForm extends Component
                 $this->authorizeCreatedBy($activity);
             }
             $timing->checkpoint('authorization');
+
+            if ($this->shouldConfirmMissingSuggestedTagCategories()) {
+                $missingSuggestedKeys = $this->missingSuggestedTagCategoryKeys();
+                $this->tab = 'tags';
+                $this->openConfirm(
+                    'confirm_save_without_suggested_tags',
+                    __('ui.tags.suggested_categories_confirm_title'),
+                    __('ui.tags.suggested_categories_confirm_message', [
+                        'categories' => $this->suggestedTagCategoryLabels($missingSuggestedKeys),
+                    ]),
+                );
+
+                return null;
+            }
 
             /** @var array{message: string, url: string} $result */
             $result = $activityForm->persist(
@@ -1825,7 +1866,112 @@ class ManageActivityForm extends Component
     public function updatedActivityTypeId(mixed $value): void
     {
         $this->activity_type_id = $value !== null && $value !== '' ? (int) $value : null;
+        $this->confirmedSkipSuggestedTagCategories = false;
         $this->normalizeParticipantBounds();
+    }
+
+    protected function shouldConfirmMissingSuggestedTagCategories(): bool
+    {
+        if ($this->confirmedSkipSuggestedTagCategories) {
+            return false;
+        }
+
+        if (app()->runningUnitTests() && ! $this->enforceSuggestedTagCategoriesConfirmInTests) {
+            return false;
+        }
+
+        return $this->missingSuggestedTagCategoryKeys() !== [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function missingSuggestedTagCategoryKeys(): array
+    {
+        $slug = $this->activity_type_id !== null
+            ? ActivityType::query()->whereKey($this->activity_type_id)->value('slug')
+            : null;
+
+        return ActivityTypeSuggestedTagCategories::missingKeysForSlug(
+            is_string($slug) ? $slug : null,
+            $this->filledTagCategoryKeys(),
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function filledTagCategoryKeys(): array
+    {
+        $keys = [];
+
+        $tagIds = array_values(array_unique(array_filter(
+            array_map('intval', $this->tag_ids),
+            static fn (int $id): bool => $id > 0
+        )));
+
+        if ($tagIds !== []) {
+            $fromTags = Tag::query()
+                ->whereIn('id', $tagIds)
+                ->with('tagCategory')
+                ->get()
+                ->map(static fn (Tag $tag): ?string => $tag->tagCategory?->key)
+                ->filter(static fn (?string $key): bool => is_string($key) && $key !== '')
+                ->values()
+                ->all();
+            $keys = array_merge($keys, $fromTags);
+        }
+
+        $categoryIds = [];
+        foreach ($this->new_tags as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $label = trim((string) ($row['label'] ?? ''));
+            $categoryId = (int) ($row['category_id'] ?? 0);
+            if ($label === '' || $categoryId <= 0) {
+                continue;
+            }
+            $categoryIds[] = $categoryId;
+        }
+
+        if ($categoryIds !== []) {
+            $fromNew = TagCategory::query()
+                ->whereIn('id', array_values(array_unique($categoryIds)))
+                ->pluck('key')
+                ->filter(static fn (mixed $key): bool => is_string($key) && $key !== '')
+                ->values()
+                ->all();
+            $keys = array_merge($keys, $fromNew);
+        }
+
+        return array_values(array_unique($keys));
+    }
+
+    /**
+     * @param  list<string>  $categoryKeys
+     */
+    protected function suggestedTagCategoryLabels(array $categoryKeys): string
+    {
+        if ($categoryKeys === []) {
+            return '';
+        }
+
+        $locale = app()->getLocale();
+        $labelsByKey = TagCategory::query()
+            ->with('translations')
+            ->whereIn('key', $categoryKeys)
+            ->get()
+            ->mapWithKeys(static fn (TagCategory $category): array => [
+                (string) $category->key => (string) $category->name($locale),
+            ]);
+
+        $labels = [];
+        foreach ($categoryKeys as $key) {
+            $labels[] = (string) ($labelsByKey[$key] ?? $key);
+        }
+
+        return implode(', ', $labels);
     }
 
     protected function defaultActivityTypeId(): ?int

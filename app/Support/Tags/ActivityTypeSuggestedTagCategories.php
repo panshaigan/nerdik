@@ -46,4 +46,30 @@ final class ActivityTypeSuggestedTagCategories
             default => [],
         };
     }
+
+    /**
+     * Suggested category keys that have no selected (or pending new) tag yet.
+     *
+     * @param  list<string>  $filledCategoryKeys
+     * @return list<string>
+     */
+    public static function missingKeysForSlug(?string $slug, array $filledCategoryKeys): array
+    {
+        $suggested = self::keysForSlug($slug);
+        if ($suggested === []) {
+            return [];
+        }
+
+        $filled = [];
+        foreach ($filledCategoryKeys as $key) {
+            if (is_string($key) && $key !== '') {
+                $filled[$key] = true;
+            }
+        }
+
+        return array_values(array_filter(
+            $suggested,
+            static fn (string $key): bool => ! isset($filled[$key])
+        ));
+    }
 }

@@ -103,6 +103,93 @@ class ManageActivityFormUiTest extends TestCase
             ->assertSeeHtml('data-category-id="'.$suggestedIds[0].'"');
     }
 
+    public function test_save_prompts_when_suggested_tag_categories_are_missing(): void
+    {
+        $this->seed(ActivityTypeSeeder::class);
+
+        foreach (ActivityTypeSuggestedTagCategories::keysForSlug(ActivityType::SLUG_RPG) as $key) {
+            TagCategory::query()->firstOrCreate(['key' => $key]);
+        }
+
+        $rpgTypeId = (int) ActivityType::findBySlug(ActivityType::SLUG_RPG)?->id;
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ManageActivityForm::class)
+            ->set('enforceSuggestedTagCategoriesConfirmInTests', true)
+            ->set('name', 'Missing Suggested Tags Activity')
+            ->set('activity_type_id', $rpgTypeId)
+            ->set('hosting_mode', Activity::HOSTING_MODE_DRAFT)
+            ->call('save')
+            ->assertSet('confirmModalOpen', true)
+            ->assertSet('pendingAction', 'confirm_save_without_suggested_tags')
+            ->assertSet('tab', 'tags')
+            ->assertSet('confirmedSkipSuggestedTagCategories', false);
+
+        $this->assertDatabaseMissing('activities', [
+            'name' => 'Missing Suggested Tags Activity',
+            'created_by' => $user->id,
+        ]);
+    }
+
+    public function test_confirm_save_without_suggested_tags_persists_activity(): void
+    {
+        $this->seed(ActivityTypeSeeder::class);
+
+        foreach (ActivityTypeSuggestedTagCategories::keysForSlug(ActivityType::SLUG_RPG) as $key) {
+            TagCategory::query()->firstOrCreate(['key' => $key]);
+        }
+
+        $rpgTypeId = (int) ActivityType::findBySlug(ActivityType::SLUG_RPG)?->id;
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ManageActivityForm::class)
+            ->set('enforceSuggestedTagCategoriesConfirmInTests', true)
+            ->set('name', 'Confirmed Skip Suggested Tags')
+            ->set('activity_type_id', $rpgTypeId)
+            ->set('hosting_mode', Activity::HOSTING_MODE_DRAFT)
+            ->call('save')
+            ->assertSet('confirmModalOpen', true)
+            ->call('runConfirmedAction')
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('activities', [
+            'name' => 'Confirmed Skip Suggested Tags',
+            'created_by' => $user->id,
+        ]);
+    }
+
+    public function test_save_skips_prompt_when_suggested_tag_categories_are_filled(): void
+    {
+        $this->seed(ActivityTypeSeeder::class);
+
+        $tagIds = [];
+        foreach (ActivityTypeSuggestedTagCategories::keysForSlug(ActivityType::SLUG_RPG) as $key) {
+            $category = TagCategory::query()->firstOrCreate(['key' => $key]);
+            $tagIds[] = (int) Tag::factory()->create(['tag_category_id' => $category->id])->id;
+        }
+
+        $rpgTypeId = (int) ActivityType::findBySlug(ActivityType::SLUG_RPG)?->id;
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ManageActivityForm::class)
+            ->set('enforceSuggestedTagCategoriesConfirmInTests', true)
+            ->set('name', 'Filled Suggested Tags Activity')
+            ->set('activity_type_id', $rpgTypeId)
+            ->set('hosting_mode', Activity::HOSTING_MODE_DRAFT)
+            ->set('tag_ids', $tagIds)
+            ->call('save')
+            ->assertSet('confirmModalOpen', false)
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('activities', [
+            'name' => 'Filled Suggested Tags Activity',
+            'created_by' => $user->id,
+        ]);
+    }
+
     public function test_edit_form_clamps_legacy_min_participants_below_one(): void
     {
         $user = User::factory()->create();
