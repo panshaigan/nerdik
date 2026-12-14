@@ -124,7 +124,7 @@ new class extends Component
                 <div class="shrink-0 nav:hidden" x-show="! searchOpen" x-cloak>
                     <x-button
                         type="button"
-                        class="btn-ghost btn-square btn-sm"
+                        class="btn-ghost btn-square"
                         @click="openSearch()"
                         icon="o-magnifying-glass"
                         :tooltip="__('ui.nav.open_search')"
@@ -141,7 +141,7 @@ new class extends Component
                     <div class="shrink-0 nav:hidden" x-show="searchOpen" x-cloak>
                         <x-button
                             type="button"
-                            class="btn-ghost btn-square btn-sm"
+                            class="btn-ghost btn-square"
                             @click="closeSearch()"
                             icon="o-x-mark"
                             :tooltip="__('ui.nav.close_search')"

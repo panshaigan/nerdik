@@ -256,7 +256,7 @@
                                                         icon="o-cog-6-tooth"
                                                         :label="__('ui.common.manage')"
                                                         panel-class="w-64"
-                                                        trigger-class="ui-listing-card__tool ui-listing-card__tool--details btn btn-xs btn-square rounded-lg"
+                                                        trigger-class="ui-listing-card__tool ui-listing-card__tool--details btn btn-square h-11 w-11 min-h-11 rounded-lg"
                                                         data-ui="event-show-slot-manage-{{ $slot->id }}"
                                                     >
                                                         <x-ui.overflow-menu-item

@@ -468,7 +468,7 @@ export function initTagSelector(root) {
 
             const rm = document.createElement('button');
             rm.type = 'button';
-            rm.className = 'btn btn-ghost btn-xs';
+            rm.className = 'btn btn-ghost btn-square h-8 w-8 min-h-8';
             rm.textContent = '×';
             rm.addEventListener('click', () => {
                 pendingNew = pendingNew.filter((_, i) => i !== idx);

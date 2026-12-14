@@ -13,8 +13,7 @@
             <div class="flex flex-wrap items-center gap-2 overflow-visible border-b border-base-300 pb-3" data-ui="discussion-toolbar">
                 @if ($canShowAudienceSettings)
                     <x-button
-                        size="sm"
-                        class="btn-ghost discussion-action-tooltip"
+                        class="btn-ghost btn-square h-11 w-11 min-h-11 discussion-action-tooltip"
                         icon="o-cog-6-tooth"
                         :tooltip="$showSettings ? __('ui.common.close') : __('ui.discussions.settings')"
                         :aria-label="$showSettings ? __('ui.common.close') : __('ui.discussions.settings')"
@@ -23,8 +22,7 @@
                     />
                 @endif
                 <x-button
-                    size="sm"
-                    class="btn-ghost discussion-action-tooltip"
+                    class="btn-ghost btn-square h-11 w-11 min-h-11 discussion-action-tooltip"
                     :icon="$discussion->isLocked() ? 'o-lock-open' : 'o-lock-closed'"
                     :tooltip="$discussion->isLocked() ? __('ui.discussions.unlock') : __('ui.discussions.lock')"
                     :aria-label="$discussion->isLocked() ? __('ui.discussions.unlock') : __('ui.discussions.lock')"

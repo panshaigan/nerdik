@@ -25,7 +25,7 @@
     @if ($isPast) data-past="1" @endif
 >
     <div
-        @class(['ui-listing-card__toolbar pointer-events-auto absolute right-2 top-2 z-30 flex shrink-0 items-start gap-1'])
+        @class(['ui-listing-card__toolbar pointer-events-auto absolute right-2 top-2 z-30 flex shrink-0 items-start gap-2'])
         @if ($planSortable) wire:sort:ignore @endif
     >
         @auth
@@ -33,20 +33,20 @@
                 <x-button
                     :link="$d->detailsUrl"
                     wire:navigate
-                    class="ui-listing-card__tool ui-listing-card__tool--details btn btn-xs btn-square rounded-lg"
+                    class="ui-listing-card__tool ui-listing-card__tool--details btn btn-square h-11 w-11 min-h-11 rounded-lg"
                     :tooltip-top="$d->kind === 'activity' ? __('ui.activities.show_details') : __('ui.events.show_details')"
                     :aria-label="$d->openDetailsAriaLabel"
                     icon="o-arrow-top-right-on-square"
                     data-ui="{{ $d->dataUiPrefix }}-open-details"
                 />
             @endif
-            <div class="flex flex-col items-center gap-1">
+            <div class="flex flex-col items-center gap-2">
                 <x-ui.icon-count-badge :count="$d->interestedPeopleCount" data-ui="{{ $d->dataUiPrefix }}-interest-count">
                     @if ($d->isInterested)
                         <x-button
                             type="button"
                             wire:click.stop="{{ $removeInterestWireMethod }}({{ $d->id }})"
-                            class="ui-listing-card__tool ui-listing-card__tool--interest ui-listing-card__tool--interested btn btn-xs btn-square rounded-lg ui-action ui-action-interest-remove"
+                            class="ui-listing-card__tool ui-listing-card__tool--interest ui-listing-card__tool--interested btn btn-square h-11 w-11 min-h-11 rounded-lg ui-action ui-action-interest-remove"
                             :tooltip-top="__('ui.interests.remove_from_interests')"
                             :aria-label="__('ui.interests.remove_from_interests')"
                             icon="s-star"
@@ -56,7 +56,7 @@
                         <x-button
                             type="button"
                             wire:click.stop="{{ $addInterestWireMethod }}({{ $d->id }})"
-                            class="ui-listing-card__tool ui-listing-card__tool--interest btn btn-xs btn-square rounded-lg ui-action ui-action-interest-add"
+                            class="ui-listing-card__tool ui-listing-card__tool--interest btn btn-square h-11 w-11 min-h-11 rounded-lg ui-action ui-action-interest-add"
                             :tooltip-top="__('ui.interests.add_to_interests')"
                             :aria-label="__('ui.interests.add_to_interests')"
                             icon="o-star"
@@ -71,7 +71,7 @@
                 @elseif ($d->canEdit)
                     <x-button
                         :link="$d->editUrl"
-                        class="ui-listing-card__tool ui-listing-card__tool--accent btn btn-xs btn-square rounded-lg"
+                        class="ui-listing-card__tool ui-listing-card__tool--accent btn btn-square h-11 w-11 min-h-11 rounded-lg"
                         :tooltip-top="$d->editTitle"
                         :aria-label="$d->editTitle"
                         icon="o-pencil"
@@ -84,7 +84,7 @@
                 <x-button
                     :link="$d->detailsUrl"
                     wire:navigate
-                    class="ui-listing-card__tool ui-listing-card__tool--details btn btn-xs btn-square rounded-lg"
+                    class="ui-listing-card__tool ui-listing-card__tool--details btn btn-square h-11 w-11 min-h-11 rounded-lg"
                     :tooltip-top="$d->kind === 'activity' ? __('ui.activities.show_details') : __('ui.events.show_details')"
                     :aria-label="$d->openDetailsAriaLabel"
                     icon="o-arrow-top-right-on-square"

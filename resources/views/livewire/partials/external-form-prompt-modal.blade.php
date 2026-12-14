@@ -16,7 +16,7 @@
                     href="{{ $externalFormOpenInTabUrl }}"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="btn btn-outline btn-xs sm:btn-sm w-full sm:w-auto sm:self-start"
+                    class="btn btn-outline btn-sm sm:btn-md w-full sm:w-auto sm:self-start"
                     data-ui="external-form-open-tab"
                 >{{ __('ui.activities.external_form_open_in_tab') }}</a>
             @endif

@@ -24,7 +24,7 @@
             </div>
             <x-button
                 type="button"
-                class="btn-ghost btn-xs shrink-0 self-center"
+                class="btn-ghost btn-sm shrink-0 self-center"
                 wire:click="cancel({{ $request->id }})"
                 wire:loading.attr="disabled"
             >

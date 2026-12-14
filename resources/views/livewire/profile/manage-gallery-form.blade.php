@@ -235,7 +235,7 @@ new class extends Component
                             <x-button
                                 type="button"
                                 wire:click="startReplace({{ $mediaId }})"
-                                class="btn btn-xs btn-square rounded-lg border-base-300 bg-base-100/85 ui-tooltip-elevated profile-gallery-tile-tooltip"
+                                class="btn btn-square h-11 w-11 min-h-11 rounded-lg border-base-300 bg-base-100/85 ui-tooltip-elevated profile-gallery-tile-tooltip"
                                 :tooltip-top="__('ui.profile.gallery_replace')"
                                 :aria-label="__('ui.profile.gallery_replace')"
                                 icon="o-arrow-path"
@@ -245,7 +245,7 @@ new class extends Component
                             <x-button
                                 type="button"
                                 wire:click="confirmDelete({{ $mediaId }})"
-                                class="btn btn-xs btn-square rounded-lg border-base-300 bg-base-100/85 text-error ui-tooltip-elevated profile-gallery-tile-tooltip"
+                                class="btn btn-square h-11 w-11 min-h-11 rounded-lg border-base-300 bg-base-100/85 text-error ui-tooltip-elevated profile-gallery-tile-tooltip"
                                 :tooltip-top="__('ui.profile.gallery_delete')"
                                 :aria-label="__('ui.profile.gallery_delete')"
                                 icon="o-trash"

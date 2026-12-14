@@ -8,7 +8,7 @@
             <x-user-request.summary :request="$request" :message-clamp="2" />
             <x-button
                 type="button"
-                class="btn-primary btn-xs shrink-0 self-center"
+                class="btn-primary btn-sm shrink-0 self-center"
                 wire:click="respond({{ $request->id }})"
                 wire:loading.attr="disabled"
             >

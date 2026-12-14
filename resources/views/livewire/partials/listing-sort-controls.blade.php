@@ -30,7 +30,7 @@
                 type="button"
                 wire:click="toggleSort('{{ $field }}')"
                 wire:key="{{ $prefix }}-sort-{{ $field }}"
-                class="btn-ghost btn-xs relative h-8 min-h-8 w-8 shrink-0 rounded-lg p-0 ui-tooltip-elevated hover:z-50 focus-visible:z-50 {{ $isActive ? 'text-neutral' : 'text-base-content/35 hover:text-base-content/70' }}"
+                class="btn-ghost relative h-11 min-h-11 w-11 shrink-0 rounded-lg p-0 ui-tooltip-elevated hover:z-50 focus-visible:z-50 {{ $isActive ? 'text-neutral' : 'text-base-content/35 hover:text-base-content/70' }}"
                 :tooltip="__($toggleKey)"
                 :aria-label="__($toggleKey)"
                 aria-pressed="{{ $isActive ? 'true' : 'false' }}"

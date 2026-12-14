@@ -102,11 +102,11 @@
             class="flex items-center justify-end overflow-visible rounded-b-2xl border-t border-base-content/10 px-2.5 py-1.5"
             data-ui="discussion-post-footer"
         >
-            <div class="flex flex-wrap items-center justify-end gap-0.5 overflow-visible" data-ui="discussion-post-actions">
+            <div class="flex flex-wrap items-center justify-end gap-1 overflow-visible" data-ui="discussion-post-actions">
             @if ($canReply)
                 <x-button
                     icon="o-arrow-uturn-left"
-                    class="btn-ghost btn-xs btn-square discussion-action-tooltip"
+                    class="btn-ghost btn-square h-11 w-11 min-h-11 discussion-action-tooltip"
                     :tooltip="__('ui.discussions.reply')"
                     :aria-label="__('ui.discussions.reply')"
                     wire:click="$parent.startReply({{ $post->id }})"
@@ -115,7 +115,7 @@
             @if ($canEdit)
                 <x-button
                     icon="o-pencil"
-                    class="btn-ghost btn-xs btn-square discussion-action-tooltip"
+                    class="btn-ghost btn-square h-11 w-11 min-h-11 discussion-action-tooltip"
                     :tooltip="__('ui.common.edit')"
                     :aria-label="__('ui.common.edit')"
                     wire:click="$parent.startEdit({{ $post->id }})"
@@ -124,7 +124,7 @@
             @if ($canDelete && $isOwnPost)
                 <x-button
                     icon="o-trash"
-                    class="btn-ghost btn-xs btn-square text-error discussion-action-tooltip"
+                    class="btn-ghost btn-square h-11 w-11 min-h-11 text-error discussion-action-tooltip"
                     :tooltip="__('ui.common.delete')"
                     :aria-label="__('ui.common.delete')"
                     wire:click="$parent.deletePost({{ $post->id }})"
@@ -134,7 +134,7 @@
             @if ($canModerate && ! $post->isHidden())
                 <x-button
                     icon="o-eye-slash"
-                    class="btn-ghost btn-xs btn-square discussion-action-tooltip"
+                    class="btn-ghost btn-square h-11 w-11 min-h-11 discussion-action-tooltip"
                     :tooltip="__('ui.discussions.hide')"
                     :aria-label="__('ui.discussions.hide')"
                     wire:click="$parent.hidePost({{ $post->id }})"
@@ -143,7 +143,7 @@
             @if ($canModerate && $post->isHidden())
                 <x-button
                     icon="o-eye"
-                    class="btn-ghost btn-xs btn-square discussion-action-tooltip"
+                    class="btn-ghost btn-square h-11 w-11 min-h-11 discussion-action-tooltip"
                     :tooltip="__('ui.discussions.unhide')"
                     :aria-label="__('ui.discussions.unhide')"
                     wire:click="$parent.unhidePost({{ $post->id }})"
@@ -152,7 +152,7 @@
             @if ($canReport)
                 <x-button
                     icon="o-flag"
-                    class="btn-ghost btn-xs btn-square discussion-action-tooltip"
+                    class="btn-ghost btn-square h-11 w-11 min-h-11 discussion-action-tooltip"
                     :tooltip="__('ui.discussions.report')"
                     :aria-label="__('ui.discussions.report')"
                     wire:click="$parent.openReport({{ $post->id }})"

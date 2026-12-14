@@ -94,7 +94,7 @@
         <div class="pointer-events-auto absolute right-2 top-2 z-30">
             <x-button
                 :link="$editUrl"
-                class="btn btn-xs btn-square rounded-lg bg-base-100/90 text-base-content/80 shadow-sm hover:text-primary"
+                class="btn btn-square h-11 w-11 min-h-11 rounded-lg bg-base-100/90 text-base-content/80 shadow-sm hover:text-primary"
                 icon="o-pencil"
                 :tooltip="__('ui.common.edit')"
                 :aria-label="$editAriaLabel ?? __('ui.common.edit')"

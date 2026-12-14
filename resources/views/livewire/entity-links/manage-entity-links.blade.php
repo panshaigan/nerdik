@@ -54,7 +54,7 @@
                         @if ($canManage)
                             <button
                                 type="button"
-                                class="btn btn-ghost btn-xs px-1"
+                                class="btn btn-ghost btn-square h-11 w-11 min-h-11"
                                 wire:click="openEditLinkModal({{ $link->id }})"
                                 aria-label="{{ __('ui.entity_links.edit_action') }}"
                                 data-ui="{{ $dataUi }}-edit"
@@ -63,7 +63,7 @@
                             </button>
                             <button
                                 type="button"
-                                class="btn btn-ghost btn-xs px-1 text-error"
+                                class="btn btn-ghost btn-square h-11 w-11 min-h-11 text-error"
                                 wire:click="confirmDeleteLink({{ $link->id }})"
                                 aria-label="{{ __('ui.entity_links.remove_action') }}"
                                 data-ui="{{ $dataUi }}-remove"
@@ -79,7 +79,7 @@
                 <div @class(['mt-3' => $links->isNotEmpty()])>
                     <button
                         type="button"
-                        class="btn btn-outline btn-secondary btn-xs"
+                        class="btn btn-outline btn-secondary btn-sm"
                         wire:click="openAddLinkModal"
                         data-ui="{{ $dataUi }}-add"
                     >

@@ -16,7 +16,7 @@
                         <span class="min-w-0 truncate text-base-content/90">{{ $gameLabel }}</span>
                         <x-button
                             type="button"
-                            class="btn-ghost btn-xs ui-tooltip-elevated shrink-0 text-error"
+                            class="btn-ghost btn-sm ui-tooltip-elevated shrink-0 text-error"
                             wire:click="withdraw({{ (int) $request->id }})"
                             wire:confirm="{{ __('ui.player_proposals.withdraw_confirm') }}"
                             wire:loading.attr="disabled"

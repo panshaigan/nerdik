@@ -143,7 +143,7 @@
                                     href="{{ route('activities.show', $previousInSeries) }}"
                                     wire:navigate
                                     @class([
-                                        'btn btn-ghost btn-xs btn-square shrink-0',
+                                        'btn btn-ghost btn-square h-11 w-11 min-h-11 shrink-0',
                                         'opacity-50' => $previousInSeries->isCancelled(),
                                     ])
                                     aria-label="{{ __('ui.activities.series_previous') }}: {{ $previousInSeries->name }}"
@@ -165,7 +165,7 @@
                                     href="{{ route('activities.show', $nextInSeries) }}"
                                     wire:navigate
                                     @class([
-                                        'btn btn-ghost btn-xs btn-square shrink-0',
+                                        'btn btn-ghost btn-square h-11 w-11 min-h-11 shrink-0',
                                         'opacity-50' => $nextInSeries->isCancelled(),
                                     ])
                                     aria-label="{{ __('ui.activities.series_next') }}: {{ $nextInSeries->name }}"

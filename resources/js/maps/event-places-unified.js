@@ -511,7 +511,7 @@ export function initEventPlacesUnified(root) {
             lab.textContent = `${cfg.strings?.newVenueNumber || 'Venue'} ${i + 1}`;
             const rm = document.createElement('button');
             rm.type = 'button';
-            rm.className = 'btn btn-ghost btn-xs';
+            rm.className = 'btn btn-ghost btn-sm min-h-11';
             rm.textContent = cfg.strings?.removeVenue || 'Remove';
             rm.addEventListener('click', () => removeNewVenue(v.id));
             head.append(lab, rm);

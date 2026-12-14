@@ -38,7 +38,7 @@
         @if ($shouldCollapse)
             <button
                 type="button"
-                class="btn btn-ghost btn-xs h-auto min-h-0 px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/10"
+                class="btn btn-ghost btn-sm h-auto min-h-11 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10"
                 x-on:click="typeof expanded !== 'undefined' && (expanded = !expanded)"
                 data-ui="activity-badge-group-toggle"
             >

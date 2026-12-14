@@ -183,7 +183,7 @@ export function initSlotMassForm(form, options = {}) {
                 label.textContent = activityTypeLabels[String(typeId)] || `#${typeId}`;
                 const rm = document.createElement('button');
                 rm.type = 'button';
-                rm.className = 'btn btn-ghost btn-xs px-0';
+                rm.className = 'btn btn-ghost btn-square h-8 w-8 min-h-8 px-0';
                 rm.setAttribute('aria-label', 'remove');
                 rm.textContent = '×';
                 rm.addEventListener('click', () => {
