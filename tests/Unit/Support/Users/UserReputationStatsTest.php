@@ -53,4 +53,33 @@ class UserReputationStatsTest extends TestCase
         $this->assertSame(1, $first['absence_count']);
         $this->assertSame($queriesAfterFirst, $queriesAfterSecond);
     }
+
+    public function test_prime_for_user_ids_batches_ban_and_absence_counts(): void
+    {
+        $users = User::factory()->count(3)->create();
+        $host = User::factory()->create();
+        foreach ($users as $user) {
+            UserHostBan::query()->create([
+                'host_user_id' => $host->id,
+                'banned_user_id' => $user->id,
+            ]);
+        }
+
+        $stats = app(UserReputationStats::class);
+        $queryCount = 0;
+        DB::listen(function () use (&$queryCount): void {
+            $queryCount++;
+        });
+
+        $stats->primeForUserIds($users->pluck('id')->all());
+        $queriesAfterPrime = $queryCount;
+
+        foreach ($users as $user) {
+            $stats->forUser($user);
+        }
+
+        $this->assertSame(2, $queriesAfterPrime);
+        $this->assertSame($queriesAfterPrime, $queryCount);
+        $this->assertSame(1, $stats->forUser($users[0])['ban_count']);
+    }
 }

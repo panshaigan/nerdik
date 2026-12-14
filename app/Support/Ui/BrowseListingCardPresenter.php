@@ -11,6 +11,7 @@ use App\Models\Activity;
 use App\Models\Event;
 use App\Services\EventShowReadCache;
 use App\Support\Browse\BrowseSearchUrl;
+use App\Support\Browse\EventListingActivityTypeSlugs;
 
 final class BrowseListingCardPresenter
 {
@@ -20,6 +21,7 @@ final class BrowseListingCardPresenter
         private EventListingImageResolver $eventListingImageResolver,
         private EventShowReadCache $eventShowReadCache,
         private ActivityParticipantsCounter $participantsCounter,
+        private EventListingActivityTypeSlugs $eventListingActivityTypeSlugs,
     ) {}
 
     /**
@@ -198,20 +200,8 @@ final class BrowseListingCardPresenter
      */
     private function eventSlotTypeBadgeItems(Event $event): array
     {
-        $slotTypeLabels = collect($event->slots ?? [])
-            ->flatMap(function ($slot) {
-                $activityTypeFromActivity = $slot->activity?->activityType?->slug
-                    ? [__('ui.activities.types.'.$slot->activity->activityType->slug)]
-                    : [];
-
-                $allowedTypesFromSlot = collect($slot->activityTypes ?? [])
-                    ->map(fn ($row) => $row->slug ? __('ui.activities.types.'.$row->slug) : null)
-                    ->filter()
-                    ->values()
-                    ->all();
-
-                return array_merge($activityTypeFromActivity, $allowedTypesFromSlot);
-            })
+        $slotTypeLabels = collect($this->eventListingActivityTypeSlugs->forEvent((int) $event->id))
+            ->map(static fn (string $slug): string => (string) __('ui.activities.types.'.$slug))
             ->filter()
             ->unique()
             ->values();

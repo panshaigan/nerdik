@@ -17,6 +17,8 @@ use App\Services\EventShowReadCache;
 use App\Services\Platform\PlatformStatsService;
 use App\Services\Tags\TagCategoryStatsService;
 use App\Services\UserInterestService;
+use App\Support\Browse\EventListingActivityTypeSlugs;
+use App\Support\Users\UserReputationStats;
 use Carbon\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -192,6 +194,11 @@ class Dashboard extends Component
         $eventProgrammeActivityCounts = $eventIds === []
             ? []
             : app(EventShowReadCache::class)->programmeActivityCounts($eventIds);
+
+        app(EventListingActivityTypeSlugs::class)->prime($eventIds);
+        app(UserReputationStats::class)->primeForUserIds(
+            $activitiesById->pluck('created_by')->map(static fn (mixed $id): int => (int) $id)->all()
+        );
 
         $feedIsEmpty = $feedMonthGroups->total() === 0;
         $groupsStrip = $groupsStripService->forUser($user);

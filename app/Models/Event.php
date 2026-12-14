@@ -198,14 +198,13 @@ class Event extends Model implements HasMedia
         return [
             'listingMedia',
             'galleryMedia',
-            'creator',
+            'creator.profile',
             'organization',
             'eventSeries',
             'media' => fn ($query) => $query->where('collection_name', 'logo'),
             'places.country.translations',
             'places.city.translations',
-            'slots.activity.activityType',
-            'slots.activityTypes',
+            // Slot activity-type badges use EventListingActivityTypeSlugs (batched), not slots.* graphs.
             'enrollmentWindows',
         ];
     }

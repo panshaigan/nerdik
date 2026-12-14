@@ -5,19 +5,20 @@ namespace App\Livewire\Browse;
 use App\Livewire\Concerns\WithBrowseListingSort;
 use App\Livewire\Concerns\WithBrowseTagFilter;
 use App\Models\Activity;
-use App\Models\ActivityType;
 use App\Models\ActivityUser;
 use App\Models\Event;
-use App\Models\Organization;
 use App\Models\Place;
 use App\Models\Tag;
 use App\Services\EventShowReadCache;
 use App\Services\UserInterestService;
+use App\Support\Browse\BrowseFilterOptions;
 use App\Support\Browse\BrowseListingFilterBag;
 use App\Support\Browse\BrowseListingQuery;
 use App\Support\Browse\BrowseSearchState;
 use App\Support\Browse\BrowseSearchUrl;
+use App\Support\Browse\EventListingActivityTypeSlugs;
 use App\Support\Discussions\DiscussionPostCount;
+use App\Support\Users\UserReputationStats;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
@@ -587,6 +588,8 @@ class BrowseEvents extends Component
 
     public function render(
         EventShowReadCache $eventShowReadCache,
+        EventListingActivityTypeSlugs $eventListingActivityTypeSlugs,
+        UserReputationStats $userReputationStats,
     ) {
         $paginator = $this->map_view
             ? $this->emptyBrowsePaginator()
@@ -634,6 +637,9 @@ class BrowseEvents extends Component
         $activityDiscussionPostCounts = DiscussionPostCount::countsForDiscussableIds('activity', $visibleActivityIds);
         $eventDiscussionPostCounts = DiscussionPostCount::countsForDiscussableIds('event', $visibleEventIds);
 
+        $eventListingActivityTypeSlugs->prime($visibleEventIds);
+        $userReputationStats->primeForUserIds($this->visibleActivityHostUserIds($paginator));
+
         $browsingReturnUrl = BrowseSearchUrl::returnUrlFromFilterBag(
             $this->browseFilterBag(),
             $this->map_view,
@@ -655,15 +661,9 @@ class BrowseEvents extends Component
             'participatingActivityIds' => $participatingActivityIds,
             'participatingEventIds' => $participatingEventIds,
             'tags' => Tag::query()->forBrowseSelector($this->tag_ids),
-            'browsePlaceOptions' => Place::query()->venues()->orderBy('name')->get(['id', 'name'])
-                ->map(fn (Place $place): array => ['id' => $place->id, 'name' => $place->name])
-                ->values()
-                ->all(),
-            'browseOrganizationOptions' => Organization::query()->orderBy('name')->get(['id', 'name'])
-                ->map(fn (Organization $organization): array => ['id' => $organization->id, 'name' => $organization->name])
-                ->values()
-                ->all(),
-            'browseActivityTypeOptions' => $this->browseActivityTypeOptions(),
+            'browsePlaceOptions' => BrowseFilterOptions::placeOptions(),
+            'browseOrganizationOptions' => BrowseFilterOptions::organizationOptions(),
+            'browseActivityTypeOptions' => BrowseFilterOptions::activityTypeOptions(),
             'includeEventPreviewModal' => true,
         ]);
     }
@@ -690,21 +690,24 @@ class BrowseEvents extends Component
     }
 
     /**
-     * @return list<array{id: int, name: string}>
+     * @return list<int>
      */
-    private function browseActivityTypeOptions(): array
+    private function visibleActivityHostUserIds(LengthAwarePaginator $paginator): array
     {
-        $order = array_flip(ActivityType::slugs());
+        $hostIds = [];
 
-        return ActivityType::query()
-            ->get(['id', 'slug'])
-            ->sortBy(fn (ActivityType $type): int => $order[$type->slug] ?? PHP_INT_MAX)
-            ->map(fn (ActivityType $type): array => [
-                'id' => $type->id,
-                'name' => (string) __('ui.activities.types.'.$type->slug),
-            ])
-            ->values()
-            ->all();
+        foreach ($paginator->items() as $row) {
+            if (($row['kind'] ?? null) !== 'activity' || ! isset($row['activity'])) {
+                continue;
+            }
+
+            $createdBy = (int) ($row['activity']->created_by ?? 0);
+            if ($createdBy > 0) {
+                $hostIds[] = $createdBy;
+            }
+        }
+
+        return array_values(array_unique($hostIds));
     }
 
     /**

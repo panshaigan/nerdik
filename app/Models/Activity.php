@@ -208,7 +208,7 @@ class Activity extends Model implements HasMedia
         return [
             'tagMedia',
             'galleryMedia',
-            'creator',
+            'creator.profile',
             'organization',
             'activityType.media',
             'activitySeries',

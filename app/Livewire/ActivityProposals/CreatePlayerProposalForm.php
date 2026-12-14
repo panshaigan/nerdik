@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Livewire\ActivityProposals;
 
-use App\Livewire\Events\ShowEvent;
 use App\Models\Event;
 use App\Models\Tag;
 use App\Models\TagCategory;
@@ -12,17 +11,19 @@ use App\Services\PlayerProposalService;
 use App\Services\TagSelectionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
-use Livewire\Attributes\Defer;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Mary\Traits\Toast;
 
 /**
- * Mounted on event show when proposal UI is available. Deferred so it does not
- * block the initial SSR of {@see ShowEvent}.
+ * Mounted on event show when proposal UI is available.
+ *
+ * Must stay eager: {@see propose-activity-menu} opens this via
+ * `Livewire.dispatch('open-player-proposal')`, and Livewire does not register
+ * `#[On]` listeners on a component until after deferred/lazy mount finishes —
+ * so `#[Defer]` made "Propose as a player" a no-op.
  */
-#[Defer]
 class CreatePlayerProposalForm extends Component
 {
     use Toast;

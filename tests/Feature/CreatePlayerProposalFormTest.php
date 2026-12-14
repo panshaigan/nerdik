@@ -92,4 +92,24 @@ class CreatePlayerProposalFormTest extends TestCase
 
         $this->assertSame(0, ActivityProposal::query()->where('event_id', $event->id)->count());
     }
+
+    public function test_open_player_proposal_event_opens_modal(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-05-01 12:00:00', 'UTC'));
+
+        $owner = User::factory()->create();
+        $player = User::factory()->create();
+        $event = Event::factory()->public()->create([
+            'created_by' => $owner->id,
+            'starts_at' => Carbon::parse('2026-05-10 12:00:00', 'UTC'),
+        ]);
+
+        Livewire::actingAs($player)
+            ->test(CreatePlayerProposalForm::class, ['eventId' => (int) $event->id])
+            ->assertSet('modalOpen', false)
+            ->dispatch('open-player-proposal', eventId: (int) $event->id)
+            ->assertSet('modalOpen', true);
+
+        Carbon::setTestNow();
+    }
 }

@@ -7,8 +7,10 @@ namespace App\Services\Welcome;
 use App\Models\Activity;
 use App\Models\Event;
 use App\Services\EventShowReadCache;
+use App\Support\Browse\EventListingActivityTypeSlugs;
 use App\Support\Ui\BrowseListingCardPresenter;
 use App\Support\Ui\BrowseListingCardViewData;
+use App\Support\Users\UserReputationStats;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +24,8 @@ final readonly class WelcomeUpcomingQueryService
     public function __construct(
         private BrowseListingCardPresenter $listingCardPresenter,
         private EventShowReadCache $eventShowReadCache,
+        private EventListingActivityTypeSlugs $eventListingActivityTypeSlugs,
+        private UserReputationStats $userReputationStats,
     ) {}
 
     /**
@@ -48,16 +52,7 @@ final readonly class WelcomeUpcomingQueryService
         $events = $eventIds === []
             ? collect()
             : Event::query()
-                ->with([
-                    'organization',
-                    'creator',
-                    'listingMedia',
-                    'places.country.translations',
-                    'places.city.translations',
-                    'slots.activity.activityType',
-                    'slots.activityTypes',
-                    'enrollmentWindows',
-                ])
+                ->with(Event::listingCardEagerLoad())
                 ->withCount('interestedUsers')
                 ->whereIn('id', $eventIds)
                 ->get()
@@ -75,6 +70,11 @@ final readonly class WelcomeUpcomingQueryService
                 ->whereIn('id', $activityIds)
                 ->get()
                 ->keyBy('id');
+
+        $this->eventListingActivityTypeSlugs->prime($eventIds);
+        $this->userReputationStats->primeForUserIds(
+            $activities->pluck('created_by')->map(static fn (mixed $id): int => (int) $id)->all()
+        );
 
         $eventProgrammeActivityCounts = $this->eventShowReadCache->programmeActivityCounts($eventIds);
 
