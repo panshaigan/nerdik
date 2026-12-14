@@ -1,6 +1,9 @@
 @php
     /** @var bool $feedIsEmpty */
     /** @var bool $groupsPanelOpen */
+    /** @var bool $adminTagStatsOpen */
+    /** @var \App\Services\Tags\TagCategoryStats|null $platformTagStats */
+    $showAdminTagStats = auth()->user()?->is_admin === true;
 @endphp
 
 <section class="space-y-4" data-ui="dashboard-toolbar">
@@ -60,11 +63,33 @@
             :label="__('ui.nav.account_settings')"
             data-ui="dashboard-action-account-settings"
         />
+
+        @if ($showAdminTagStats)
+            <x-button
+                type="button"
+                wire:click="toggleAdminTagStats"
+                wire:loading.attr="disabled"
+                wire:target="toggleAdminTagStats"
+                class="btn-ghost btn-sm {{ $adminTagStatsOpen ? 'btn-active' : '' }}"
+                icon="o-tag"
+                :label="__('ui.tag_stats.platform_toggle')"
+                :aria-expanded="$adminTagStatsOpen ? 'true' : 'false'"
+                aria-controls="dashboard-admin-tag-stats-panel"
+                spinner="toggleAdminTagStats"
+                data-ui="dashboard-admin-tag-stats-toggle"
+            />
+        @endif
     </div>
 
     @if ($groupsPanelOpen)
         <div id="dashboard-groups-panel-region">
             @include('livewire.dashboard.partials.groups-panel', $dashboardGroupsStrip)
         </div>
+    @endif
+
+    @if ($showAdminTagStats && $adminTagStatsOpen)
+        @include('livewire.dashboard.partials.admin-tag-stats', [
+            'tagStats' => $platformTagStats,
+        ])
     @endif
 </section>

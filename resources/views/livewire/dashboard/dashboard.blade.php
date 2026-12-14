@@ -11,10 +11,6 @@
                 'stats' => $platformStats,
                 'urls' => $platformStatsUrls,
             ])
-            @include('livewire.dashboard.partials.admin-tag-stats', [
-                'tagStats' => $platformTagStats,
-                'adminTagStatsOpen' => $adminTagStatsOpen,
-            ])
         @endif
 
         @include('livewire.dashboard.partials.personal-activity-stats', [
@@ -28,6 +24,8 @@
             'feedIsEmpty' => $feedIsEmpty,
             'groupsPanelOpen' => $groupsPanelOpen,
             'dashboardGroupsStrip' => $dashboardGroupsStrip,
+            'adminTagStatsOpen' => $adminTagStatsOpen,
+            'platformTagStats' => $platformTagStats,
         ])
 
         @include('livewire.dashboard.partials.this-week', [
