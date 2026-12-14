@@ -32,6 +32,29 @@ final class UserReputationStats
     }
 
     /**
+     * Drop request-memoized stats so the next read re-queries (after ban/absence writes).
+     *
+     * @param  list<int|string>  $userIds
+     */
+    public function forgetForUserIds(array $userIds): void
+    {
+        $normalized = array_values(array_unique(array_filter(
+            array_map(static fn (mixed $id): int => (int) $id, $userIds),
+            static fn (int $id): bool => $id > 0,
+        )));
+        if ($normalized === []) {
+            return;
+        }
+
+        /** @var array<int, array{ban_count: int, absence_count: int, show_warning: bool}> $memo */
+        $memo = request()->attributes->get(self::REQUEST_MEMO_KEY, []);
+        foreach ($normalized as $userId) {
+            unset($memo[$userId]);
+        }
+        request()->attributes->set(self::REQUEST_MEMO_KEY, $memo);
+    }
+
+    /**
      * Prefetch reputation stats for many users in two queries (listing cards, feeds).
      *
      * @param  list<int|string>  $userIds

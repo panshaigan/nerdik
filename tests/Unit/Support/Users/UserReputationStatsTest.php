@@ -54,6 +54,32 @@ class UserReputationStatsTest extends TestCase
         $this->assertSame($queriesAfterFirst, $queriesAfterSecond);
     }
 
+    public function test_forget_for_user_ids_allows_requery_after_mutation(): void
+    {
+        $user = User::factory()->create();
+        $stats = app(UserReputationStats::class);
+
+        $this->assertFalse($stats->shouldShowWarning($user));
+
+        $hostA = User::factory()->create();
+        $hostB = User::factory()->create();
+        UserHostBan::query()->create([
+            'host_user_id' => $hostA->id,
+            'banned_user_id' => $user->id,
+        ]);
+        UserHostBan::query()->create([
+            'host_user_id' => $hostB->id,
+            'banned_user_id' => $user->id,
+        ]);
+
+        $this->assertFalse($stats->shouldShowWarning($user));
+
+        $stats->forgetForUserIds([(int) $user->id]);
+
+        $this->assertTrue($stats->shouldShowWarning($user));
+        $this->assertSame(2, $stats->distinctHostBanCount($user));
+    }
+
     public function test_prime_for_user_ids_batches_ban_and_absence_counts(): void
     {
         $users = User::factory()->count(3)->create();

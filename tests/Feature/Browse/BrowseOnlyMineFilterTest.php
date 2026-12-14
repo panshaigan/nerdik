@@ -239,7 +239,7 @@ class BrowseOnlyMineFilterTest extends TestCase
     private function browseEventNames(Testable $component): array
     {
         /** @var LengthAwarePaginator<int, array{kind: string, event?: Event, activity?: Activity}> $paginator */
-        $paginator = $component->viewData('browseListings');
+        $paginator = $component->instance()->listingsViewData()['browseListings'];
 
         return $paginator->getCollection()
             ->filter(fn (array $row): bool => $row['kind'] === 'event')
@@ -254,7 +254,7 @@ class BrowseOnlyMineFilterTest extends TestCase
     private function browseActivityNames(Testable $component): array
     {
         /** @var LengthAwarePaginator<int, array{kind: string, event?: Event, activity?: Activity}> $paginator */
-        $paginator = $component->viewData('browseListings');
+        $paginator = $component->instance()->listingsViewData()['browseListings'];
 
         return $paginator->getCollection()
             ->filter(fn (array $row): bool => $row['kind'] === 'activity')

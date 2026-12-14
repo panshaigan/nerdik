@@ -67,7 +67,7 @@ class BrowseDateRangeFilterTest extends TestCase
     private function browseListingNames(Testable $component): array
     {
         /** @var LengthAwarePaginator<int, array{kind: string, event?: Event, activity?: Activity}> $paginator */
-        $paginator = $component->viewData('browseListings');
+        $paginator = $component->instance()->listingsViewData()['browseListings'];
 
         return $paginator->getCollection()
             ->map(function (array $row): string {

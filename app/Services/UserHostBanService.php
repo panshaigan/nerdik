@@ -9,6 +9,7 @@ use App\Models\ActivityUser;
 use App\Models\ActivityWaitlistEntry;
 use App\Models\User;
 use App\Models\UserHostBan;
+use App\Support\Users\UserReputationStats;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -16,6 +17,7 @@ class UserHostBanService
 {
     public function __construct(
         private readonly ActivityParticipantRosterService $roster,
+        private readonly UserReputationStats $userReputationStats,
     ) {}
 
     public function viewerCanBan(User $viewer): bool
@@ -70,6 +72,8 @@ class UserHostBanService
 
             $this->removeFromUpcomingHostedActivities($host, $target);
         });
+
+        $this->userReputationStats->forgetForUserIds([(int) $target->id]);
     }
 
     public function unban(User $host, User $target): void
@@ -82,6 +86,8 @@ class UserHostBanService
             ->where('host_user_id', $host->id)
             ->where('banned_user_id', $target->id)
             ->delete();
+
+        $this->userReputationStats->forgetForUserIds([(int) $target->id]);
     }
 
     private function removeFromUpcomingHostedActivities(User $host, User $target): void

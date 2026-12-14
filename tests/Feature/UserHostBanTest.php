@@ -214,6 +214,7 @@ class UserHostBanTest extends TestCase
             'host_user_id' => $hostA->id,
             'banned_user_id' => $user->id,
         ]);
+        $stats->forgetForUserIds([(int) $user->id]);
         $this->assertFalse($stats->shouldShowWarning($user));
 
         $hostB = User::factory()->create();
@@ -221,6 +222,7 @@ class UserHostBanTest extends TestCase
             'host_user_id' => $hostB->id,
             'banned_user_id' => $user->id,
         ]);
+        $stats->forgetForUserIds([(int) $user->id]);
         $this->assertTrue($stats->shouldShowWarning($user));
 
         $other = User::factory()->create();
@@ -234,6 +236,7 @@ class UserHostBanTest extends TestCase
             'user_id' => $other->id,
             'is_absent' => true,
         ]);
+        $stats->forgetForUserIds([(int) $other->id]);
         $this->assertFalse($stats->shouldShowWarning($other));
 
         ActivityUser::query()->create([
@@ -241,6 +244,7 @@ class UserHostBanTest extends TestCase
             'user_id' => $other->id,
             'is_absent' => true,
         ]);
+        $stats->forgetForUserIds([(int) $other->id]);
         $this->assertTrue($stats->shouldShowWarning($other));
     }
 
