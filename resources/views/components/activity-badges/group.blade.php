@@ -24,7 +24,7 @@
                     'leading-none',
                     'whitespace-normal text-left' => $item->normalWrap,
                     'gap-1' => filled($item->icon),
-                    'tooltip tooltip-primary ui-activity-badge-tooltip' => $hasTooltip,
+                    'tooltip tooltip-primary ui-activity-badge-tooltip ui-tooltip-elevated' => $hasTooltip,
                 ])
                 :data-ui="$item->dataUi"
             >

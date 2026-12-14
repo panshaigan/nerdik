@@ -124,13 +124,15 @@
                     @endif
 
                     @if ($event)
-                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5" data-ui="activity-show-context">
+                        <div class="flex min-w-0 items-center gap-1.5" data-ui="activity-show-context">
+                            <x-icon name="o-calendar-days" class="inline h-4 w-4 shrink-0 align-text-bottom text-base-content/50" />
                             <a
                                 href="{{ route('events.show', $event) }}"
                                 wire:navigate
                                 @class([$entityNameLinkClass, 'min-w-0 truncate'])
+                                aria-label="{{ __('ui.activities.at_event', ['name' => $event->name]) }}"
                                 data-ui="activity-show-hero-event-link"
-                            >{{ __('ui.activities.at_event', ['name' => $event->name]) }}</a>
+                            >{{ $event->name }}</a>
                         </div>
                     @endif
 

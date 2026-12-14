@@ -133,7 +133,7 @@
                                 $headerProposeReturnPath,
                             );
                         @endphp
-                        <div class="flex justify-center md:justify-start" data-ui="event-show-header-propose">
+                        <div class="flex justify-center" data-ui="event-show-header-propose">
                             <x-ui.propose-activity-menu
                                 :event-id="$event->id"
                                 :label="__('ui.events.want_to_propose_activity', ['types' => $proposalTypesPhrase])"

@@ -18,6 +18,11 @@
     justify-content: center;
 }
 
+.ui-activity-badge-tags .badge.ui-tooltip-elevated:is(.tooltip, .lg\:tooltip)::before,
+.ui-activity-badge-tags .badge.ui-tooltip-elevated:is(.tooltip, .lg\:tooltip)::after {
+    z-index: 50;
+}
+
 .ui-activity-badge-tags .badge svg {
     width: 0.75rem;
     height: 0.75rem;

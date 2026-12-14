@@ -234,6 +234,15 @@
             0 10px 28px -20px color-mix(in oklab, var(--brand-primary) 48%, transparent);
     }
 
+    /**
+     * Sticky title sits at z-index 32; lift the summary while a chip tip is open
+     * so DaisyUI ::before/::after tips paint above the name bar.
+     */
+    .ui-show-summary-card.ui-content-card:has(.ui-activity-badge-tags .badge:is(:hover, :focus-visible, :focus-within)) {
+        position: relative;
+        z-index: 40;
+    }
+
     .ui-activity-show-info-panel.ui-show-summary-card {
         padding: 0.75rem 1rem;
     }
