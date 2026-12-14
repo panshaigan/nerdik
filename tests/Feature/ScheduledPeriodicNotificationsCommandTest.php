@@ -109,11 +109,19 @@ class ScheduledPeriodicNotificationsCommandTest extends TestCase
             'timezone' => 'UTC',
             'notification_preferences' => $this->onlyScheduledDashboardFeedPreferences(),
         ]);
+        $host = User::factory()->create();
 
-        Activity::factory()->create([
-            'created_by' => $user->id,
+        $activity = Activity::factory()->create([
+            'created_by' => $host->id,
             'starts_at' => now()->addDay()->setTime(14, 0),
             'ends_at' => now()->addDay()->setTime(16, 0),
+        ]);
+        DB::table('activity_user')->insert([
+            'activity_id' => $activity->id,
+            'user_id' => $user->id,
+            'is_absent' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         Notification::fake();
