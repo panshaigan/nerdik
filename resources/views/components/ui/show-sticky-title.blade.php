@@ -7,14 +7,20 @@
     {{ $attributes->class(['ui-show-sticky-title']) }}
     x-data="{ stuck: false }"
     x-init="
-        const nav = getComputedStyle(document.documentElement).getPropertyValue('--app-nav-height').trim() || '4rem';
+        const navCss = getComputedStyle(document.documentElement).getPropertyValue('--app-nav-height').trim() || '4rem';
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;height:' + navCss;
+        document.documentElement.appendChild(probe);
+        const navPx = probe.getBoundingClientRect().height || 64;
+        probe.remove();
+
         const sentinel = $el.previousElementSibling;
         if (! sentinel) {
             return;
         }
         const io = new IntersectionObserver(
             ([entry]) => { stuck = ! entry.isIntersecting; },
-            { rootMargin: '-' + nav + ' 0px 0px 0px', threshold: 0 }
+            { rootMargin: '-' + navPx + 'px 0px 0px 0px', threshold: 0 }
         );
         io.observe(sentinel);
     "
