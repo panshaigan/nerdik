@@ -252,6 +252,9 @@ class DashboardTimelineFeedTest extends TestCase
             ->call('closeMonthGroup', $closedKey)
             ->assertSet('openMonthKeys', [])
             ->assertSet('closedMonthKeys', [$closedKey])
-            ->assertSet('loadedMonthKeys', [$closedKey]);
+            ->assertSet('loadedMonthKeys', [$closedKey])
+            ->call('markMonthGroupOpen', $closedKey)
+            ->assertSet('openMonthKeys', [$closedKey])
+            ->assertSet('closedMonthKeys', []);
     }
 }

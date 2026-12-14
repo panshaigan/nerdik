@@ -24,6 +24,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Mary\Traits\Toast;
@@ -86,12 +87,31 @@ class Dashboard extends Component
         }
     }
 
+    /**
+     * Sync open state when cards are already hydrated — no re-render (Alpine opens instantly).
+     */
+    #[Renderless]
+    public function markMonthGroupOpen(string $monthKey): void
+    {
+        $monthKey = trim($monthKey);
+        if ($monthKey === '') {
+            return;
+        }
+
+        $this->closedMonthKeys = array_values(array_diff($this->closedMonthKeys, [$monthKey]));
+        if (! in_array($monthKey, $this->openMonthKeys, true)) {
+            $this->openMonthKeys[] = $monthKey;
+        }
+    }
+
+    /**
+     * Sync closed state without re-render — Alpine collapses instantly.
+     */
+    #[Renderless]
     public function closeMonthGroup(string $monthKey): void
     {
         $monthKey = trim($monthKey);
-        if ($monthKey === '' || ! $this->monthGroupIsOpen($monthKey)) {
-            $this->skipRender();
-
+        if ($monthKey === '') {
             return;
         }
 
