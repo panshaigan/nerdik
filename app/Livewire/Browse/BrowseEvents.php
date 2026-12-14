@@ -86,8 +86,18 @@ class BrowseEvents extends Component
     #[Url]
     public ?int $activity_type_id = null;
 
+    /**
+     * When true, the listings island renders on the first paint.
+     * Null defaults to eager in PHPUnit and deferred in HTTP (fast /search shell).
+     */
+    public ?bool $eagerBrowseListings = null;
+
     public function mount(): void
     {
+        if ($this->eagerBrowseListings === null) {
+            $this->eagerBrowseListings = app()->runningUnitTests();
+        }
+
         $this->place_id = Place::venueIdForFilter($this->place_id);
 
         if (BrowseSearchUrl::isEphemeralPreset(request())) {
@@ -510,19 +520,22 @@ class BrowseEvents extends Component
      */
     protected function paginateEventsAndActivitiesUnion()
     {
-        $eventPart = $this->baseEventQuery()->select([
-            DB::raw("'event' as listing_kind"),
-            'events.id as listing_id',
-            'events.name as sort_name',
-            DB::raw('COALESCE(events.ends_at, events.starts_at) as sort_at'),
-        ]);
+        // Union outer order owns sort; skip expensive inner FTS relevance ORDER BY.
+        $eventPart = BrowseListingQuery::baseEventQuery($this->browseFilterBag(), auth()->id(), orderBySearchRelevance: false)
+            ->select([
+                DB::raw("'event' as listing_kind"),
+                'events.id as listing_id',
+                'events.name as sort_name',
+                DB::raw('COALESCE(events.ends_at, events.starts_at) as sort_at'),
+            ]);
 
-        $activityPart = $this->baseActivityQuery()->select([
-            DB::raw("'activity' as listing_kind"),
-            'activities.id as listing_id',
-            'activities.name as sort_name',
-            DB::raw('COALESCE((SELECT COALESCE(slots.ends_at, slots.starts_at) FROM slots WHERE slots.activity_id = activities.id AND slots.event_id IS NOT NULL ORDER BY slots.id ASC LIMIT 1), COALESCE(activities.ends_at, activities.starts_at)) as sort_at'),
-        ]);
+        $activityPart = BrowseListingQuery::baseActivityQuery($this->browseFilterBag(), auth()->id(), orderBySearchRelevance: false)
+            ->select([
+                DB::raw("'activity' as listing_kind"),
+                'activities.id as listing_id',
+                'activities.name as sort_name',
+                DB::raw(Activity::scheduleEndsAtSql().' as sort_at'),
+            ]);
 
         $union = $eventPart->toBase()->unionAll($activityPart->toBase());
 
@@ -586,11 +599,28 @@ class BrowseEvents extends Component
         return $paginator;
     }
 
-    public function render(
-        EventShowReadCache $eventShowReadCache,
-        EventListingActivityTypeSlugs $eventListingActivityTypeSlugs,
-        UserReputationStats $userReputationStats,
-    ) {
+    /**
+     * Heavy listing grid payload. Called from the deferred browse-listings island
+     * (or eagerly when {@see $eagerBrowseListings} is true).
+     *
+     * @return array{
+     *     browsingReturnUrl: string,
+     *     browseListings: LengthAwarePaginator,
+     *     eventProgrammeActivityCounts: array<int, int>,
+     *     activityDiscussionPostCounts: array<int, int>,
+     *     eventDiscussionPostCounts: array<int, int>,
+     *     interestedEventIds: list<int>,
+     *     interestedActivityIds: list<int>,
+     *     participatingActivityIds: list<int>,
+     *     participatingEventIds: list<int>,
+     * }
+     */
+    public function listingsViewData(): array
+    {
+        $eventShowReadCache = app(EventShowReadCache::class);
+        $eventListingActivityTypeSlugs = app(EventListingActivityTypeSlugs::class);
+        $userReputationStats = app(UserReputationStats::class);
+
         $paginator = $this->map_view
             ? $this->emptyBrowsePaginator()
             : $this->paginateBrowseListings();
@@ -639,7 +669,33 @@ class BrowseEvents extends Component
 
         $eventListingActivityTypeSlugs->prime($visibleEventIds);
         $userReputationStats->primeForUserIds($this->visibleActivityHostUserIds($paginator));
+        if ($user !== null && $visibleEventIds !== []) {
+            Event::primeMaintainedBy($user, $visibleEventIds);
+        }
 
+        $browsingReturnUrl = BrowseSearchUrl::returnUrlFromFilterBag(
+            $this->browseFilterBag(),
+            $this->map_view,
+            $this->browseSortKey(),
+            $this->browseSortDirection(),
+        );
+        remember_browsing_return_url($browsingReturnUrl);
+
+        return [
+            'browsingReturnUrl' => $browsingReturnUrl,
+            'browseListings' => $paginator,
+            'eventProgrammeActivityCounts' => $eventProgrammeActivityCounts,
+            'activityDiscussionPostCounts' => $activityDiscussionPostCounts,
+            'eventDiscussionPostCounts' => $eventDiscussionPostCounts,
+            'interestedEventIds' => $interestedEventIds,
+            'interestedActivityIds' => $interestedActivityIds,
+            'participatingActivityIds' => $participatingActivityIds,
+            'participatingEventIds' => $participatingEventIds,
+        ];
+    }
+
+    public function render()
+    {
         $browsingReturnUrl = BrowseSearchUrl::returnUrlFromFilterBag(
             $this->browseFilterBag(),
             $this->map_view,
@@ -650,16 +706,8 @@ class BrowseEvents extends Component
 
         return view('livewire.browse.browse-events', [
             'browsingReturnUrl' => $browsingReturnUrl,
-            'browseListings' => $paginator,
             'mapFeaturesUrl' => route('search.map-features'),
             'mapFocusCoords' => $this->mapFocusCoordinates(),
-            'eventProgrammeActivityCounts' => $eventProgrammeActivityCounts,
-            'activityDiscussionPostCounts' => $activityDiscussionPostCounts,
-            'eventDiscussionPostCounts' => $eventDiscussionPostCounts,
-            'interestedEventIds' => $interestedEventIds,
-            'interestedActivityIds' => $interestedActivityIds,
-            'participatingActivityIds' => $participatingActivityIds,
-            'participatingEventIds' => $participatingEventIds,
             'tags' => Tag::query()->forBrowseSelector($this->tag_ids),
             'browsePlaceOptions' => BrowseFilterOptions::placeOptions(),
             'browseOrganizationOptions' => BrowseFilterOptions::organizationOptions(),

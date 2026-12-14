@@ -25,7 +25,7 @@ final class BrowseFullTextSearch
     /**
      * @param  Builder<Model>  $query
      */
-    public static function applyEventHybrid(Builder $query, string $term): void
+    public static function applyEventHybrid(Builder $query, string $term, bool $orderByRelevance = true): void
     {
         $term = trim($term);
         if ($term === '') {
@@ -37,44 +37,40 @@ final class BrowseFullTextSearch
         $similarityThreshold = 0.15;
         $ftsQuery = 'plainto_tsquery(\'polish\', ?)';
 
-        $query
-            ->where(function (Builder $outer) use ($term, $normalized, $similarityThreshold, $ftsQuery): void {
-                $outer->whereRaw("events.search_vector @@ {$ftsQuery}", [$term])
-                    ->orWhereRaw('similarity(unaccent(LOWER(events.name)), unaccent(LOWER(?))) >= ?', [$normalized, $similarityThreshold])
-                    ->orWhereRaw('similarity(unaccent(LOWER(COALESCE(events.description, \'\'))), unaccent(LOWER(?))) >= ?', [$normalized, $similarityThreshold]);
-            })
-            ->orderByRaw(
-                "
-                (
-                    CASE WHEN unaccent(LOWER(events.name)) = unaccent(LOWER(?)) THEN 3 ELSE 0 END
-                    +
-                    CASE WHEN unaccent(LOWER(COALESCE(events.description, ''))) = unaccent(LOWER(?)) THEN 3 ELSE 0 END
-                    +
-                    CASE WHEN events.search_vector @@ {$ftsQuery} THEN 2 ELSE 0 END
-                    +
-                    CASE WHEN unaccent(LOWER(events.name)) LIKE unaccent(LOWER(?)) OR unaccent(LOWER(COALESCE(events.description, ''))) LIKE unaccent(LOWER(?)) THEN 1 ELSE 0 END
-                ) DESC,
-                GREATEST(
-                    similarity(unaccent(LOWER(events.name)), unaccent(LOWER(?))),
-                    similarity(unaccent(LOWER(COALESCE(events.description, ''))), unaccent(LOWER(?)))
-                ) DESC
-                ",
-                [
-                    $normalized,
-                    $normalized,
-                    $term,
-                    $like,
-                    $like,
-                    $normalized,
-                    $normalized,
-                ]
-            );
+        // Name similarity + FTS only in the hot WHERE; description matching stays via search_vector.
+        $query->where(function (Builder $outer) use ($term, $normalized, $similarityThreshold, $ftsQuery): void {
+            $outer->whereRaw("events.search_vector @@ {$ftsQuery}", [$term])
+                ->orWhereRaw('similarity(unaccent(LOWER(events.name)), unaccent(LOWER(?))) >= ?', [$normalized, $similarityThreshold]);
+        });
+
+        if (! $orderByRelevance) {
+            return;
+        }
+
+        $query->orderByRaw(
+            "
+            (
+                CASE WHEN unaccent(LOWER(events.name)) = unaccent(LOWER(?)) THEN 3 ELSE 0 END
+                +
+                CASE WHEN events.search_vector @@ {$ftsQuery} THEN 2 ELSE 0 END
+                +
+                CASE WHEN unaccent(LOWER(events.name)) LIKE unaccent(LOWER(?)) THEN 1 ELSE 0 END
+            ) DESC,
+            similarity(unaccent(LOWER(events.name)), unaccent(LOWER(?))) DESC
+            ",
+            [
+                $normalized,
+                $term,
+                $like,
+                $normalized,
+            ]
+        );
     }
 
     /**
      * @param  Builder<Model>  $query
      */
-    public static function applyActivityHybrid(Builder $query, string $term): void
+    public static function applyActivityHybrid(Builder $query, string $term, bool $orderByRelevance = true): void
     {
         $term = trim($term);
         if ($term === '') {
@@ -86,37 +82,32 @@ final class BrowseFullTextSearch
         $similarityThreshold = 0.15;
         $ftsQuery = 'plainto_tsquery(\'polish\', ?)';
 
-        $query
-            ->where(function (Builder $outer) use ($term, $normalized, $similarityThreshold, $ftsQuery): void {
-                $outer->whereRaw("activities.search_vector @@ {$ftsQuery}", [$term])
-                    ->orWhereRaw('similarity(unaccent(LOWER(activities.name)), unaccent(LOWER(?))) >= ?', [$normalized, $similarityThreshold])
-                    ->orWhereRaw('similarity(unaccent(LOWER(COALESCE(activities.description, \'\'))), unaccent(LOWER(?))) >= ?', [$normalized, $similarityThreshold]);
-            })
-            ->orderByRaw(
-                "
-                (
-                    CASE WHEN unaccent(LOWER(activities.name)) = unaccent(LOWER(?)) THEN 3 ELSE 0 END
-                    +
-                    CASE WHEN unaccent(LOWER(COALESCE(activities.description, ''))) = unaccent(LOWER(?)) THEN 3 ELSE 0 END
-                    +
-                    CASE WHEN activities.search_vector @@ {$ftsQuery} THEN 2 ELSE 0 END
-                    +
-                    CASE WHEN unaccent(LOWER(activities.name)) LIKE unaccent(LOWER(?)) OR unaccent(LOWER(COALESCE(activities.description, ''))) LIKE unaccent(LOWER(?)) THEN 1 ELSE 0 END
-                ) DESC,
-                GREATEST(
-                    similarity(unaccent(LOWER(activities.name)), unaccent(LOWER(?))),
-                    similarity(unaccent(LOWER(COALESCE(activities.description, ''))), unaccent(LOWER(?)))
-                ) DESC
-                ",
-                [
-                    $normalized,
-                    $normalized,
-                    $term,
-                    $like,
-                    $like,
-                    $normalized,
-                    $normalized,
-                ]
-            );
+        $query->where(function (Builder $outer) use ($term, $normalized, $similarityThreshold, $ftsQuery): void {
+            $outer->whereRaw("activities.search_vector @@ {$ftsQuery}", [$term])
+                ->orWhereRaw('similarity(unaccent(LOWER(activities.name)), unaccent(LOWER(?))) >= ?', [$normalized, $similarityThreshold]);
+        });
+
+        if (! $orderByRelevance) {
+            return;
+        }
+
+        $query->orderByRaw(
+            "
+            (
+                CASE WHEN unaccent(LOWER(activities.name)) = unaccent(LOWER(?)) THEN 3 ELSE 0 END
+                +
+                CASE WHEN activities.search_vector @@ {$ftsQuery} THEN 2 ELSE 0 END
+                +
+                CASE WHEN unaccent(LOWER(activities.name)) LIKE unaccent(LOWER(?)) THEN 1 ELSE 0 END
+            ) DESC,
+            similarity(unaccent(LOWER(activities.name)), unaccent(LOWER(?))) DESC
+            ",
+            [
+                $normalized,
+                $term,
+                $like,
+                $normalized,
+            ]
+        );
     }
 }

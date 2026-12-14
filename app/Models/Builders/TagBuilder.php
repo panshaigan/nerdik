@@ -9,6 +9,7 @@ use App\Models\TagCategory;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Additional scope methods for {@see Tag}.
@@ -276,27 +277,52 @@ class TagBuilder extends Builder
             return collect();
         }
 
-        $rankedTags = $this->getModel()->newQuery()
-            ->select('tags.*')
-            ->selectRaw(
-                'ROW_NUMBER() OVER (PARTITION BY tags.tag_category_id ORDER BY tags.popularity_score DESC, tags.id ASC) AS browse_category_rank'
-            )
-            ->usedOnBrowseVisibleActivities(true)
-            ->where('popularity_score', '>', 0)
-            ->whereIn('tag_category_id', $categoryIds);
+        $cacheKey = 'browse.tag_preload.'.hash('xxh3', json_encode([
+            $perCategory,
+            $excludeCategoryKeys,
+            $categoryIds,
+        ], JSON_THROW_ON_ERROR));
 
-        $categoryOrderSql = collect($categoryIds)
-            ->map(static fn (int $categoryId, int $index): string => "WHEN {$categoryId} THEN {$index}")
-            ->implode(' ');
+        /** @var list<int> $orderedIds */
+        $orderedIds = Cache::remember($cacheKey, 600, function () use ($perCategory, $categoryIds): array {
+            $rankedTags = $this->getModel()->newQuery()
+                ->select('tags.*')
+                ->selectRaw(
+                    'ROW_NUMBER() OVER (PARTITION BY tags.tag_category_id ORDER BY tags.popularity_score DESC, tags.id ASC) AS browse_category_rank'
+                )
+                ->usedOnBrowseVisibleActivities(true)
+                ->where('popularity_score', '>', 0)
+                ->whereIn('tag_category_id', $categoryIds);
 
-        return $this->getModel()->newQuery()
-            ->fromSub($rankedTags->toBase(), 'tags')
+            $categoryOrderSql = collect($categoryIds)
+                ->map(static fn (int $categoryId, int $index): string => "WHEN {$categoryId} THEN {$index}")
+                ->implode(' ');
+
+            return $this->getModel()->newQuery()
+                ->fromSub($rankedTags->toBase(), 'tags')
+                ->where('browse_category_rank', '<=', $perCategory)
+                ->orderByRaw("CASE tags.tag_category_id {$categoryOrderSql} ELSE ".count($categoryIds).' END')
+                ->orderBy('browse_category_rank')
+                ->orderBy('tags.id')
+                ->pluck('id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->values()
+                ->all();
+        });
+
+        if ($orderedIds === []) {
+            return collect();
+        }
+
+        $tagsById = $this->getModel()->newQuery()
             ->with(['translations', 'aliases', 'tagCategory.translations'])
-            ->where('browse_category_rank', '<=', $perCategory)
-            ->orderByRaw("CASE tags.tag_category_id {$categoryOrderSql} ELSE ".count($categoryIds).' END')
-            ->orderBy('browse_category_rank')
-            ->orderBy('tags.id')
+            ->whereIn('id', $orderedIds)
             ->get()
+            ->keyBy(static fn (Tag $tag): int => (int) $tag->id);
+
+        return collect($orderedIds)
+            ->map(static fn (int $id): ?Tag => $tagsById->get($id))
+            ->filter()
             ->values();
     }
 

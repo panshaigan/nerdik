@@ -22,6 +22,26 @@ class BrowseEventsListingPerfTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_deferred_search_shell_skips_listing_cards_on_first_paint(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-05-01 12:00:00', 'UTC'));
+
+        $owner = User::factory()->create();
+        Event::factory()->public()->create([
+            'created_by' => $owner->id,
+            'name' => 'Deferred Shell Hidden Event',
+            'starts_at' => Carbon::parse('2026-05-10 12:00:00', 'UTC'),
+            'ends_at' => Carbon::parse('2026-05-10 18:00:00', 'UTC'),
+        ]);
+
+        Livewire::actingAs($owner)
+            ->test(BrowseEvents::class, ['eagerBrowseListings' => false])
+            ->assertSeeHtml('data-ui="browse-events-listings-placeholder"')
+            ->assertDontSee('Deferred Shell Hidden Event');
+
+        Carbon::setTestNow();
+    }
+
     public function test_render_does_not_issue_per_host_reputation_queries(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-05-01 12:00:00', 'UTC'));
@@ -32,7 +52,8 @@ class BrowseEventsListingPerfTest extends TestCase
         $rpg = ActivityType::query()->where('slug', ActivityType::SLUG_RPG)->first()
             ?? ActivityType::factory()->create(['slug' => ActivityType::SLUG_RPG]);
 
-        foreach ($hosts as $host) {
+        $activityNames = [];
+        foreach ($hosts as $index => $host) {
             UserHostBan::query()->create([
                 'host_user_id' => $banIssuer->id,
                 'banned_user_id' => $host->id,
@@ -47,18 +68,24 @@ class BrowseEventsListingPerfTest extends TestCase
             $event = Event::factory()->public()->create([
                 'created_by' => $host->id,
                 'starts_at' => Carbon::parse('2026-05-10 12:00:00', 'UTC'),
+                'ends_at' => Carbon::parse('2026-05-10 18:00:00', 'UTC'),
             ]);
+            $name = 'Browse Perf Activity '.$index;
+            $activityNames[] = $name;
             $activity = Activity::factory()->scheduled()->create([
                 'created_by' => $host->id,
                 'updated_by' => $host->id,
                 'activity_type_id' => $rpg->id,
+                'name' => $name,
                 'starts_at' => Carbon::parse('2026-05-10 12:00:00', 'UTC'),
+                'ends_at' => Carbon::parse('2026-05-10 16:00:00', 'UTC'),
             ]);
             Slot::factory()->create([
                 'event_id' => $event->id,
                 'activity_id' => $activity->id,
                 'created_by' => $host->id,
                 'starts_at' => Carbon::parse('2026-05-10 12:00:00', 'UTC'),
+                'ends_at' => Carbon::parse('2026-05-10 16:00:00', 'UTC'),
             ]);
         }
 
@@ -78,10 +105,14 @@ class BrowseEventsListingPerfTest extends TestCase
             }
         });
 
-        Livewire::withoutLazyLoading()
+        $component = Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(BrowseEvents::class)
+            ->test(BrowseEvents::class, ['only_activities' => true])
             ->assertSuccessful();
+
+        foreach ($activityNames as $name) {
+            $component->assertSee($name);
+        }
 
         // Batched prime: one ban aggregate + one absence aggregate (not 2 × host count).
         $this->assertSame(1, $banAggregateQueries);

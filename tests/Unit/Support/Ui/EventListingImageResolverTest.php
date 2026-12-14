@@ -14,6 +14,7 @@ use App\Support\Ui\EventListingImageResolver;
 use Database\Seeders\ActivityTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\SeedsListingDefaultMedia;
@@ -33,6 +34,26 @@ final class EventListingImageResolverTest extends TestCase
 
         $this->assertNotNull($picture->sources);
         $this->assertTrue($picture->hasDisplayableImage());
+    }
+
+    #[Test]
+    public function it_memoizes_default_listing_media_within_the_same_request(): void
+    {
+        $this->seedListingDefaultMedia();
+
+        $resolver = app(EventListingImageResolver::class);
+        $queryCount = 0;
+        DB::listen(function () use (&$queryCount): void {
+            $queryCount++;
+        });
+
+        $first = $resolver->resolve();
+        $afterFirst = $queryCount;
+        $second = $resolver->resolve();
+
+        $this->assertTrue($first->hasDisplayableImage());
+        $this->assertTrue($second->hasDisplayableImage());
+        $this->assertSame($afterFirst, $queryCount);
     }
 
     #[Test]

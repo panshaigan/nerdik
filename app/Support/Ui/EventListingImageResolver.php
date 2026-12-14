@@ -15,6 +15,8 @@ final class EventListingImageResolver
     /** @deprecated Use EVENT_LISTING_COLLECTION; kept for legacy data migration only */
     public const LISTING_ROLE = 'event_listing_default';
 
+    private const string REQUEST_DEFAULT_MEDIA_MEMO_KEY = 'nerdik.event_listing_default_media';
+
     public function resolve(?Event $event = null, string $preset = 'listing_card'): ListingCardPicture
     {
         if ($event !== null) {
@@ -97,15 +99,31 @@ final class EventListingImageResolver
 
     private function resolveGlobalDefault(string $preset): ListingCardPicture
     {
-        $media = Media::query()
-            ->where('collection_name', self::EVENT_LISTING_COLLECTION)
-            ->orderBy('id')
-            ->first();
+        $media = $this->defaultListingMedia();
 
         if ($media !== null) {
             return ListingCardPicture::fromMedia($media, preset: $preset);
         }
 
         return ListingCardPicture::empty();
+    }
+
+    private function defaultListingMedia(): ?Media
+    {
+        if (request()->attributes->has(self::REQUEST_DEFAULT_MEDIA_MEMO_KEY)) {
+            /** @var Media|null $memoized */
+            $memoized = request()->attributes->get(self::REQUEST_DEFAULT_MEDIA_MEMO_KEY);
+
+            return $memoized;
+        }
+
+        $media = Media::query()
+            ->where('collection_name', self::EVENT_LISTING_COLLECTION)
+            ->orderBy('id')
+            ->first();
+
+        request()->attributes->set(self::REQUEST_DEFAULT_MEDIA_MEMO_KEY, $media);
+
+        return $media;
     }
 }

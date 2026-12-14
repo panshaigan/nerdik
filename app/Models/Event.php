@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Spatie\MediaLibrary\HasMedia;
 
 class Event extends Model implements HasMedia
@@ -171,6 +172,50 @@ class Event extends Model implements HasMedia
         request()->attributes->set(self::REQUEST_MAINTAINED_BY_MEMO_KEY, $memo);
 
         return $result;
+    }
+
+    /**
+     * Prefetch maintainer membership for many events in one query (listing cards).
+     *
+     * @param  list<int|string>  $eventIds
+     */
+    public static function primeMaintainedBy(User $user, array $eventIds): void
+    {
+        $normalized = array_values(array_unique(array_filter(
+            array_map(static fn (mixed $id): int => (int) $id, $eventIds),
+            static fn (int $id): bool => $id > 0,
+        )));
+        if ($normalized === []) {
+            return;
+        }
+
+        $userId = (int) $user->getKey();
+        /** @var array<string, bool> $memo */
+        $memo = request()->attributes->get(self::REQUEST_MAINTAINED_BY_MEMO_KEY, []);
+        $missing = [];
+        foreach ($normalized as $eventId) {
+            $pairKey = $eventId.':'.$userId;
+            if (! array_key_exists($pairKey, $memo)) {
+                $missing[] = $eventId;
+            }
+        }
+        if ($missing === []) {
+            return;
+        }
+
+        $maintainedIds = DB::table('event_maintainers')
+            ->where('user_id', $userId)
+            ->whereIn('event_id', $missing)
+            ->pluck('event_id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+        $maintainedSet = array_fill_keys($maintainedIds, true);
+
+        foreach ($missing as $eventId) {
+            $memo[$eventId.':'.$userId] = isset($maintainedSet[$eventId]);
+        }
+
+        request()->attributes->set(self::REQUEST_MAINTAINED_BY_MEMO_KEY, $memo);
     }
 
     public function maintainers(): BelongsToMany

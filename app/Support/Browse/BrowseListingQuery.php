@@ -17,8 +17,11 @@ final class BrowseListingQuery
     /**
      * @return Builder<Event>
      */
-    public static function baseEventQuery(BrowseListingFilterBag $filters, ?int $userId = null): Builder
-    {
+    public static function baseEventQuery(
+        BrowseListingFilterBag $filters,
+        ?int $userId = null,
+        bool $orderBySearchRelevance = true,
+    ): Builder {
         $query = Event::query()->whereNull('events.cancelled_at');
 
         if ($filters->onlyMine && $userId !== null) {
@@ -38,7 +41,7 @@ final class BrowseListingQuery
             $query->whereRaw('COALESCE(events.ends_at, events.starts_at) >= ?', [now()]);
         }
 
-        BrowseFullTextSearch::applyEventHybrid($query, $filters->q);
+        BrowseFullTextSearch::applyEventHybrid($query, $filters->q, $orderBySearchRelevance);
 
         BrowseTagFilter::apply($query, $filters->tagIds, $filters->tagsMatchAll, 'slots.activity.tags');
 
@@ -75,8 +78,11 @@ final class BrowseListingQuery
     /**
      * @return Builder<Activity>
      */
-    public static function baseActivityQuery(BrowseListingFilterBag $filters, ?int $userId = null): Builder
-    {
+    public static function baseActivityQuery(
+        BrowseListingFilterBag $filters,
+        ?int $userId = null,
+        bool $orderBySearchRelevance = true,
+    ): Builder {
         if ($filters->onlyMine && $userId !== null) {
             $query = Activity::query()
                 ->whereNull('activities.cancelled_at')
@@ -92,7 +98,7 @@ final class BrowseListingQuery
             $query = Activity::query()->attachedToPublicEvent(! $filters->includePastEvents);
         }
 
-        BrowseFullTextSearch::applyActivityHybrid($query, $filters->q);
+        BrowseFullTextSearch::applyActivityHybrid($query, $filters->q, $orderBySearchRelevance);
 
         BrowseTagFilter::apply($query, $filters->tagIds, $filters->tagsMatchAll, 'tags');
 

@@ -9,6 +9,7 @@ use App\Livewire\Concerns\WithActivityPreviewModal;
 use App\Services\ActivityParticipationViewService;
 use App\Services\EventActivitySignupService;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Defer;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Mary\Traits\Toast;
@@ -16,7 +17,9 @@ use Mary\Traits\Toast;
 /**
  * Listing activity preview sheet for browse/dashboard/series pages.
  * Isolated so opening a preview does not re-render the listing grid.
+ * Deferred after first paint; #[On] registers once the deferred mount finishes.
  */
+#[Defer]
 class ListingActivityPreviewModal extends Component
 {
     use Toast;

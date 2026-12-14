@@ -50,7 +50,17 @@ class BrowseTagSuggestionsTest extends TestCase
             [(int) $gameCategory->id, (int) $gameCategory->id, (int) $otherCategory->id, (int) $otherCategory->id],
             $tags->pluck('tag_category_id')->map(static fn (mixed $id): int => (int) $id)->all(),
         );
-        $this->assertLessThanOrEqual(6, count(DB::getQueryLog()));
+        // Cold: ranked id query + relation hydrate (ids are cached for later requests).
+        $this->assertLessThanOrEqual(8, count(DB::getQueryLog()));
+
+        DB::flushQueryLog();
+        Tag::query()->forBrowsePreloadSuggestions(
+            2,
+            [],
+            [TagCategory::KEY_GAME, TagCategory::KEY_OTHER],
+        );
+        // Warm: hydrate from cached ids only (no ranked window query).
+        $this->assertLessThanOrEqual(5, count(DB::getQueryLog()));
     }
 
     public function test_browse_preload_excludes_trigger_category_even_when_most_popular(): void

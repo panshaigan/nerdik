@@ -108,54 +108,78 @@
                 </div>
             </div>
         @else
-            <div class="relative min-h-[12rem]">
-                <x-ui.livewire-loading-overlay
-                    target="previousPage,nextPage,gotoPage"
-                    data-ui="browse-events-listings-loading"
-                />
-                <div
-                    class="ui-browse-events-listings grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6"
-                    data-ui="browse-events-listings"
-                >
-                @forelse ($browseListings as $row)
-                    @php
-                        $listing = $row['kind'] === 'event' ? $row['event'] : $row['activity'];
-                        $discussionPostCount = $row['kind'] === 'event'
-                            ? (int) ($eventDiscussionPostCounts[$listing->id] ?? 0)
-                            : (int) ($activityDiscussionPostCounts[$listing->id] ?? 0);
-                    @endphp
-                    <div wire:key="browse-listing-{{ $row['kind'] }}-{{ $listing->id }}" class="contents">
-                        <x-cards.listing-card
-                            :listing="$listing"
-                            :interested-ids="$row['kind'] === 'event' ? ($interestedEventIds ?? []) : ($interestedActivityIds ?? [])"
-                            :return-url="$browsingReturnUrl"
-                            :publicly-showable="$row['kind'] === 'activity' ? true : null"
-                            :confirmed-activities-count="$row['kind'] === 'event' ? ($eventProgrammeActivityCounts[$listing->id] ?? 0) : null"
-                            :discussion-post-count="$discussionPostCount"
-                            :image-loading="$loop->first ? 'eager' : 'lazy'"
-                            :image-fetch-priority="$loop->first ? 'high' : null"
-                        />
+            @island(name: 'browse-listings', defer: ! ($eagerBrowseListings ?? false), always: true)
+                @placeholder
+                    <div
+                        class="flex min-h-[12rem] items-center justify-center p-8"
+                        data-ui="browse-events-listings-placeholder"
+                    >
+                        <span class="loading loading-spinner loading-lg text-primary" aria-hidden="true"></span>
                     </div>
-                @empty
-                    <div class="col-span-full rounded-xl border border-base-300 bg-base-100 p-6 text-center opacity-80">
-                        {{ __('ui.browse.no_events_or_activities') }}
-                        @auth
-                            @if (auth()->user()?->canCreateEvents())
-                                <div class="mt-3">
-                                    <a href="{{ url_with_return(route('events.create')) }}" class="link link-primary">{{ __('Create one') }}</a>
-                                </div>
-                            @endif
-                        @endauth
-                    </div>
-                @endforelse
-                </div>
-            </div>
+                @endplaceholder
 
-            @if ($browseListings->hasPages())
-                <div class="ui-browse-events-pagination mx-auto rounded-xl max-w-5xl p-4 mt-10" data-ui="browse-events-pagination">
-                    {{ $browseListings->links() }}
+                @php
+                    $listings = $this->listingsViewData();
+                    $browseListings = $listings['browseListings'];
+                    $browsingReturnUrl = $listings['browsingReturnUrl'];
+                    $eventProgrammeActivityCounts = $listings['eventProgrammeActivityCounts'];
+                    $activityDiscussionPostCounts = $listings['activityDiscussionPostCounts'];
+                    $eventDiscussionPostCounts = $listings['eventDiscussionPostCounts'];
+                    $interestedEventIds = $listings['interestedEventIds'];
+                    $interestedActivityIds = $listings['interestedActivityIds'];
+                    $participatingActivityIds = $listings['participatingActivityIds'];
+                    $participatingEventIds = $listings['participatingEventIds'];
+                @endphp
+
+                <div class="relative min-h-[12rem]">
+                    <x-ui.livewire-loading-overlay
+                        target="previousPage,nextPage,gotoPage"
+                        data-ui="browse-events-listings-loading"
+                    />
+                    <div
+                        class="ui-browse-events-listings grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6"
+                        data-ui="browse-events-listings"
+                    >
+                    @forelse ($browseListings as $row)
+                        @php
+                            $listing = $row['kind'] === 'event' ? $row['event'] : $row['activity'];
+                            $discussionPostCount = $row['kind'] === 'event'
+                                ? (int) ($eventDiscussionPostCounts[$listing->id] ?? 0)
+                                : (int) ($activityDiscussionPostCounts[$listing->id] ?? 0);
+                        @endphp
+                        <div wire:key="browse-listing-{{ $row['kind'] }}-{{ $listing->id }}" class="contents">
+                            <x-cards.listing-card
+                                :listing="$listing"
+                                :interested-ids="$row['kind'] === 'event' ? ($interestedEventIds ?? []) : ($interestedActivityIds ?? [])"
+                                :return-url="$browsingReturnUrl"
+                                :publicly-showable="$row['kind'] === 'activity' ? true : null"
+                                :confirmed-activities-count="$row['kind'] === 'event' ? ($eventProgrammeActivityCounts[$listing->id] ?? 0) : null"
+                                :discussion-post-count="$discussionPostCount"
+                                :image-loading="$loop->first ? 'eager' : 'lazy'"
+                                :image-fetch-priority="$loop->first ? 'high' : null"
+                            />
+                        </div>
+                    @empty
+                        <div class="col-span-full rounded-xl border border-base-300 bg-base-100 p-6 text-center opacity-80">
+                            {{ __('ui.browse.no_events_or_activities') }}
+                            @auth
+                                @if (auth()->user()?->canCreateEvents())
+                                    <div class="mt-3">
+                                        <a href="{{ url_with_return(route('events.create')) }}" class="link link-primary">{{ __('Create one') }}</a>
+                                    </div>
+                                @endif
+                            @endauth
+                        </div>
+                    @endforelse
+                    </div>
                 </div>
-            @endif
+
+                @if ($browseListings->hasPages())
+                    <div class="ui-browse-events-pagination mx-auto rounded-xl max-w-5xl p-4 mt-10" data-ui="browse-events-pagination">
+                        {{ $browseListings->links() }}
+                    </div>
+                @endif
+            @endisland
         @endif
     </div>
 

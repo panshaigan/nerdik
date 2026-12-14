@@ -156,4 +156,33 @@ final class EventVisibilityMemoTest extends TestCase
         $this->assertTrue($event->isMaintainedBy($maintainer));
         $this->assertSame(0, $queryCount);
     }
+
+    #[Test]
+    public function prime_maintained_by_batches_membership_for_many_events(): void
+    {
+        $owner = User::factory()->create();
+        $maintainer = User::factory()->create();
+        $stranger = User::factory()->create();
+
+        $maintained = Event::factory()->public()->withMaintainer($maintainer)->create([
+            'created_by' => $owner->id,
+        ]);
+        $other = Event::factory()->public()->create([
+            'created_by' => $owner->id,
+        ]);
+
+        $queryCount = 0;
+        DB::listen(function () use (&$queryCount): void {
+            $queryCount++;
+        });
+
+        Event::primeMaintainedBy($maintainer, [(int) $maintained->id, (int) $other->id]);
+        $afterPrime = $queryCount;
+
+        $this->assertTrue($maintained->isMaintainedBy($maintainer));
+        $this->assertFalse($other->isMaintainedBy($maintainer));
+        $this->assertFalse($maintained->isMaintainedBy($stranger));
+        $this->assertSame(1, $afterPrime);
+        $this->assertSame($afterPrime + 1, $queryCount);
+    }
 }
