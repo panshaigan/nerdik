@@ -38,7 +38,7 @@ return [
         ],
 
         'max_per_category' => 7,
-        'preload_per_category' => 7,
+        'preload_per_category' => 4,
         'search_limit' => 30,
     ],
 
@@ -59,6 +59,6 @@ return [
     | Number of event/activity cards shown per page on the unified search page.
     |
     */
-    'listings_per_page' => 21,
+    'listings_per_page' => 12,
 
 ];

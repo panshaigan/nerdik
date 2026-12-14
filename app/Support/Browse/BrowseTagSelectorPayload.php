@@ -22,6 +22,7 @@ final class BrowseTagSelectorPayload
         array $categoryNamesById = [],
         array $categoryKeysById = [],
         bool $includeRelatedIds = true,
+        bool $compact = false,
     ): array {
         return collect($tags)
             ->map(fn (Tag $tag) => self::fromTag(
@@ -30,6 +31,7 @@ final class BrowseTagSelectorPayload
                 $categoryNamesById,
                 $categoryKeysById,
                 $includeRelatedIds,
+                $compact,
             ))
             ->values()
             ->all();
@@ -46,23 +48,49 @@ final class BrowseTagSelectorPayload
         array $categoryNamesById = [],
         array $categoryKeysById = [],
         bool $includeRelatedIds = true,
+        bool $compact = false,
     ): array {
-        $localeTranslation = collect($tag->translations ?? [])->firstWhere('locale', $locale);
-        $fallbackTranslation = $localeTranslation ?: collect($tag->translations ?? [])->firstWhere('locale', 'en');
+        $translations = collect($tag->translations ?? []);
+        $localeTranslation = $translations->firstWhere('locale', $locale);
+        $fallbackTranslation = $localeTranslation ?: $translations->firstWhere('locale', 'en');
         $categoryId = (int) ($tag->tag_category_id ?? 0);
         $categoryName = (string) (($tag->tagCategory?->name($locale) ?? '') ?: ($categoryNamesById[$categoryId] ?? ''));
         $categoryKey = (string) (($tag->tagCategory?->key ?? '') ?: ($categoryKeysById[$categoryId] ?? ''));
 
-        $payload = [
-            'id' => (int) $tag->id,
-            'category_id' => $categoryId,
-            'category_key' => $categoryKey,
-            'category_name' => $categoryName,
-            'slug' => (string) ($fallbackTranslation?->slug ?? ''),
-            'labels' => collect($tag->translations ?? [])->mapWithKeys(fn ($t) => [(string) $t->locale => (string) $t->label])->all(),
-            'aliases' => collect($tag->aliases ?? [])->pluck('alias')->filter()->map(fn ($a) => (string) $a)->values()->all(),
-            'popularity_score' => (int) ($tag->popularity_score ?? 0),
-        ];
+        if ($compact) {
+            $labels = [];
+            $localeLabel = (string) ($localeTranslation?->label ?? $fallbackTranslation?->label ?? '');
+            if ($localeLabel !== '') {
+                $labels[$locale] = $localeLabel;
+            }
+            if ($locale !== 'en') {
+                $enLabel = (string) ($translations->firstWhere('locale', 'en')?->label ?? '');
+                if ($enLabel !== '') {
+                    $labels['en'] = $enLabel;
+                }
+            }
+
+            $payload = [
+                'id' => (int) $tag->id,
+                'category_id' => $categoryId,
+                'category_key' => $categoryKey,
+                'category_name' => $categoryName,
+                'slug' => (string) ($fallbackTranslation?->slug ?? ''),
+                'labels' => $labels,
+                'popularity_score' => (int) ($tag->popularity_score ?? 0),
+            ];
+        } else {
+            $payload = [
+                'id' => (int) $tag->id,
+                'category_id' => $categoryId,
+                'category_key' => $categoryKey,
+                'category_name' => $categoryName,
+                'slug' => (string) ($fallbackTranslation?->slug ?? ''),
+                'labels' => $translations->mapWithKeys(fn ($t) => [(string) $t->locale => (string) $t->label])->all(),
+                'aliases' => collect($tag->aliases ?? [])->pluck('alias')->filter()->map(fn ($a) => (string) $a)->values()->all(),
+                'popularity_score' => (int) ($tag->popularity_score ?? 0),
+            ];
+        }
 
         if ($includeRelatedIds) {
             $payload['related_ids'] = collect($tag->tagRelations ?? [])->pluck('related_tag_id')->map(fn ($id) => (int) $id)->values()->all();

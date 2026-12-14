@@ -77,10 +77,11 @@ final class MediaPictureSourcesTest extends TestCase
         $webpSrcset = $sources->webpSrcset();
 
         $this->assertStringNotContainsString('1536w', $webpSrcset);
-        $this->assertStringContainsString('768w', $webpSrcset);
-        $this->assertSame(768, $sources->width());
+        $this->assertStringNotContainsString('768w', $webpSrcset);
+        $this->assertStringContainsString('384w', $webpSrcset);
+        $this->assertSame(384, $sources->width());
         $this->assertSame(
-            (int) round(((int) $media->getCustomProperty('height')) * (768 / (int) $media->getCustomProperty('width'))),
+            (int) round(((int) $media->getCustomProperty('height')) * (384 / (int) $media->getCustomProperty('width'))),
             $sources->height(),
         );
         $this->assertSame(

@@ -8,7 +8,7 @@
     <button
         type="button"
         class="{{ $buttonClass }}"
-        x-on:click="$data.filtersOpen = !$data.filtersOpen"
+        x-on:click="$data.filtersOpen = !$data.filtersOpen; if ($data.filtersOpen) { $wire.loadBrowseFilterOptions() }"
         x-bind:class="{ 'is-active': !!$data.filtersOpen }"
         x-bind:aria-pressed="$data.filtersOpen ? 'true' : 'false'"
         data-ui="browse-filters-toggle"

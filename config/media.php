@@ -141,7 +141,7 @@ return [
         'listing_card' => [
             'sizes' => '(max-width: 639px) calc(100vw - 0.5rem), (max-width: 767px) calc(100vw - 3.5rem), (max-width: 1023px) calc((100vw - 6.5rem) / 3), (max-width: 1279px) calc((100vw - 7.5rem) / 3), 389px',
             'display_width' => 256,
-            'max_srcset_width' => 768,
+            'max_srcset_width' => 384,
         ],
         'plan_slot' => [
             'sizes' => '(max-width: 639px) calc(100vw - 0.5rem), (max-width: 1023px) calc((100vw - 3.5rem) / 2), calc((min(80rem, 100vw) - 7.5rem) / 3)',

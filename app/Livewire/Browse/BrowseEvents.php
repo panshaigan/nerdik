@@ -92,6 +92,12 @@ class BrowseEvents extends Component
      */
     public ?bool $eagerBrowseListings = null;
 
+    /**
+     * Place/org/activity-type select options are heavy; load when the filters sheet opens
+     * (or immediately when a filter id is already selected from the URL).
+     */
+    public bool $browseFilterOptionsLoaded = false;
+
     public function mount(): void
     {
         if ($this->eagerBrowseListings === null) {
@@ -99,6 +105,10 @@ class BrowseEvents extends Component
         }
 
         $this->place_id = Place::venueIdForFilter($this->place_id);
+
+        if ($this->place_id !== null || $this->organization_id !== null || $this->activity_type_id !== null) {
+            $this->browseFilterOptionsLoaded = true;
+        }
 
         if (BrowseSearchUrl::isEphemeralPreset(request())) {
             BrowseSearchState::forget();
@@ -115,6 +125,11 @@ class BrowseEvents extends Component
         if ($cached !== null) {
             $this->redirect($cached, navigate: true);
         }
+    }
+
+    public function loadBrowseFilterOptions(): void
+    {
+        $this->browseFilterOptionsLoaded = true;
     }
 
     public function updatedOnlyEvents(bool $value): void
@@ -704,14 +719,16 @@ class BrowseEvents extends Component
         );
         remember_browsing_return_url($browsingReturnUrl);
 
+        $filterOptionsLoaded = $this->browseFilterOptionsLoaded;
+
         return view('livewire.browse.browse-events', [
             'browsingReturnUrl' => $browsingReturnUrl,
             'mapFeaturesUrl' => route('search.map-features'),
             'mapFocusCoords' => $this->mapFocusCoordinates(),
             'tags' => Tag::query()->forBrowseSelector($this->tag_ids),
-            'browsePlaceOptions' => BrowseFilterOptions::placeOptions(),
-            'browseOrganizationOptions' => BrowseFilterOptions::organizationOptions(),
-            'browseActivityTypeOptions' => BrowseFilterOptions::activityTypeOptions(),
+            'browsePlaceOptions' => $filterOptionsLoaded ? BrowseFilterOptions::placeOptions() : [],
+            'browseOrganizationOptions' => $filterOptionsLoaded ? BrowseFilterOptions::organizationOptions() : [],
+            'browseActivityTypeOptions' => $filterOptionsLoaded ? BrowseFilterOptions::activityTypeOptions() : [],
             'includeEventPreviewModal' => true,
         ]);
     }

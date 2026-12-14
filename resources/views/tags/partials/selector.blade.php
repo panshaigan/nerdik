@@ -25,6 +25,7 @@
         $categoryMaps['namesById'],
         $categoryMaps['keysById'],
         includeRelatedIds: ! $browseTagSelector,
+        compact: $browseTagSelector,
     );
     $skipLivewireSync = (bool) ($skipLivewireSync ?? false);
     $allowCreate = ($allowCreate ?? true) !== false;
