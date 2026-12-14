@@ -460,6 +460,9 @@ return [
     'tag_stats' => [
         'heading' => 'Najczęstsze tagi',
         'platform_heading' => 'Najczęstsze tagi na publicznych aktywnościach',
+        'platform_toggle' => 'Statystyki tagów',
+        'hosted_column_hint' => 'Jako prowadzący',
+        'participated_column_hint' => 'Jako gracz',
         'empty' => 'Brak statystyk tagów.',
         'categories' => [
             'game' => 'Gry',

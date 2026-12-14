@@ -433,6 +433,7 @@
                             <x-ui.tag-category-stats
                                 :stats="$tagStats"
                                 :heading="__('ui.tag_stats.heading')"
+                                variant="rich"
                                 surface="event-series-tag-stats"
                             />
                         </div>

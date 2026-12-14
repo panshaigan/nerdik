@@ -177,51 +177,86 @@
                     data-ui="user-contact-popover-tab-statistics"
                     icon="o-chart-bar"
                 >
-                    <div class="space-y-5 p-4 text-sm" data-ui="user-contact-popover-statistics">
-                        <div class="space-y-2" data-ui="user-contact-popover-hosted-stats">
-                            <p class="text-sm font-semibold text-base-content">{{ __('ui.profile.contact_hosted_section') }}</p>
-                            @forelse ($hostedStatsByType as $stat)
-                                <div class="flex items-center justify-between gap-3 text-sm text-base-content/65">
-                                    <span>{{ $stat['label'] }}</span>
-                                    <span class="font-semibold tabular-nums text-base-content">{{ $stat['count'] }}</span>
+                    <div class="space-y-4 p-4 text-sm" data-ui="user-contact-popover-statistics">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2" data-ui="user-contact-popover-activity-columns">
+                            <section
+                                class="rounded-2xl border border-primary/20 bg-primary/5 p-3"
+                                data-ui="user-contact-popover-hosted-stats"
+                            >
+                                <div class="mb-3 flex items-center gap-2 border-b border-primary/15 pb-2">
+                                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                                        <x-icon name="o-megaphone" class="h-4 w-4" />
+                                    </span>
+                                    <div>
+                                        <p class="text-sm font-semibold text-base-content">{{ __('ui.profile.contact_hosted_section') }}</p>
+                                        <p class="text-[0.7rem] uppercase tracking-wide text-primary/80">{{ __('ui.tag_stats.hosted_column_hint') }}</p>
+                                    </div>
                                 </div>
-                            @empty
-                                <p class="text-sm text-base-content/50">{{ __('ui.profile.contact_no_hosted_activities') }}</p>
-                            @endforelse
-                            @unless ($hostedTagStats->isEmpty())
-                                <div class="pt-2">
-                                    <x-ui.tag-category-stats
-                                        :stats="$hostedTagStats"
-                                        :heading="__('ui.tag_stats.heading')"
-                                        surface="user-contact-popover-hosted-tag-stats"
-                                    />
+
+                                <div class="space-y-1.5">
+                                    @forelse ($hostedStatsByType as $stat)
+                                        <div class="flex items-center justify-between gap-2 text-sm text-base-content/70">
+                                            <span class="truncate">{{ $stat['label'] }}</span>
+                                            <span class="shrink-0 font-semibold tabular-nums text-base-content">{{ $stat['count'] }}</span>
+                                        </div>
+                                    @empty
+                                        <p class="text-sm text-base-content/50">{{ __('ui.profile.contact_no_hosted_activities') }}</p>
+                                    @endforelse
                                 </div>
-                            @endunless
+
+                                @unless ($hostedTagStats->isEmpty())
+                                    <div class="mt-3 border-t border-primary/15 pt-3">
+                                        <x-ui.tag-category-stats
+                                            :stats="$hostedTagStats"
+                                            :heading="__('ui.tag_stats.heading')"
+                                            surface="user-contact-popover-hosted-tag-stats"
+                                        />
+                                    </div>
+                                @endunless
+                            </section>
+
+                            <section
+                                class="rounded-2xl border border-secondary/25 bg-secondary/5 p-3"
+                                data-ui="user-contact-popover-participation-stats"
+                            >
+                                <div class="mb-3 flex items-center gap-2 border-b border-secondary/20 pb-2">
+                                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-secondary/15 text-secondary">
+                                        <x-icon name="o-hand-raised" class="h-4 w-4" />
+                                    </span>
+                                    <div>
+                                        <p class="text-sm font-semibold text-base-content">{{ __('ui.profile.contact_participation_section') }}</p>
+                                        <p class="text-[0.7rem] uppercase tracking-wide text-secondary/80">{{ __('ui.tag_stats.participated_column_hint') }}</p>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-1.5">
+                                    @forelse ($participationStatsByType as $stat)
+                                        <div class="flex items-center justify-between gap-2 text-sm text-base-content/70">
+                                            <span class="truncate">{{ $stat['label'] }}</span>
+                                            <span class="shrink-0 font-semibold tabular-nums text-base-content">{{ $stat['count'] }}</span>
+                                        </div>
+                                    @empty
+                                        <p class="text-sm text-base-content/50">{{ __('ui.profile.contact_no_played_activities') }}</p>
+                                    @endforelse
+                                </div>
+
+                                @unless ($participationTagStats->isEmpty())
+                                    <div class="mt-3 border-t border-secondary/20 pt-3">
+                                        <x-ui.tag-category-stats
+                                            :stats="$participationTagStats"
+                                            :heading="__('ui.tag_stats.heading')"
+                                            surface="user-contact-popover-participation-tag-stats"
+                                        />
+                                    </div>
+                                @endunless
+                            </section>
                         </div>
 
-                        <div class="space-y-2" data-ui="user-contact-popover-participation-stats">
-                            <p class="text-sm font-semibold text-base-content">{{ __('ui.profile.contact_participation_section') }}</p>
-                            @forelse ($participationStatsByType as $stat)
-                                <div class="flex items-center justify-between gap-3 text-sm text-base-content/65">
-                                    <span>{{ $stat['label'] }}</span>
-                                    <span class="font-semibold tabular-nums text-base-content">{{ $stat['count'] }}</span>
-                                </div>
-                            @empty
-                                <p class="text-sm text-base-content/50">{{ __('ui.profile.contact_no_played_activities') }}</p>
-                            @endforelse
-                            @unless ($participationTagStats->isEmpty())
-                                <div class="pt-2">
-                                    <x-ui.tag-category-stats
-                                        :stats="$participationTagStats"
-                                        :heading="__('ui.tag_stats.heading')"
-                                        surface="user-contact-popover-participation-tag-stats"
-                                    />
-                                </div>
-                            @endunless
-                        </div>
-
-                        <div class="space-y-2" data-ui="user-contact-popover-reputation-stats">
-                            <p class="text-sm font-semibold text-base-content">{{ __('ui.profile.contact_reputation_section') }}</p>
+                        <section
+                            class="rounded-2xl border border-base-300/80 bg-base-200/30 p-3"
+                            data-ui="user-contact-popover-reputation-stats"
+                        >
+                            <p class="mb-2 text-sm font-semibold text-base-content">{{ __('ui.profile.contact_reputation_section') }}</p>
                             <div class="flex items-center justify-between gap-3 text-sm text-base-content/65">
                                 <span>{{ __('ui.profile.contact_host_bans_stat') }}</span>
                                 <span class="font-semibold tabular-nums text-base-content" data-ui="user-contact-popover-host-ban-count">{{ $hostBanCount }}</span>
@@ -234,7 +269,7 @@
                                 <span>{{ __('ui.profile.contact_discussion_posts_stat') }}</span>
                                 <span class="font-semibold tabular-nums text-base-content" data-ui="user-contact-popover-discussion-post-count">{{ $discussionPostCount }}</span>
                             </div>
-                        </div>
+                        </section>
                     </div>
                 </x-tab>
             </x-ui.tabs-with-toolbar>

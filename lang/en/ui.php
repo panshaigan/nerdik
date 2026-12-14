@@ -460,6 +460,9 @@ return [
     'tag_stats' => [
         'heading' => 'Top tags',
         'platform_heading' => 'Top tags on public activities',
+        'platform_toggle' => 'Tag stats',
+        'hosted_column_hint' => 'As host',
+        'participated_column_hint' => 'As player',
         'empty' => 'No tag stats yet.',
         'categories' => [
             'game' => 'Games',

@@ -43,9 +43,18 @@ class Dashboard extends Component
 
     public bool $groupsPanelOpen = false;
 
+    public bool $adminTagStatsOpen = false;
+
     public function toggleGroupsPanel(): void
     {
         $this->groupsPanelOpen = ! $this->groupsPanelOpen;
+    }
+
+    public function toggleAdminTagStats(): void
+    {
+        abort_unless(Auth::user()?->is_admin === true, 403);
+
+        $this->adminTagStatsOpen = ! $this->adminTagStatsOpen;
     }
 
     public function toggleEventInterest(int $eventId, UserInterestService $interests): void
@@ -96,7 +105,7 @@ class Dashboard extends Component
             ? $platformStatsService->stats(withOnlineMembers: true)
             : null;
 
-        $platformTagStats = $user->is_admin
+        $platformTagStats = $user->is_admin && $this->adminTagStatsOpen
             ? $tagCategoryStatsService->forPlatform((int) config('tag-stats.per_category.dashboard', 5))
             : null;
 
@@ -203,6 +212,7 @@ class Dashboard extends Component
         return view('livewire.dashboard.dashboard', [
             'platformStats' => $platformStats,
             'platformTagStats' => $platformTagStats,
+            'adminTagStatsOpen' => $this->adminTagStatsOpen,
             'platformStatsUrls' => $platformStats !== null ? [
                 'online_members' => UserResource::getUrl('index'),
                 'members' => UserResource::getUrl('index'),

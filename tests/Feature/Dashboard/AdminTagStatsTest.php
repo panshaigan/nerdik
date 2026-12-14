@@ -29,7 +29,7 @@ final class AdminTagStatsTest extends TestCase
     }
 
     #[Test]
-    public function admin_dashboard_receives_platform_tag_stats(): void
+    public function admin_dashboard_loads_platform_tag_stats_only_after_toggle(): void
     {
         $admin = User::factory()->admin()->create();
         $host = User::factory()->create();
@@ -56,6 +56,11 @@ final class AdminTagStatsTest extends TestCase
 
         Livewire::actingAs($admin)
             ->test(Dashboard::class)
+            ->assertSet('adminTagStatsOpen', false)
+            ->assertViewHas('platformTagStats', null)
+            ->assertSeeHtml('data-ui="dashboard-admin-tag-stats-toggle"')
+            ->call('toggleAdminTagStats')
+            ->assertSet('adminTagStatsOpen', true)
             ->assertViewHas('platformTagStats', function (?TagCategoryStats $stats): bool {
                 return $stats !== null
                     && ! $stats->isEmpty()
@@ -64,12 +69,24 @@ final class AdminTagStatsTest extends TestCase
     }
 
     #[Test]
-    public function non_admin_dashboard_does_not_receive_platform_tag_stats(): void
+    public function non_admin_dashboard_does_not_show_tag_stats_toggle(): void
     {
         $user = User::factory()->create();
 
         Livewire::actingAs($user)
             ->test(Dashboard::class)
-            ->assertViewHas('platformTagStats', null);
+            ->assertViewHas('platformTagStats', null)
+            ->assertDontSeeHtml('data-ui="dashboard-admin-tag-stats-toggle"');
+    }
+
+    #[Test]
+    public function non_admin_cannot_toggle_admin_tag_stats(): void
+    {
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(Dashboard::class)
+            ->call('toggleAdminTagStats')
+            ->assertForbidden();
     }
 }
