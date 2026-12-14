@@ -23,6 +23,26 @@
         background-color: var(--ui-field-bg);
     }
 
+    /*
+     * Activity tag picker: emphasize empty suggested category fields until the
+     * user adds a chip (JS sets data-atp-suggested-filled on the row).
+     */
+    [data-atp-category-row][data-atp-suggested='1']:not([data-atp-suggested-filled='1']) .atp-suggested-shell.ui-field-shell,
+    [data-atp-category-row][data-atp-suggested='1']:not([data-atp-suggested-filled='1']) .atp-suggested-shell.input {
+        border-color: color-mix(in oklab, var(--color-primary) 55%, var(--ui-field-border-color));
+        box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-primary) 28%, transparent);
+    }
+
+    [data-atp-category-row][data-atp-suggested='1']:not([data-atp-suggested-filled='1']) .atp-suggested-shell.ui-field-shell:focus-within,
+    [data-atp-category-row][data-atp-suggested='1']:not([data-atp-suggested-filled='1']) .atp-suggested-shell.input:focus-within {
+        border-color: var(--color-primary);
+        box-shadow: 0 0 0 var(--ui-field-focus-ring-width) color-mix(in oklab, var(--color-primary) 35%, transparent);
+    }
+
+    [data-atp-category-row][data-atp-suggested='1'][data-atp-suggested-filled='1'] .atp-suggested-badge {
+        opacity: 0.55;
+    }
+
     :where(
         .input:not(.ui-gradient-frame-brand-bold):not([data-ts-field].input):not(
             .ui-filter-form-events [data-ts-field].input.ui-browse-events-search-shell

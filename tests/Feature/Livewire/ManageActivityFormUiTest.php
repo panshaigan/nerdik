@@ -8,7 +8,9 @@ use App\Models\Activity;
 use App\Models\ActivityType;
 use App\Models\Place;
 use App\Models\Tag;
+use App\Models\TagCategory;
 use App\Models\User;
+use App\Support\Tags\ActivityTypeSuggestedTagCategories;
 use Database\Seeders\ActivityTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -63,6 +65,42 @@ class ManageActivityFormUiTest extends TestCase
             ->assertSeeHtml('data-activity-tag-picker wire:ignore')
             ->set('tab', 'tags')
             ->assertSet('tag_ids', [(int) $tag->id]);
+    }
+
+    public function test_tags_tab_marks_suggested_categories_for_activity_type(): void
+    {
+        $this->seed(ActivityTypeSeeder::class);
+
+        foreach (ActivityTypeSuggestedTagCategories::keysForSlug(ActivityType::SLUG_RPG) as $key) {
+            TagCategory::query()->firstOrCreate(['key' => $key]);
+        }
+        TagCategory::query()->firstOrCreate(['key' => TagCategory::KEY_OTHER]);
+
+        $rpgTypeId = (int) ActivityType::findBySlug(ActivityType::SLUG_RPG)?->id;
+        $this->assertGreaterThan(0, $rpgTypeId);
+
+        $suggestedIds = TagCategory::query()
+            ->whereIn('key', ActivityTypeSuggestedTagCategories::keysForSlug(ActivityType::SLUG_RPG))
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        $this->assertNotEmpty($suggestedIds);
+
+        $user = User::factory()->create();
+
+        Livewire::actingAs($user)
+            ->test(ManageActivityForm::class)
+            ->set('activity_type_id', $rpgTypeId)
+            ->assertViewHas(
+                'suggestedTagCategoryKeys',
+                ActivityTypeSuggestedTagCategories::keysForSlug(ActivityType::SLUG_RPG)
+            )
+            ->set('tab', 'tags')
+            ->assertSeeHtml('data-atp-suggested-hint')
+            ->assertSee('"suggestedCategoryKeys":["game","genre","mechanic","trigger"]', false)
+            ->assertSeeHtml('data-atp-suggested="1"')
+            ->assertSeeHtml('data-category-id="'.$suggestedIds[0].'"');
     }
 
     public function test_edit_form_clamps_legacy_min_participants_below_one(): void

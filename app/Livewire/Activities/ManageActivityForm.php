@@ -29,6 +29,7 @@ use App\Support\Events\EventEditionDateBumper;
 use App\Support\Media\MediaPictureSources;
 use App\Support\Media\UserGalleryCatalog;
 use App\Support\Performance\PersistenceTiming;
+use App\Support\Tags\ActivityTypeSuggestedTagCategories;
 use App\Support\Ui\ManageFormBackUrl;
 use App\Traits\AuthorizesOwnership;
 use Carbon\Carbon;
@@ -1912,14 +1913,22 @@ class ManageActivityForm extends Component
 
         $locale = app()->getLocale();
         $tagSelection = app(TagSelectionService::class);
+        $activityTypeSlug = $this->activity_type_id !== null
+            ? ActivityType::query()->whereKey($this->activity_type_id)->value('slug')
+            : null;
+        $suggestedCategoryKeys = ActivityTypeSuggestedTagCategories::keysForSlug(
+            is_string($activityTypeSlug) ? $activityTypeSlug : null
+        );
+        $tagCategories = TagCategory::query()
+            ->with('translations')
+            ->orderBy('key')
+            ->get();
         $activityTagPickerConfig = [
             'locale' => $locale,
             'semanticByTagCategory' => config('activity-badges.semantic_by_tag_category', []),
             'defaultTaxonomySemantic' => config('activity-badges.semantic_by_kind.taxonomy_tag', 'neutral'),
-            'categories' => TagCategory::query()
-                ->with('translations')
-                ->orderBy('key')
-                ->get()
+            'suggestedCategoryKeys' => $suggestedCategoryKeys,
+            'categories' => $tagCategories
                 ->map(static fn (TagCategory $cat) => [
                     'id' => (int) $cat->id,
                     'key' => (string) $cat->key,
@@ -1995,6 +2004,7 @@ class ManageActivityForm extends Component
                 $editingActivity !== null ? route('activities.show', $editingActivity) : null,
             ),
             'activityTagPickerConfig' => $activityTagPickerConfig,
+            'suggestedTagCategoryKeys' => $suggestedCategoryKeys,
             'futureEvents' => $this->futureEventsForProposal(),
             'selfHostedPlacesConfig' => $selfHostedPlacesConfig,
             'selfHostedStartTimeMin' => format_datetime_local_input(now()),

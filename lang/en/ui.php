@@ -1613,6 +1613,8 @@ return [
         'create_tag' => 'Create tag',
         'auto' => 'auto',
         'new_to_create' => 'New tags to create',
+        'suggested_categories_hint' => 'Suggested for this activity type: :categories',
+        'suggested_category_badge' => 'Suggested',
         'suggested_bring' => [
             'heading' => 'Suggested to bring (optional)',
             'help' => 'One row per item. Shown as optional suggestions on activities.',

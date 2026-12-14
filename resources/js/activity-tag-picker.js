@@ -718,6 +718,15 @@ export function initActivityTagPicker(root) {
                 chip.appendChild(removeBtn);
                 chips.appendChild(chip);
             });
+
+        const row = ui.input.closest('[data-atp-category-row]');
+        if (row?.dataset.atpSuggested === '1') {
+            if (countTagsInCategory(catId) > 0) {
+                row.dataset.atpSuggestedFilled = '1';
+            } else {
+                delete row.dataset.atpSuggestedFilled;
+            }
+        }
     }
 
     function renderAllRows() {
