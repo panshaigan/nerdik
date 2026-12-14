@@ -15,8 +15,13 @@
         data-ui="event-show-page-background"
     />
 
-    <div class="relative z-0 space-y-4 sm:space-y-6">
-    <x-ui.show-sticky-title :title="$title" data-ui="event-show-sticky-title">
+    {{-- Sticky title parent must wrap summary + hero or stickiness ends when the summary card leaves. --}}
+    <div class="ui-show-sticky-scope relative z-0">
+    <x-ui.show-sticky-title
+        :title="$title"
+        class="mt-5 sm:mx-6 lg:mx-8"
+        data-ui="event-show-sticky-title"
+    >
         @if ($event->isCancelled())
             <x-slot:suffix>
                 <x-popover class="inline-flex transition-none" position="bottom" offset="8">
@@ -55,7 +60,8 @@
     <x-page-header
         :user="$event->creator"
         :organization="$event?->organization"
-        class="ui-content-card ui-show-summary-card"
+        class="ui-content-card ui-show-summary-card ui-show-summary-body-only !my-0 sm:mx-6 lg:mx-8"
+        data-ui="event-show-summary"
     >
         <x-slot:subtitle>
             <div class="space-y-2" data-ui="event-show-meta">
@@ -172,7 +178,7 @@
 
     <div
         id="ui-event-show-hero"
-        class="ui-event-show-hero ui-content-card relative min-h-[min(32rem,70dvh)] rounded-2xl mb-4 md:mb-6"
+        class="ui-event-show-hero ui-content-card relative mt-4 min-h-[min(32rem,70dvh)] mb-4 sm:mt-6 md:mb-6"
     >
         <x-ui.tabs-with-toolbar
             wire:model.live.preserve-scroll="tab"

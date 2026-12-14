@@ -869,7 +869,7 @@ return [
         'parent_event' => 'Wydarzenie',
         'event_series' => 'Cykl wydarzeń',
         'event_series_label' => 'Cykl: :name',
-        'activity_series' => 'Cykl aktywności',
+        'activity_seriaes' => 'Cykl aktywności',
         'activity_series_label' => 'Cykl: :name',
         'no_events_or_activities' => 'Brak pasujących wydarzeń lub aktywności.',
         'participants_count' => 'Uczestnicy',

@@ -109,4 +109,19 @@ class PageHeaderComponentTest extends TestCase
         $this->assertStringContainsString('Act controls', $html);
         $this->assertStringContainsString('data-ui="page-header-aside"', $html);
     }
+
+    public function test_page_header_heading_slot_wraps_summary_shell(): void
+    {
+        $html = Blade::render('
+            <x-page-header class="ui-content-card ui-show-summary-card">
+                <x-slot:heading><div data-ui="sticky-heading">Sticky</div></x-slot:heading>
+                <x-slot:subtitle>Body meta</x-slot:subtitle>
+            </x-page-header>
+        ');
+
+        $this->assertStringContainsString('ui-show-summary-shell', $html);
+        $this->assertStringContainsString('ui-show-summary-body', $html);
+        $this->assertStringContainsString('data-ui="sticky-heading"', $html);
+        $this->assertStringContainsString('Body meta', $html);
+    }
 }

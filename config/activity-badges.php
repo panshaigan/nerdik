@@ -22,10 +22,10 @@ return [
     'collapse_after' => 5,
 
     /*
-    | Taxonomy chips shown on activity show header before "Show more".
-    | Decision/rule chips are never collapsed by this value.
+    | Show first N chips in chip_order (age → type → game → genre → setting → topic),
+    | then "Show more" for the rest (mechanic, triggers, participation meta, …).
     */
-    'activity_hero_taxonomy_collapse_after' => 3,
+    'activity_hero_taxonomy_collapse_after' => 4,
 
     'chip_order' => [
         'meta:minimum_age',

@@ -68,7 +68,8 @@
     .ui-activity-show-hero,
     .ui-event-show-hero {
         margin-top: 1.5rem;
-        border-radius: var(--rounded-box, 1rem);
+        /* Square top (tabs chrome), rounded bottom only — avoid fighting Tailwind rounded-*. */
+        border-radius: 0 0 var(--rounded-box, 1rem) var(--rounded-box, 1rem);
 
         @media (width >= 40rem) {
             margin-top: 2rem;
@@ -221,23 +222,53 @@
     }
 
     /**
-     * Show summary card: same content-card tokens, slightly softer shadow than the tab hero.
+     * Show summary card keeps panel padding; hero tabs shell is padding-free.
      */
     .ui-show-summary-card.ui-content-card {
+        overflow: visible;
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
         box-shadow:
             inset 0 1px 0 color-mix(in oklab, var(--color-base-content) 6%, transparent),
-            inset 0 0 0 1px color-mix(in oklab, var(--brand-info) 10%, transparent),
-            0 10px 28px -20px color-mix(in oklab, var(--brand-primary) 40%, transparent);
+            inset 0 0 0 1px color-mix(in oklab, var(--brand-info) 14%, transparent),
+            0 10px 28px -20px color-mix(in oklab, var(--brand-primary) 48%, transparent);
     }
 
-    [data-theme='light'] .ui-show-summary-card.ui-content-card {
+    .ui-activity-show-info-panel.ui-show-summary-card {
+        padding: 0.75rem 1rem;
+    }
+
+    .ui-activity-show-hero.ui-content-card,
+    .ui-event-show-hero.ui-content-card {
+        padding: 0;
+        overflow: visible;
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
+        box-shadow:
+            inset 0 1px 0 color-mix(in oklab, var(--color-base-content) 6%, transparent),
+            inset 0 0 0 1px color-mix(in oklab, var(--brand-info) 14%, transparent),
+            0 10px 28px -20px color-mix(in oklab, var(--brand-primary) 48%, transparent);
+    }
+
+    [data-theme='light'] .ui-show-summary-card.ui-content-card,
+    [data-theme='light'] .ui-activity-show-hero.ui-content-card,
+    [data-theme='light'] .ui-event-show-hero.ui-content-card {
         box-shadow:
             inset 0 1px 0 color-mix(in oklab, white 70%, transparent),
-            0 8px 22px -16px color-mix(in oklab, var(--color-base-content) 14%, transparent);
+            0 10px 24px -16px color-mix(in oklab, var(--color-base-content) 12%, transparent);
+    }
+
+    .ui-show-summary-shell.ui-activity-show-info-panel {
+        padding: 0;
+    }
+
+    .ui-show-summary-body-only.ui-show-summary-card {
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
     }
 
     /**
-     * Sticky title strip matches the show-page tabs chrome (same glass, square top).
+     * Entity title chrome = same strip as show-page tabs chrome (bg + border only).
      */
     .ui-show-sticky-title,
     .ui-activity-show-hero [data-ui='tabs-toolbar-chrome'],
@@ -247,6 +278,7 @@
         background: color-mix(in oklab, var(--color-base-100) 88%, transparent);
         backdrop-filter: blur(12px) saturate(1.3);
         -webkit-backdrop-filter: blur(12px) saturate(1.3);
+        border: 0;
         border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent);
     }
 
@@ -259,26 +291,8 @@
     .ui-show-sticky-title {
         position: sticky;
         top: var(--app-nav-height);
-        z-index: 31;
-    }
-
-    .ui-activity-show-hero.ui-content-card,
-    .ui-event-show-hero.ui-content-card {
-        padding: 0;
-        overflow: visible;
-        border-top-left-radius: 0;
-        border-top-right-radius: 0;
-        box-shadow:
-            inset 0 1px 0 color-mix(in oklab, var(--color-base-content) 6%, transparent),
-            inset 0 0 0 1px color-mix(in oklab, var(--brand-info) 16%, transparent),
-            0 0 28px -18px color-mix(in oklab, var(--brand-primary) 62%, transparent);
-    }
-
-    [data-theme='light'] .ui-activity-show-hero.ui-content-card,
-    [data-theme='light'] .ui-event-show-hero.ui-content-card {
-        box-shadow:
-            inset 0 1px 0 color-mix(in oklab, white 70%, transparent),
-            0 10px 24px -16px color-mix(in oklab, var(--color-base-content) 12%, transparent);
+        z-index: 32;
+        isolation: isolate;
     }
 
     .ui-activity-show-hero.ui-content-card [data-ui='tabs-panels'],
@@ -291,6 +305,8 @@
     .ui-activity-show-hero [data-ui='tabs-toolbar-chrome'],
     .ui-event-show-hero [data-ui='tabs-toolbar-chrome'] {
         overflow: visible;
+        border-top-left-radius: 0;
+        border-top-right-radius: 0;
     }
 
     [data-ui='activity-show-tabs-toolbar'] .btn.ui-tooltip-elevated:is(.tooltip, .lg\:tooltip)::before,

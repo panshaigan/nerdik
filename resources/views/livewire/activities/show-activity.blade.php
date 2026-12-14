@@ -43,8 +43,13 @@
         :picture="$coverPicture"
         data-ui="activity-show-page-background"
     />
-    <div class="relative z-0 space-y-4 sm:space-y-6">
-    <x-ui.show-sticky-title :title="$activity->name" data-ui="activity-show-sticky-title">
+    {{-- Sticky title parent must wrap summary + hero or stickiness ends when the summary card leaves. --}}
+    <div class="ui-show-sticky-scope relative z-0">
+    <x-ui.show-sticky-title
+        :title="$activity->name"
+        class="mt-5 sm:mx-6 lg:mx-8"
+        data-ui="activity-show-sticky-title"
+    >
         @if ($activity->isCancelled())
             <x-slot:suffix>
                 <x-popover class="inline-flex transition-none" position="bottom" offset="8">
@@ -85,7 +90,8 @@
         :organization="$activity->organization"
         :user-badge-title="$hostRoleLabel"
         :late-minutes="$hostLateMinutes ?? null"
-        class="ui-content-card ui-show-summary-card"
+        class="ui-content-card ui-show-summary-card ui-show-summary-body-only !my-0 sm:mx-6 lg:mx-8"
+        data-ui="activity-show-summary"
     >
         @if ($showHeroMeta)
             <x-slot:subtitle>
@@ -177,7 +183,6 @@
                 <x-ui.activity-badge-group
                     :items="$badgeItems"
                     :collapse-after="$taxonomyCollapseAfter"
-                    pin-decision-signals
                     class="!my-0 items-center gap-2"
                     data-ui="activity-show-badge-group"
                 />
@@ -215,7 +220,7 @@
 
     <div
             id="ui-activity-show-hero"
-            class="ui-activity-show-hero ui-content-card relative min-h-[min(32rem,70dvh)] rounded-2xl mb-4 md:mb-6"
+            class="ui-activity-show-hero ui-content-card relative mt-4 min-h-[min(32rem,70dvh)] mb-4 sm:mt-6 md:mb-6"
             data-ui="activity-show-hero"
         >
             <x-ui.tabs-with-toolbar

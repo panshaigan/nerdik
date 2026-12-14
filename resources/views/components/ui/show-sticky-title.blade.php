@@ -2,9 +2,9 @@
     'title',
 ])
 
-<div class="ui-show-sticky-title-sentinel sm:mx-6 lg:mx-8" aria-hidden="true"></div>
+<div class="ui-show-sticky-title-sentinel" aria-hidden="true"></div>
 <div
-    {{ $attributes->class(['ui-show-sticky-title', 'sm:mx-6', 'lg:mx-8']) }}
+    {{ $attributes->class(['ui-show-sticky-title']) }}
     x-data="{ stuck: false }"
     x-init="
         const nav = getComputedStyle(document.documentElement).getPropertyValue('--app-nav-height').trim() || '4rem';
