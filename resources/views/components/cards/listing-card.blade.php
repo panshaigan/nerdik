@@ -115,30 +115,64 @@
                     >{{ __('ui.events.enrollment_window_active_badge') }}</span>
                 @endif
                 @if ($d->kind === 'activity' && $d->hostUser)
-                    @if ($overrides?->hostBadgeDataUi)
-                        <div
-                            class="pointer-events-auto inline-flex w-fit max-w-full"
-                            data-ui="{{ $overrides->hostBadgeDataUi }}"
-                        >
+                    @php
+                        $listingHostContactTip = __('ui.common.click_for_details');
+                        $listingHostBadgeClass = $overrides?->hostBadgeDataUi
+                            ? 'rounded-full bg-black/70 py-0.5 pl-0.5 pr-2'
+                            : 'pointer-events-auto w-fit max-w-full rounded-full bg-black/70 py-0.5 pl-0.5 pr-2';
+                    @endphp
+                    <div
+                        class="pointer-events-auto inline-flex w-fit max-w-full"
+                        @if ($overrides?->hostBadgeDataUi) data-ui="{{ $overrides->hostBadgeDataUi }}" @endif
+                    >
+                        @auth
+                            @if ($d->hostOrganization)
+                                <button
+                                    type="button"
+                                    wire:click.stop="$dispatch('open-organization-contact-sheet', { organizationId: {{ $d->hostOrganization->id }} })"
+                                    class="ui-user-badge-contact-trigger tooltip tooltip-top ui-tooltip-elevated inline-flex w-fit max-w-full min-w-0 cursor-pointer overflow-hidden text-left"
+                                    data-tip="{{ $listingHostContactTip }}"
+                                    aria-label="{{ $listingHostContactTip }}"
+                                    data-ui="listing-host-contact-trigger"
+                                >
+                                    <x-user-badge
+                                        :user="$d->hostUser"
+                                        :organization="$d->hostOrganization"
+                                        size="sm"
+                                        nameClass="truncate text-xs font-medium text-amber-50"
+                                        class="{{ $listingHostBadgeClass }}"
+                                        :contact-popover="false"
+                                    />
+                                </button>
+                            @else
+                                <button
+                                    type="button"
+                                    wire:click.stop="$dispatch('open-user-contact-sheet', { userId: {{ $d->hostUser->id }}, contextActivityId: {{ $d->id }} })"
+                                    class="ui-user-badge-contact-trigger tooltip tooltip-top ui-tooltip-elevated inline-flex w-fit max-w-full min-w-0 cursor-pointer overflow-hidden text-left"
+                                    data-tip="{{ $listingHostContactTip }}"
+                                    aria-label="{{ $listingHostContactTip }}"
+                                    data-ui="listing-host-contact-trigger"
+                                >
+                                    <x-user-badge
+                                        :user="$d->hostUser"
+                                        size="sm"
+                                        nameClass="truncate text-xs font-medium text-amber-50"
+                                        class="{{ $listingHostBadgeClass }}"
+                                        :contact-popover="false"
+                                    />
+                                </button>
+                            @endif
+                        @else
                             <x-user-badge
                                 :user="$d->hostUser"
                                 :organization="$d->hostOrganization"
                                 size="sm"
                                 nameClass="truncate text-xs font-medium text-amber-50"
-                                class="rounded-full bg-black/70 py-0.5 pl-0.5 pr-2"
-                                :context-activity-id="$d->id"
+                                class="{{ $listingHostBadgeClass }}"
+                                :contact-popover="false"
                             />
-                        </div>
-                    @else
-                        <x-user-badge
-                            :user="$d->hostUser"
-                            :organization="$d->hostOrganization"
-                            size="sm"
-                            nameClass="truncate text-xs font-medium text-amber-50"
-                            class="pointer-events-auto w-fit max-w-full rounded-full bg-black/70 py-0.5 pl-0.5 pr-2"
-                            :contact-wire-key="'listing-'.$d->kind.'-'.$d->id"
-                        />
-                    @endif
+                        @endauth
+                    </div>
                 @endif
             </div>
         </div>

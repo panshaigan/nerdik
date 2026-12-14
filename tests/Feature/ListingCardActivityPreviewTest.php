@@ -55,6 +55,9 @@ class ListingCardActivityPreviewTest extends TestCase
             ->assertSee('Overlay Host')
             ->assertSeeHtml('pointer-events-none absolute left-2 top-2 z-20')
             ->assertSeeHtml('pointer-events-auto w-fit max-w-full')
+            ->assertSeeHtml('data-ui="listing-host-contact-trigger"')
+            ->assertDontSeeHtml('data-ui="user-badge-contact"')
+            ->assertDontSeeHtml('data-ui="organization-badge-contact"')
             ->assertSee('Sword & Sorcery')
             ->assertDontSee('Sword &amp; Sorcery');
     }

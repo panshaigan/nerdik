@@ -75,6 +75,9 @@
         </div>
 
         <livewire:feedback.feedback-modal />
+        @auth
+            <livewire:layout.contact-badge-sheet />
+        @endauth
 
         <x-toast />
         <x-ui.toast-from-session />
