@@ -3,7 +3,7 @@
     $eventDateSummary = format_date_range_compact($event->starts_at, $event->ends_at);
     $eventPlaceSummary = $event->compactPlaceSummary();
     $quietMetaLinkClass = 'text-base-content/70 hover:text-base-content hover:underline';
-    $seriesNameLinkClass = 'text-glow-base-100 hover:underline';
+    $entityNameLinkClass = 'text-base-content hover:underline';
 @endphp
 <div
     class="relative"
@@ -80,7 +80,7 @@
                     </div>
                 </div>
                 @if ($event->eventSeries)
-                    <div class="mt-3 flex flex-wrap items-center gap-1" data-ui="event-show-series-link">
+                    <div class="mt-3 flex flex-wrap items-center justify-center gap-1 md:justify-start" data-ui="event-show-series-link">
                         @if ($previousInSeries)
                             <a
                                 href="{{ route('events.show', $previousInSeries) }}"
@@ -95,12 +95,12 @@
                                 <x-icon name="o-chevron-left" class="h-4 w-4" />
                             </a>
                         @endif
-                        <span class="min-w-0 truncate text-glow-base-100">
+                        <span class="min-w-0 truncate text-base-content/70">
                             {{ __('ui.events.series_label') }}:
                             <a
                                 href="{{ route('event-series.show', $event->eventSeries) }}"
                                 wire:navigate
-                                @class([$seriesNameLinkClass])
+                                @class([$entityNameLinkClass])
                             >{{ $event->eventSeries->name }}</a>
                         </span>
                         @if ($nextInSeries)
@@ -122,55 +122,57 @@
             </div>
         </x-slot:subtitle>
 
-        <x-slot:info>
-            @auth
-                <livewire:events.event-show-my-player-game-requests
-                    :event-id="$eventId"
-                    wire:key="event-my-player-game-requests-{{ $eventId }}"
-                />
-            @endauth
-        </x-slot:info>
+        @if (($canShowPlanActivityProposalUi ?? false) || auth()->check())
+            <x-slot:info>
+                <div class="space-y-3" data-ui="event-show-info-middle">
+                    @if ($canShowPlanActivityProposalUi ?? false)
+                        @php
+                            $headerProposeReturnPath = route('events.show', ['event' => $event, 'tab' => 'plan'], false);
+                            $headerHostProposeUrl = url_with_return(
+                                route('activities.create', ['proposal_event_id' => $event->id]),
+                                $headerProposeReturnPath,
+                            );
+                        @endphp
+                        <div class="flex justify-center md:justify-start" data-ui="event-show-header-propose">
+                            <x-ui.propose-activity-menu
+                                :event-id="$event->id"
+                                :label="__('ui.events.want_to_propose_activity', ['types' => $proposalTypesPhrase])"
+                                :host-href="$headerHostProposeUrl"
+                                :guest-return-path="$headerProposeReturnPath"
+                                data-ui="event-show-header-propose-menu"
+                            />
+                        </div>
+                    @endif
+                    @auth
+                        <livewire:events.event-show-my-player-game-requests
+                            :event-id="$eventId"
+                            wire:key="event-my-player-game-requests-{{ $eventId }}"
+                        />
+                    @endauth
+                </div>
+            </x-slot:info>
+        @endif
 
         <x-slot:act>
-            <div class="space-y-3" data-ui="event-show-info">
-                @if ($canShowPlanActivityProposalUi ?? false)
-                    @php
-                        $headerProposeReturnPath = route('events.show', ['event' => $event, 'tab' => 'plan'], false);
-                        $headerHostProposeUrl = url_with_return(
-                            route('activities.create', ['proposal_event_id' => $event->id]),
-                            $headerProposeReturnPath,
-                        );
-                    @endphp
-                    <div data-ui="event-show-header-propose">
-                        <x-ui.propose-activity-menu
-                            :event-id="$event->id"
-                            :label="__('ui.events.want_to_propose_activity', ['types' => $proposalTypesPhrase])"
-                            :host-href="$headerHostProposeUrl"
-                            :guest-return-path="$headerProposeReturnPath"
-                            data-ui="event-show-header-propose-menu"
-                        />
-                    </div>
-                @endif
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <x-ui.show-header-stat
-                        :title="__('ui.events.confirmed_participants')"
-                        :value="$confirmedParticipantsCount.'/'.$availablePlacesLabel"
-                        icon="o-users"
-                        data-ui="event-show-participants-stat"
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2" data-ui="event-show-info">
+                <x-ui.show-header-stat
+                    :title="__('ui.events.confirmed_participants')"
+                    :value="$confirmedParticipantsCount.'/'.$availablePlacesLabel"
+                    icon="o-users"
+                    data-ui="event-show-participants-stat"
+                />
+                <x-ui.show-header-stat
+                    :title="__('ui.events.confirmed_activities')"
+                    :value="(string) $confirmedActivitiesCount"
+                    icon="o-puzzle-piece"
+                    data-ui="event-show-activities-stat"
+                />
+                <div class="ml-auto shrink-0" data-ui="event-show-follow">
+                    <x-ui.follow-interest-button
+                        :has-interest="$hasInterest"
+                        :count="$interestedPeopleCount"
+                        data-ui-prefix="event-show"
                     />
-                    <x-ui.show-header-stat
-                        :title="__('ui.events.confirmed_activities')"
-                        :value="(string) $confirmedActivitiesCount"
-                        icon="o-puzzle-piece"
-                        data-ui="event-show-activities-stat"
-                    />
-                    <div class="ml-auto shrink-0" data-ui="event-show-follow">
-                        <x-ui.follow-interest-button
-                            :has-interest="$hasInterest"
-                            :count="$interestedPeopleCount"
-                            data-ui-prefix="event-show"
-                        />
-                    </div>
                 </div>
             </div>
         </x-slot:act>

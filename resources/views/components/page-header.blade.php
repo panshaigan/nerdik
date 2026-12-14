@@ -16,6 +16,9 @@
     $hasTitle = filled($title);
     $hasAct = isset($act) && ! $act->isEmpty();
     $hasHeading = isset($heading) && ! $heading->isEmpty();
+    $hasInfo = isset($info) && ! $info->isEmpty();
+    $hasAside = (bool) ($user || $hasAct);
+    $useThreeCol = $hasInfo && $hasAside;
 @endphp
 
 <div
@@ -35,7 +38,9 @@
     ])>
         <div @class([
             'flex flex-col gap-4',
-            'md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-6' => $user || $hasAct,
+            'md:grid md:items-start md:gap-6' => $hasAside || $hasInfo,
+            'md:grid-cols-[minmax(0,1fr)_auto]' => $hasAside && ! $useThreeCol,
+            'md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]' => $useThreeCol,
         ])>
             <div class="min-w-0 space-y-3">
                 @if ($hasTitle)
@@ -78,14 +83,20 @@
                     </div>
                 @endisset
 
-                @isset($info)
+                @if ($hasInfo && ! $useThreeCol)
                     <div data-ui="page-header-info">
                         {{ $info }}
                     </div>
-                @endisset
+                @endif
             </div>
 
-            @if ($user || $hasAct)
+            @if ($useThreeCol)
+                <div class="min-w-0" data-ui="page-header-info">
+                    {{ $info }}
+                </div>
+            @endif
+
+            @if ($hasAside)
                 <div class="flex w-full flex-col gap-3 md:w-auto md:min-w-[11rem] md:max-w-xs md:items-stretch" data-ui="page-header-aside">
                     @if ($user)
                         <x-user-badge

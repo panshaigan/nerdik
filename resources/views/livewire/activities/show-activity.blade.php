@@ -34,7 +34,7 @@
         || ($activity->duration_in_minutes && ! $hasScheduleDateTime);
     $showHeroMeta = $showWhenWhere || $event || $activity->activitySeries;
     $quietMetaLinkClass = 'text-base-content/70 hover:text-base-content hover:underline';
-    $seriesNameLinkClass = 'text-glow-base-100 hover:underline';
+    $entityNameLinkClass = 'text-base-content hover:underline';
     $taxonomyCollapseAfter = (int) config('activity-badges.activity_hero_taxonomy_collapse_after', 3);
 @endphp
 
@@ -128,7 +128,7 @@
                             <a
                                 href="{{ route('events.show', $event) }}"
                                 wire:navigate
-                                @class([$quietMetaLinkClass, 'min-w-0 truncate'])
+                                @class([$entityNameLinkClass, 'min-w-0 truncate'])
                                 data-ui="activity-show-hero-event-link"
                             >{{ __('ui.activities.at_event', ['name' => $event->name]) }}</a>
                         </div>
@@ -150,12 +150,12 @@
                                     <x-icon name="o-chevron-left" class="h-4 w-4" />
                                 </a>
                             @endif
-                            <span class="min-w-0 truncate text-glow-base-100">
+                            <span class="min-w-0 truncate text-base-content/70">
                                 {{ __('ui.activities.series_label') }}:
                                 <a
                                     href="{{ route('activity-series.show', $activity->activitySeries) }}"
                                     wire:navigate
-                                    @class([$seriesNameLinkClass])
+                                    @class([$entityNameLinkClass])
                                 >{{ $activity->activitySeries->name }}</a>
                             </span>
                             @if ($nextInSeries)

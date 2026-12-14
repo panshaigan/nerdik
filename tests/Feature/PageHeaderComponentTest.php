@@ -110,6 +110,36 @@ class PageHeaderComponentTest extends TestCase
         $this->assertStringContainsString('data-ui="page-header-aside"', $html);
     }
 
+    public function test_page_header_uses_three_columns_when_info_and_aside_are_present(): void
+    {
+        $html = Blade::render('
+            <x-page-header title="Test">
+                <x-slot:info>Middle chips</x-slot:info>
+                <x-slot:act>Act controls</x-slot:act>
+            </x-page-header>
+        ');
+
+        $this->assertStringContainsString('md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]', $html);
+        $infoPos = strpos($html, 'data-ui="page-header-info"');
+        $asidePos = strpos($html, 'data-ui="page-header-aside"');
+        $this->assertNotFalse($infoPos);
+        $this->assertNotFalse($asidePos);
+        $this->assertLessThan($asidePos, $infoPos);
+    }
+
+    public function test_page_header_keeps_info_in_primary_column_without_aside(): void
+    {
+        $html = Blade::render('
+            <x-page-header title="Test">
+                <x-slot:info>Only info</x-slot:info>
+            </x-page-header>
+        ');
+
+        $this->assertStringNotContainsString('md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]', $html);
+        $this->assertStringContainsString('data-ui="page-header-info"', $html);
+        $this->assertStringContainsString('Only info', $html);
+    }
+
     public function test_page_header_heading_slot_wraps_summary_shell(): void
     {
         $html = Blade::render('
