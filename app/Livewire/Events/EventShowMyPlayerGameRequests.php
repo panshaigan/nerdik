@@ -9,11 +9,13 @@ use App\Models\Event;
 use App\Services\PlayerProposalService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Defer;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Mary\Traits\Toast;
 
+#[Defer]
 class EventShowMyPlayerGameRequests extends Component
 {
     use Toast;

@@ -116,10 +116,8 @@ final class EntityLinksShowTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($owner)
-            ->test(EventShowPlanTab::class, [
-                'eventId' => $event->id,
-                'activeTab' => 'plan',
-            ])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id,
+                'activeTab' => 'plan', ])
             ->assertSee('Facebook group')
             ->assertSeeHtml('data-ui="event-show-entity-links"');
     }

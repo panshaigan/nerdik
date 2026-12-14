@@ -46,8 +46,7 @@ class ShowEventPlanTabListingCardTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, [
-                'eventId' => $event->id,
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id,
                 'shellInterestedActivityIds' => [],
             ])
             ->assertSee('Listing Card Plan Activity')

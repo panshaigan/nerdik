@@ -129,7 +129,7 @@ class CreateScheduledActivityFormTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($owner)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertViewHas('canShowPlanActivityProposalUi', false)
             ->assertDontSeeHtml('data-ui="event-show-plan-schedule-activity"')
             ->assertDontSee($proposeTitle);

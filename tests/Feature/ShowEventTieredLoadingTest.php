@@ -46,7 +46,7 @@ class ShowEventTieredLoadingTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id]);
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id]);
 
         $slot->refresh();
         $this->assertNotNull($slot->ends_at);
@@ -78,7 +78,7 @@ class ShowEventTieredLoadingTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id]);
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id]);
 
         $slot->refresh();
         $this->assertNull($slot->ends_at);

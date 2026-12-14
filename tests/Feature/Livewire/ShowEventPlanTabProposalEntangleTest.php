@@ -22,7 +22,7 @@ class ShowEventPlanTabProposalEntangleTest extends TestCase
 
         $html = Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->html();
 
         $this->assertStringContainsString('$wire.entangle(\'proposalSlotIds\')', $html);

@@ -62,7 +62,7 @@ class ShowEventPlanTabActivityMoveTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($owner)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->call('moveActivityToSlot', $activity->id, 0, $target->id);
 
         $this->assertNull($source->fresh()->activity_id);
@@ -80,7 +80,7 @@ class ShowEventPlanTabActivityMoveTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($owner)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->call('moveActivityToSlot', $activityA->id, 0, $slotB->id);
 
         $this->assertSame($activityB->id, (int) $slotA->fresh()->activity_id);
@@ -98,7 +98,7 @@ class ShowEventPlanTabActivityMoveTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->call('moveActivityToSlot', $activity->id, 0, $target->id)
             ->assertForbidden();
 
@@ -125,7 +125,7 @@ class ShowEventPlanTabActivityMoveTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($owner)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->call('moveActivityToSlot', $activity->id, 0, $target->id)
             ->assertHasErrors('moveActivityToSlot');
 

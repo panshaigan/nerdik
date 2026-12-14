@@ -61,7 +61,7 @@ class ShowEventPlanTabAutoOpenClosestFutureGroupTest extends TestCase
 
         $html = Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->html();
 
         $futureWithoutActivityGroupId = 'event-slot-group-'.$futureWithoutActivity->getTimestamp();
@@ -109,7 +109,7 @@ class ShowEventPlanTabAutoOpenClosestFutureGroupTest extends TestCase
 
         $html = Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->html();
 
         $todayGroupId = 'event-slot-group-'.$today->getTimestamp();
@@ -157,7 +157,7 @@ class ShowEventPlanTabAutoOpenClosestFutureGroupTest extends TestCase
 
         $html = Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->html();
 
         $todayGroupId = 'event-slot-group-'.$earlierToday->getTimestamp();

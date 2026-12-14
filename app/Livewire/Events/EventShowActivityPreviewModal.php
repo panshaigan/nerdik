@@ -11,6 +11,7 @@ use App\Services\ActivityParticipationViewService;
 use App\Services\EventActivitySignupService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Defer;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -20,6 +21,7 @@ use Mary\Traits\Toast;
  * Activity preview sheet for {@see ShowEvent}. Isolated so opening or switching previews
  * does not re-render the event shell or nested plan/proposals tab panels.
  */
+#[Defer]
 class EventShowActivityPreviewModal extends Component
 {
     use Toast;

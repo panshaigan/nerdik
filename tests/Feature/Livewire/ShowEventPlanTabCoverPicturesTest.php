@@ -45,7 +45,7 @@ class ShowEventPlanTabCoverPicturesTest extends TestCase
         ]);
 
         $component = Livewire::withoutLazyLoading()
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id]);
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id]);
 
         $component
             ->assertSee('Plan Cover Activity')

@@ -36,8 +36,7 @@ class ShowEventPlanTabActivityInterestTest extends TestCase
 
         $component = Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, [
-                'eventId' => $event->id,
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id,
                 'shellInterestedActivityIds' => [],
             ])
             ->assertSeeHtml('data-ui="event-show-slot-interest-add"')
@@ -97,8 +96,7 @@ class ShowEventPlanTabActivityInterestTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, [
-                'eventId' => $event->id,
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id,
                 'shellInterestedActivityIds' => [],
             ])
             ->assertSeeHtml('data-ui="event-show-slot-interest-count"')

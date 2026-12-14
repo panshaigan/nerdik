@@ -45,7 +45,7 @@ class ShowEventPlanTabDetachProposalTest extends TestCase
             ->assertViewHas('pendingProposals', fn ($pending) => $pending->isEmpty());
 
         Livewire::actingAs($owner)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->call('detachActivityFromSlot', $slot->id)
             ->assertHasNoErrors()
             ->assertDispatched('slot-mutations-refresh')

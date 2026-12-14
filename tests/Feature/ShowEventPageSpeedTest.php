@@ -30,6 +30,9 @@ final class ShowEventPageSpeedTest extends TestCase
         $response->assertSee($coverSrc, false);
         $response->assertSee('fetchpriority="high"', false);
         $response->assertSee('loading="eager"', false);
-        $response->assertDontSee('data-ui="event-show-plan-tab-placeholder"', false);
+        // Plan meta/description stays SSR; the heavy slot grid defers after first paint.
+        $response->assertSee('data-ui="event-show-plan-info-description"', false);
+        $response->assertSee('data-ui="event-show-plan-slots-placeholder"', false);
+        $response->assertDontSee('data-ui="event-show-slots"', false);
     }
 }

@@ -102,7 +102,7 @@ class LivewireSecurityHardeningTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($owner)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->set("slotCancelReason.{$slot->id}", str_repeat('a', 1001))
             ->call('cancelSlotActivity', $slot->id)
             ->assertHasErrors("slotCancelReason.{$slot->id}");

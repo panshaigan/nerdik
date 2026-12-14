@@ -45,7 +45,7 @@ class ShowEventPlanMapLayoutTest extends TestCase
         ]);
 
         $html = Livewire::withoutLazyLoading()
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertSeeHtml('data-ui="event-show-plan-info"')
             ->assertSeeHtml('data-ui="event-show-plan-enrollment"')
             ->assertSeeHtml('data-ui="event-show-enrollment-window"')
@@ -80,7 +80,7 @@ class ShowEventPlanMapLayoutTest extends TestCase
         ]);
 
         $html = Livewire::withoutLazyLoading()
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertSeeHtml('data-ui="event-show-plan-info"')
             ->assertSeeHtml('data-ui="event-show-plan-info-enrollment-badge"')
             ->assertSeeHtml('data-ui="event-show-plan-enrollment"')

@@ -86,7 +86,7 @@ class EventMaintainersTest extends TestCase
         ]);
 
         Livewire::actingAs($maintainer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->call('deleteSlot', $slot->id)
             ->assertHasNoErrors();
 

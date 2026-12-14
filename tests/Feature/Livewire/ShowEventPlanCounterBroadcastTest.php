@@ -32,7 +32,7 @@ class ShowEventPlanCounterBroadcastTest extends TestCase
 
         $component = Livewire::withoutLazyLoading()
             ->actingAs($owner)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id]);
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id]);
 
         $component->assertSet('planCounterRefreshTick', 0);
         $component->call('refreshPlanCountersFromBroadcast', $activity->id);
@@ -53,7 +53,7 @@ class ShowEventPlanCounterBroadcastTest extends TestCase
 
         $component = Livewire::withoutLazyLoading()
             ->actingAs($owner)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id]);
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id]);
 
         $component->assertSet('planCounterRefreshTick', 0);
         $component->call('refreshPlanCountersFromBroadcast', $otherActivity->id);

@@ -4,6 +4,7 @@ namespace Tests\Feature\Security;
 
 use App\Enums\ActivityProposalStatus;
 use App\Livewire\Activities\ShowActivity;
+use App\Livewire\Browse\ListingEventPreviewModal;
 use App\Livewire\Events\EventShowActivityPreviewModal;
 use App\Livewire\Events\EventShowMapTab;
 use App\Livewire\Events\EventShowPlanTab;
@@ -111,11 +112,14 @@ class ContentVisibilityTest extends TestCase
         $event = Event::factory()->public()->create();
         $activity = Activity::factory()->proposed()->create();
         ActivityProposal::factory()->create(['activity_id' => $activity->id, 'event_id' => $event->id, 'status' => ActivityProposalStatus::Pending]);
-        Livewire::test(EventShowActivityPreviewModal::class, ['eventId' => $event->id])
+        Livewire::withoutLazyLoading()
+            ->test(EventShowActivityPreviewModal::class, ['eventId' => $event->id])
             ->call('handleOpenEventActivityPreview', $activity->id)
             ->assertSet('previewActivityId', null)
             ->assertSet('activityPreviewModalOpen', false);
-        Livewire::actingAs($event->creator)->test(EventShowActivityPreviewModal::class, ['eventId' => $event->id])
+        Livewire::withoutLazyLoading()
+            ->actingAs($event->creator)
+            ->test(EventShowActivityPreviewModal::class, ['eventId' => $event->id])
             ->call('handleOpenEventActivityPreview', $activity->id)
             ->assertSet('previewActivityId', $activity->id);
     }
@@ -139,8 +143,9 @@ class ContentVisibilityTest extends TestCase
         $series = EventSeries::factory()->create();
         Event::factory()->public()->create(['event_series_id' => $series->id]);
         $private = Event::factory()->private()->create(['event_series_id' => $series->id]);
-        Livewire::test(ShowEventSeries::class, ['eventSeries' => $series])
-            ->call('openEventPreview', $private->id)
+        Livewire::withoutLazyLoading()
+            ->test(ListingEventPreviewModal::class)
+            ->call('handleOpenListingEventPreview', $private->id)
             ->assertNotFound();
     }
 }

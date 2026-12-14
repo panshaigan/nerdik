@@ -50,7 +50,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertViewHas('canShowPlanActivityProposalUi', true)
             ->assertViewHas('proposalTypesPhrase', $fallback)
             ->assertSee($copy['cta'])
@@ -74,7 +74,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
         $copy = $this->resolvedProposeCopy($fallback);
 
         Livewire::withoutLazyLoading()
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertViewHas('canShowPlanActivityProposalUi', true)
             ->assertSee($copy['cta'])
             ->assertSee($copy['title'])
@@ -97,7 +97,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
         $copy = $this->resolvedProposeCopy($fallback);
 
         Livewire::withoutLazyLoading()
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertViewHas('canShowPlanActivityProposalUi', false)
             ->assertDontSee($copy['cta'])
             ->assertDontSee($copy['title']);
@@ -118,7 +118,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertViewHas('canShowPlanActivityProposalUi', false)
             ->assertDontSee($copy['cta'])
             ->assertDontSee($copy['title']);
@@ -149,7 +149,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertViewHas('canShowPlanActivityProposalUi', true)
             ->assertSee($copy['cta']);
     }
@@ -183,7 +183,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertViewHas('canShowPlanActivityProposalUi', true)
             ->assertViewHas('proposalTypesPhrase', $fallback)
             ->assertSee($copy['cta'])
@@ -213,7 +213,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertViewHas('proposalTypesPhrase', $rpgNoun)
             ->assertSee($copy['cta'])
             ->assertSee($copy['title']);
@@ -252,7 +252,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($user)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertViewHas('canShowPlanActivityProposalUi', true)
             ->assertSee($copy['cta']);
     }
@@ -275,7 +275,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertSet('showEmptySlots', true)
             ->assertSee($emptySlot->name);
     }
@@ -307,7 +307,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertSet('showEmptySlots', true)
             ->assertSee($emptySlot->name);
     }
@@ -330,7 +330,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertSet('showEmptySlots', false)
             ->assertDontSee($emptySlot->name);
     }
@@ -371,7 +371,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertSet('showEmptySlots', true)
             ->set('showEmptySlots', false)
             ->assertSee($activity->name)
@@ -400,7 +400,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertViewHas('hasEmptySlots', false)
             ->assertDontSeeHtml('data-ui="event-show-toggle-empty-slots"');
     }
@@ -418,7 +418,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertViewHas('hasEmptySlots', false)
             ->assertDontSeeHtml('data-ui="event-show-toggle-empty-slots"');
     }
@@ -441,7 +441,7 @@ class ShowEventPlanTabProposalVisibilityTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertViewHas('hasEmptySlots', true)
             ->assertDontSeeHtml('data-ui="event-show-toggle-empty-slots"');
     }

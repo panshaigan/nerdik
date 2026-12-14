@@ -73,7 +73,7 @@ class ActivityCancellationTest extends TestCase
 
         $component = Livewire::withoutLazyLoading()
             ->actingAs($organizer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id]);
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id]);
 
         $component
             ->set('slotCancelReason.'.$slot->id, 'Venue emergency')
@@ -117,7 +117,7 @@ class ActivityCancellationTest extends TestCase
 
         $component = Livewire::withoutLazyLoading()
             ->actingAs($intruder)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id]);
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id]);
 
         $this->expectException(HttpException::class);
         $component->instance()->cancelSlotActivity($slot->id, app(ActivityHostingModeService::class));

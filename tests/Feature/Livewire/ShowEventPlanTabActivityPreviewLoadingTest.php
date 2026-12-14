@@ -37,7 +37,7 @@ class ShowEventPlanTabActivityPreviewLoadingTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->assertSee('Plan Tab Host')
             ->assertSeeHtml('data-ui="event-show-slot-host"')
             ->assertSeeHtml('pointer-events-auto inline-flex w-fit max-w-full')
@@ -64,7 +64,7 @@ class ShowEventPlanTabActivityPreviewLoadingTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id])
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
             ->call('openActivityPreview', $activity->id)
             ->assertDispatched('open-event-activity-preview', activityId: $activity->id);
     }
@@ -122,7 +122,7 @@ class ShowEventPlanTabActivityPreviewLoadingTest extends TestCase
 
         $planTab = Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(EventShowPlanTab::class, ['eventId' => $event->id]);
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id]);
 
         $planTab
             ->call('openActivityPreview', $firstActivity->id)

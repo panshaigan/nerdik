@@ -447,8 +447,6 @@ class ShowEvent extends Component
             'listingMedia',
             'places.city.translations',
             'enrollmentWindows',
-            'slots.activityTypes',
-            'slots.activity.activityType',
         ]);
 
         $user = auth()->user();

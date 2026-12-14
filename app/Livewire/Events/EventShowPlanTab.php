@@ -81,6 +81,12 @@ class EventShowPlanTab extends Component
     /** Activity ids the current user has marked interested (updated live on toggle). */
     public array $interestedActivityIds = [];
 
+    /**
+     * When true, the plan slots island renders eagerly (Livewire component tests).
+     * Production HTTP SSR keeps this false so slots defer after first paint.
+     */
+    public bool $eagerPlanSlots = false;
+
     public function hydrate(): void
     {
         Event::findVisibleOrFail($this->eventId, auth()->user());
@@ -93,13 +99,6 @@ class EventShowPlanTab extends Component
         $event = Event::findVisibleOrFail($this->eventId, $user);
         $event->loadMissing(['enrollmentWindows']);
         $this->applyShowEmptySlotsPolicy($event, $user);
-
-        // Write-side repair: organizers only — public viewers should not pay for slot end syncs.
-        if ($user !== null && $user->canModifyEntity($event)) {
-            $event->loadMissing(['slots.activity']);
-            app(SlotScheduleSyncService::class)->syncSlotEndsForEvent($event);
-        }
-
         $this->interestedActivityIds = $this->resolveInitialInterestedActivityIds();
     }
 
@@ -501,10 +500,8 @@ class EventShowPlanTab extends Component
         app(SlotScheduleSyncService::class)->syncSlotEndsForEvent($event);
     }
 
-    public function render(
-        EventSlotPresentationService $slotPresentation,
-        ActivityBadgeGroupBuilder $badgeGroupBuilder,
-    ): View {
+    public function render(EventSlotPresentationService $slotPresentation): View
+    {
         $event = Event::findVisibleOrFail($this->eventId, auth()->user());
 
         $event->loadMissing([
@@ -514,23 +511,50 @@ class EventShowPlanTab extends Component
         ]);
 
         $enrollment = $slotPresentation->enrollmentPresentation($event, now());
-        $activeEnrollmentWindow = $enrollment->activeWindow;
-        $activeWindowRemainingByActivityId = $enrollment->remainingByActivityId;
-
         $user = auth()->user();
-        /**
-         * Exposed for {@see resources/views/livewire/events/partials/show-plan-tab.blade.php}.
-         */
         $canManageEvent = $user !== null && $user->canModifyEntity($event);
-
         $this->applyShowEmptySlotsPolicy($event, $user);
 
-        $interestedActivityIds = $this->interestedActivityIds;
+        return view('livewire.events.event-show-plan-tab', [
+            'event' => $event,
+            'canManageEvent' => $canManageEvent,
+            'activeEnrollmentWindow' => $enrollment->activeWindow,
+            'canShowPlanActivityProposalUi' => $event->allowsActivityProposalUi(now()),
+            'proposalTypesPhrase' => app(EventProposalTypeCopy::class)->typesPhraseForEvent($event),
+            'eagerPlanSlots' => $this->eagerPlanSlots,
+            // Light existence check for view contracts / empty-slot chrome (full graph stays deferred).
+            'hasEmptySlots' => Slot::query()
+                ->where('event_id', $event->id)
+                ->whereNull('activity_id')
+                ->exists(),
+        ]);
+    }
+
+    /**
+     * Heavy plan-slot graph for the deferred `event-plan-slots` island.
+     * Called only when the island renders (after first paint, or eagerly in tests).
+     *
+     * @return array<string, mixed>
+     */
+    public function planSlotsViewData(): array
+    {
+        $slotPresentation = app(EventSlotPresentationService::class);
+        $badgeGroupBuilder = app(ActivityBadgeGroupBuilder::class);
+
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
+        $user = auth()->user();
+        $canManageEvent = $user !== null && $user->canModifyEntity($event);
+        $this->applyShowEmptySlotsPolicy($event, $user);
+
+        // Write-side repair: organizers only, when slots actually load.
+        if ($canManageEvent) {
+            $event->loadMissing(['slots.activity']);
+            app(SlotScheduleSyncService::class)->syncSlotEndsForEvent($event);
+        }
 
         /** @var list<string>|null $slotSurfaceTagKeys */
         $slotSurfaceTagKeys = config('activity-badges.surfaces.event_slot.tag_category_keys');
 
-        // Always refresh the plan slot graph (constrained eager load); keep place cities hot.
         $event->load([
             'slots' => fn ($q) => $q->with([
                 'place.city.translations',
@@ -556,28 +580,21 @@ class EventShowPlanTab extends Component
                 ]),
                 'activityTypes',
             ])->orderBy('starts_at'),
+            'enrollmentWindows',
         ]);
 
-        // Listing cards resolve location via activity.slot.place — reuse the eager-loaded slot/place.
         foreach ($event->slots as $slot) {
             if ($slot->activity !== null) {
                 $slot->activity->setRelation('slot', $slot);
             }
         }
 
+        $enrollment = $slotPresentation->enrollmentPresentation($event, now());
         $slotHourGroups = $slotPresentation->slotHourGroupsForEvent($event);
         $planTabAutoOpenDay = $slotPresentation->closestSlotDayForAutoOpen(
             $slotHourGroups,
             (bool) $this->showEmptySlots,
         );
-
-        $hasEmptySlots = $event->slots->contains(
-            fn (Slot $slot): bool => $slot->activity === null,
-        );
-
-        $canShowPlanActivityProposalUi = $event->allowsActivityProposalUi(now());
-
-        $proposalTypesPhrase = app(EventProposalTypeCopy::class)->typesPhraseForEvent($event);
 
         $slotCardBadgeItemsByActivityId = [];
         $slotTypeBadgeItemsBySlotId = [];
@@ -605,29 +622,29 @@ class EventShowPlanTab extends Component
             }
         }
 
-        $discussionPostCountsByActivityId = DiscussionPostCount::countsForDiscussableIds(
-            'activity',
-            $occupiedActivityIds,
-        );
-
-        return view('livewire.events.event-show-plan-tab', [
+        return [
             'event' => $event,
             'canManageEvent' => $canManageEvent,
-            'activeEnrollmentWindow' => $activeEnrollmentWindow,
-            'activeWindowRemainingByActivityId' => $activeWindowRemainingByActivityId,
-            'canShowPlanActivityProposalUi' => $canShowPlanActivityProposalUi,
-            'proposalTypesPhrase' => $proposalTypesPhrase,
+            'activeEnrollmentWindow' => $enrollment->activeWindow,
+            'activeWindowRemainingByActivityId' => $enrollment->remainingByActivityId,
+            'canShowPlanActivityProposalUi' => $event->allowsActivityProposalUi(now()),
+            'proposalTypesPhrase' => app(EventProposalTypeCopy::class)->typesPhraseForEvent($event),
             'showEmptySlots' => (bool) $this->showEmptySlots,
-            'hasEmptySlots' => $hasEmptySlots,
+            'hasEmptySlots' => $event->slots->contains(
+                fn (Slot $slot): bool => $slot->activity === null,
+            ),
             'emptySlotsRestricted' => $this->shouldRestrictEmptySlots($event, $user),
-            'interestedActivityIds' => $interestedActivityIds,
+            'interestedActivityIds' => $this->interestedActivityIds,
             'slotHourGroups' => $slotHourGroups,
             'planTabAutoOpenDay' => $planTabAutoOpenDay,
             'slotCardBadgeItemsByActivityId' => $slotCardBadgeItemsByActivityId,
             'slotTypeBadgeItemsBySlotId' => $slotTypeBadgeItemsBySlotId,
-            'discussionPostCountsByActivityId' => $discussionPostCountsByActivityId,
+            'discussionPostCountsByActivityId' => DiscussionPostCount::countsForDiscussableIds(
+                'activity',
+                $occupiedActivityIds,
+            ),
             'eventHasMultipleVenues' => $event->uniqueVenues()->count() > 1,
-        ]);
+        ];
     }
 
     /**
