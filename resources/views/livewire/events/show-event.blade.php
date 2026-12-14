@@ -3,6 +3,7 @@
     $eventDateSummary = format_date_range_compact($event->starts_at, $event->ends_at);
     $eventPlaceSummary = $event->compactPlaceSummary();
     $quietMetaLinkClass = 'text-base-content/70 hover:text-base-content hover:underline';
+    $seriesNameLinkClass = 'text-glow-base-100 hover:underline';
 @endphp
 <div
     class="relative"
@@ -73,7 +74,7 @@
                     </div>
                 </div>
                 @if ($event->eventSeries)
-                    <div class="flex flex-wrap items-center gap-1" data-ui="event-show-series-link">
+                    <div class="mt-3 flex flex-wrap items-center gap-1" data-ui="event-show-series-link">
                         @if ($previousInSeries)
                             <a
                                 href="{{ route('events.show', $previousInSeries) }}"
@@ -88,11 +89,14 @@
                                 <x-icon name="o-chevron-left" class="h-4 w-4" />
                             </a>
                         @endif
-                        <a
-                            href="{{ route('event-series.show', $event->eventSeries) }}"
-                            wire:navigate
-                            @class([$quietMetaLinkClass, 'min-w-0 truncate'])
-                        >{{ __('ui.events.series_link', ['name' => $event->eventSeries->name]) }}</a>
+                        <span class="min-w-0 truncate text-glow-base-100">
+                            {{ __('ui.events.series_label') }}:
+                            <a
+                                href="{{ route('event-series.show', $event->eventSeries) }}"
+                                wire:navigate
+                                @class([$seriesNameLinkClass])
+                            >{{ $event->eventSeries->name }}</a>
+                        </span>
                         @if ($nextInSeries)
                             <a
                                 href="{{ route('events.show', $nextInSeries) }}"

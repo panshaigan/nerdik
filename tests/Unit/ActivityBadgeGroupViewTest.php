@@ -148,4 +148,49 @@ final class ActivityBadgeGroupViewTest extends TestCase
 
         $this->assertStringNotContainsString('data-ui="activity-badge-group-toggle"', $html);
     }
+
+    public function test_badge_group_pin_decision_signals_keeps_rules_visible_when_collapsing(): void
+    {
+        $items = [
+            new ActivityBadgeItem(
+                ActivityBadgeKind::MinimumAge,
+                'meta:minimum_age',
+                '16+',
+                BadgeSemantic::Warning,
+            ),
+            new ActivityBadgeItem(
+                ActivityBadgeKind::TaxonomyTag,
+                'tag:1',
+                'One',
+                BadgeSemantic::Neutral,
+            ),
+            new ActivityBadgeItem(
+                ActivityBadgeKind::TaxonomyTag,
+                'tag:2',
+                'Two',
+                BadgeSemantic::Neutral,
+            ),
+            new ActivityBadgeItem(
+                ActivityBadgeKind::TaxonomyTag,
+                'tag:3',
+                'Three',
+                BadgeSemantic::Neutral,
+            ),
+            new ActivityBadgeItem(
+                ActivityBadgeKind::RequiresApproval,
+                'meta:requires_approval',
+                'Approval',
+                BadgeSemantic::Neutral,
+            ),
+        ];
+
+        $group = new ActivityBadgeGroup(
+            items: $items,
+            collapseAfter: 2,
+            pinDecisionSignals: true,
+        );
+
+        $this->assertTrue($group->shouldCollapse());
+        $this->assertSame([false, false, false, true, false], $group->overflowFlags());
+    }
 }

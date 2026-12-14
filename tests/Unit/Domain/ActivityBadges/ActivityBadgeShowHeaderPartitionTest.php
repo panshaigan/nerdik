@@ -52,7 +52,7 @@ final class ActivityBadgeShowHeaderPartitionTest extends TestCase
         ]);
 
         $this->assertSame([$approval, $trigger], $partition['decision']);
-        $this->assertSame([$genre], $partition['taxonomy']);
+        $this->assertSame([$genre, $type], $partition['taxonomy']);
     }
 
     #[Test]

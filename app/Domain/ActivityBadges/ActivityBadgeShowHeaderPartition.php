@@ -20,7 +20,10 @@ final class ActivityBadgeShowHeaderPartition
                 continue;
             }
 
-            if ($item->kind === ActivityBadgeKind::TaxonomyTag) {
+            if (
+                $item->kind === ActivityBadgeKind::TaxonomyTag
+                || $item->kind === ActivityBadgeKind::ActivityType
+            ) {
                 $taxonomy[] = $item;
             }
         }

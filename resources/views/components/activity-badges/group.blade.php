@@ -1,7 +1,7 @@
 @if ($items !== [])
     @php
         $shouldCollapse = $shouldCollapse();
-        $visibleLimit = $shouldCollapse ? $collapseAfter : count($items);
+        $overflowFlags = $overflowFlags();
     @endphp
     <div
         x-data="{ expanded: false }"
@@ -11,7 +11,7 @@
         @foreach ($items as $index => $item)
             @php
                 $hasTooltip = $item->kind === App\Domain\ActivityBadges\ActivityBadgeKind::TaxonomyTag && filled($item->title);
-                $isOverflow = $shouldCollapse && $index >= $visibleLimit;
+                $isOverflow = $overflowFlags[$index] ?? false;
             @endphp
             @if ($isOverflow)
                 <span class="contents" x-show="typeof expanded !== 'undefined' && expanded" x-cloak>

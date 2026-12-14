@@ -12,6 +12,7 @@ use App\Domain\ActivityBadges\ActivityBadgePreset;
 use App\Enums\BadgeSemantic;
 use App\Enums\ParticipationMode;
 use App\Models\Activity;
+use App\Models\ActivityType;
 use App\Models\Tag;
 use App\Models\TagCategory;
 use App\Models\TagTranslation;
@@ -33,8 +34,9 @@ final class ActivityBadgeGroupBuilderTest extends TestCase
     }
 
     #[Test]
-    public function activity_hero_orders_type_tags_then_age_and_hides_meta_not_in_surface(): void
+    public function activity_hero_orders_age_type_tags_then_meta(): void
     {
+        $activityType = ActivityType::factory()->create(['slug' => 'rpg']);
         $game = TagCategory::factory()->create(['key' => 'game']);
         $genre = TagCategory::factory()->create(['key' => 'genre']);
         $tagA = Tag::factory()->create(['tag_category_id' => $game->id]);
@@ -43,6 +45,7 @@ final class ActivityBadgeGroupBuilderTest extends TestCase
         TagTranslation::factory()->create(['tag_id' => $tagB->id, 'locale' => 'en', 'label' => 'Beta']);
 
         $activity = Activity::factory()->create([
+            'activity_type_id' => $activityType->id,
             'participation_mode' => ParticipationMode::HostApproval,
             'allows_observers' => false,
             'minimum_age' => 16,
@@ -53,12 +56,13 @@ final class ActivityBadgeGroupBuilderTest extends TestCase
 
         $items = $this->builder->build($activity, ActivityBadgeGroupConfig::activityHero());
 
-        $this->assertCount(4, $items);
+        $this->assertCount(5, $items);
         $this->assertSame(ActivityBadgeKind::MinimumAge, $items[0]->kind);
         $this->assertSame('16+ age', $items[0]->label);
-        $this->assertSame(ActivityBadgeKind::TaxonomyTag, $items[1]->kind);
+        $this->assertSame(ActivityBadgeKind::ActivityType, $items[1]->kind);
         $this->assertSame(ActivityBadgeKind::TaxonomyTag, $items[2]->kind);
-        $this->assertSame(ActivityBadgeKind::RequiresApproval, $items[3]->kind);
+        $this->assertSame(ActivityBadgeKind::TaxonomyTag, $items[3]->kind);
+        $this->assertSame(ActivityBadgeKind::RequiresApproval, $items[4]->kind);
         $this->assertNotNull(collect($items)->first(fn (ActivityBadgeItem $i) => $i->label === 'Alpha'));
         $this->assertNotNull(collect($items)->first(fn (ActivityBadgeItem $i) => $i->label === 'Beta'));
     }

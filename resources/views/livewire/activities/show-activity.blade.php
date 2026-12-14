@@ -1,6 +1,5 @@
 @php
     $activityTypeSlug = $activity->activityType?->slug;
-    $activityTypeLabel = $activityTypeSlug ? __('ui.activities.types.'.$activityTypeSlug) : __('ui.common.none');
     $slot = $activity->slot;
     $event = $slot?->event;
     $isCancelled = $activity->isCancelled();
@@ -33,12 +32,9 @@
     $hasScheduleDateTime = filled($schedule->scheduleDateSummary);
     $showWhenWhere = $hasSchedulePlace || $hasScheduleDateTime || $hasOpenRunBlurb
         || ($activity->duration_in_minutes && ! $hasScheduleDateTime);
-    $showContext = $activityTypeSlug || $event || $activity->activitySeries;
-    $showHeroMeta = $showWhenWhere || $showContext;
+    $showHeroMeta = $showWhenWhere || $event || $activity->activitySeries;
     $quietMetaLinkClass = 'text-base-content/70 hover:text-base-content hover:underline';
-    $badgePartition = \App\Domain\ActivityBadges\ActivityBadgeShowHeaderPartition::partition($badgeItems);
-    $decisionBadgeItems = $badgePartition['decision'];
-    $taxonomyBadgeItems = $badgePartition['taxonomy'];
+    $seriesNameLinkClass = 'text-glow-base-100 hover:underline';
     $taxonomyCollapseAfter = (int) config('activity-badges.activity_hero_taxonomy_collapse_after', 3);
 @endphp
 
@@ -121,57 +117,54 @@
                         </div>
                     @endif
 
-                    @if ($showContext)
+                    @if ($event)
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5" data-ui="activity-show-context">
-                            @if ($activityTypeSlug)
-                                <span class="badge badge-ghost badge-sm font-medium normal-case" data-ui="activity-show-type-chip">
-                                    {{ $activityTypeLabel }}
-                                </span>
-                            @endif
-                            @if ($event)
+                            <a
+                                href="{{ route('events.show', $event) }}"
+                                wire:navigate
+                                @class([$quietMetaLinkClass, 'min-w-0 truncate'])
+                                data-ui="activity-show-hero-event-link"
+                            >{{ __('ui.activities.at_event', ['name' => $event->name]) }}</a>
+                        </div>
+                    @endif
+
+                    @if ($activity->activitySeries)
+                        <div class="mt-3 flex flex-wrap items-center gap-1" data-ui="activity-show-series-link">
+                            @if ($previousInSeries)
                                 <a
-                                    href="{{ route('events.show', $event) }}"
+                                    href="{{ route('activities.show', $previousInSeries) }}"
                                     wire:navigate
-                                    @class([$quietMetaLinkClass, 'min-w-0 truncate'])
-                                    data-ui="activity-show-hero-event-link"
-                                >{{ __('ui.activities.at_event', ['name' => $event->name]) }}</a>
+                                    @class([
+                                        'btn btn-ghost btn-xs btn-square shrink-0',
+                                        'opacity-50' => $previousInSeries->isCancelled(),
+                                    ])
+                                    aria-label="{{ __('ui.activities.series_previous') }}: {{ $previousInSeries->name }}"
+                                    data-ui="activity-show-series-prev"
+                                >
+                                    <x-icon name="o-chevron-left" class="h-4 w-4" />
+                                </a>
                             @endif
-                            @if ($activity->activitySeries)
-                                <span class="inline-flex min-w-0 max-w-full items-center gap-1" data-ui="activity-show-series-link">
-                                    @if ($previousInSeries)
-                                        <a
-                                            href="{{ route('activities.show', $previousInSeries) }}"
-                                            wire:navigate
-                                            @class([
-                                                'btn btn-ghost btn-xs btn-square shrink-0',
-                                                'opacity-50' => $previousInSeries->isCancelled(),
-                                            ])
-                                            aria-label="{{ __('ui.activities.series_previous') }}: {{ $previousInSeries->name }}"
-                                            data-ui="activity-show-series-prev"
-                                        >
-                                            <x-icon name="o-chevron-left" class="h-4 w-4" />
-                                        </a>
-                                    @endif
-                                    <a
-                                        href="{{ route('activity-series.show', $activity->activitySeries) }}"
-                                        wire:navigate
-                                        @class([$quietMetaLinkClass, 'min-w-0 truncate'])
-                                    >{{ __('ui.activities.series_link', ['name' => $activity->activitySeries->name]) }}</a>
-                                    @if ($nextInSeries)
-                                        <a
-                                            href="{{ route('activities.show', $nextInSeries) }}"
-                                            wire:navigate
-                                            @class([
-                                                'btn btn-ghost btn-xs btn-square shrink-0',
-                                                'opacity-50' => $nextInSeries->isCancelled(),
-                                            ])
-                                            aria-label="{{ __('ui.activities.series_next') }}: {{ $nextInSeries->name }}"
-                                            data-ui="activity-show-series-next"
-                                        >
-                                            <x-icon name="o-chevron-right" class="h-4 w-4" />
-                                        </a>
-                                    @endif
-                                </span>
+                            <span class="min-w-0 truncate text-glow-base-100">
+                                {{ __('ui.activities.series_label') }}:
+                                <a
+                                    href="{{ route('activity-series.show', $activity->activitySeries) }}"
+                                    wire:navigate
+                                    @class([$seriesNameLinkClass])
+                                >{{ $activity->activitySeries->name }}</a>
+                            </span>
+                            @if ($nextInSeries)
+                                <a
+                                    href="{{ route('activities.show', $nextInSeries) }}"
+                                    wire:navigate
+                                    @class([
+                                        'btn btn-ghost btn-xs btn-square shrink-0',
+                                        'opacity-50' => $nextInSeries->isCancelled(),
+                                    ])
+                                    aria-label="{{ __('ui.activities.series_next') }}: {{ $nextInSeries->name }}"
+                                    data-ui="activity-show-series-next"
+                                >
+                                    <x-icon name="o-chevron-right" class="h-4 w-4" />
+                                </a>
                             @endif
                         </div>
                     @endif
@@ -180,23 +173,14 @@
         @endif
 
         <x-slot:info>
-            <div class="space-y-2" data-ui="activity-show-info-section">
-                @if ($decisionBadgeItems !== [])
-                    <x-ui.activity-badge-group
-                        :items="$decisionBadgeItems"
-                        :collapse-after="0"
-                        class="!my-0 items-center gap-2"
-                        data-ui="activity-show-decision-badges"
-                    />
-                @endif
-                @if ($taxonomyBadgeItems !== [])
-                    <x-ui.activity-badge-group
-                        :items="$taxonomyBadgeItems"
-                        :collapse-after="$taxonomyCollapseAfter"
-                        class="!my-0 items-center gap-2"
-                        data-ui="activity-show-badge-group"
-                    />
-                @endif
+            <div data-ui="activity-show-info-section">
+                <x-ui.activity-badge-group
+                    :items="$badgeItems"
+                    :collapse-after="$taxonomyCollapseAfter"
+                    pin-decision-signals
+                    class="!my-0 items-center gap-2"
+                    data-ui="activity-show-badge-group"
+                />
             </div>
         </x-slot:info>
 

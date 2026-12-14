@@ -33,8 +33,8 @@ return [
         'tags:'.TagCategory::KEY_GAME,
         'tags:'.TagCategory::KEY_GENRE,
         'tags:'.TagCategory::KEY_SETTING,
-        'tags:'.TagCategory::KEY_MECHANIC,
         'tags:'.TagCategory::KEY_TOPIC,
+        'tags:'.TagCategory::KEY_MECHANIC,
         'tags:'.TagCategory::KEY_FORMAT,
         'tags:'.TagCategory::KEY_OTHER,
         'tags:'.TagCategory::KEY_TRIGGER,
@@ -59,7 +59,7 @@ return [
             'minimum_age' => true,
         ],
         'activity_hero' => [
-            'activity_type' => false,
+            'activity_type' => true,
             'tag_category_keys' => [
                 TagCategory::KEY_GAME,
                 TagCategory::KEY_GENRE,
