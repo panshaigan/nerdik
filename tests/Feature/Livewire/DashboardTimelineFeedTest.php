@@ -174,7 +174,7 @@ class DashboardTimelineFeedTest extends TestCase
             ->assertSee($julyLabel)
             ->assertSee('Timeline June Event')
             ->assertDontSee('Timeline July Activity')
-            ->call('toggleMonthGroup', $julyKey)
+            ->call('openMonthGroup', $julyKey)
             ->assertSee('Timeline July Activity')
             ->assertSet('loadedMonthKeys', [$julyKey])
             ->assertSet('openMonthKeys', [$julyKey]);
@@ -246,8 +246,12 @@ class DashboardTimelineFeedTest extends TestCase
             ->assertSee('Lazy Open Month Event')
             ->assertDontSee('Lazy Closed Month Event')
             ->assertSeeHtml('data-ui="dashboard-feed-group-heading-'.$closedKey.'"')
-            ->call('toggleMonthGroup', $closedKey)
+            ->call('openMonthGroup', $closedKey)
             ->assertSee('Lazy Closed Month Event')
-            ->assertSet('openMonthKeys', [$closedKey]);
+            ->assertSet('openMonthKeys', [$closedKey])
+            ->call('closeMonthGroup', $closedKey)
+            ->assertSet('openMonthKeys', [])
+            ->assertSet('closedMonthKeys', [$closedKey])
+            ->assertSet('loadedMonthKeys', [$closedKey]);
     }
 }

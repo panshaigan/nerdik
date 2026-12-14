@@ -49,7 +49,7 @@
                 </p>
                 <div class="relative min-h-[12rem]">
                     <x-ui.livewire-loading-overlay
-                        target="previousPage,nextPage,gotoPage,toggleMonthGroup"
+                        target="previousPage,nextPage,gotoPage"
                         data-ui="dashboard-feed-loading"
                     />
                     <ul class="space-y-6">
@@ -64,11 +64,13 @@
                                 $groupDataUi = $groupStartsAt
                                     ? 'dashboard-feed-group-'.$groupStartsAt->getTimestamp()
                                     : 'dashboard-feed-group-no-time';
+                                $openTarget = "openMonthGroup('{$groupKey}')";
                             @endphp
                             <li class="list-none" wire:key="dashboard-month-{{ $groupKey !== '' ? $groupKey : 'unknown' }}">
                                 @if ($groupItemCount > 0)
-                                    {{-- Livewire-owned toggle: DaisyUI's overlay checkbox steals title clicks from Mary collapse. --}}
+                                    {{-- Livewire-owned toggle + optimistic open while that month hydrates. --}}
                                     <div
+                                        x-data="{ pendingOpen: false }"
                                         @class([
                                             'collapse collapse-arrow border-[length:var(--border)] border-base-content/10',
                                             'ui-timeline-collapse ui-dashboard-feed-collapse',
@@ -78,21 +80,43 @@
                                         <input
                                             type="checkbox"
                                             class="pointer-events-none"
-                                            @checked($groupOpen)
+                                            x-bind:checked="pendingOpen || {{ $groupOpen ? 'true' : 'false' }}"
                                             tabindex="-1"
                                             aria-hidden="true"
                                         />
-                                        <button
-                                            type="button"
-                                            class="collapse-title relative z-[2] font-semibold"
-                                            wire:click="toggleMonthGroup('{{ $groupKey }}')"
-                                            wire:loading.attr="disabled"
-                                            wire:target="toggleMonthGroup('{{ $groupKey }}')"
-                                            data-ui="dashboard-feed-group-heading-{{ $groupKey !== '' ? $groupKey : 'unknown' }}"
-                                            aria-expanded="{{ $groupOpen ? 'true' : 'false' }}"
-                                        >
-                                            <span class="mb-2 text-xs font-semibold uppercase tracking-wide text-base-content/55">{{ $group['label'] }}</span>
-                                        </button>
+                                        @if ($groupOpen)
+                                            <button
+                                                type="button"
+                                                class="collapse-title relative z-[2] font-semibold"
+                                                wire:click="closeMonthGroup('{{ $groupKey }}')"
+                                                x-on:click="pendingOpen = false"
+                                                data-ui="dashboard-feed-group-heading-{{ $groupKey !== '' ? $groupKey : 'unknown' }}"
+                                                aria-expanded="true"
+                                            >
+                                                <span class="mb-2 text-xs font-semibold uppercase tracking-wide text-base-content/55">{{ $group['label'] }}</span>
+                                            </button>
+                                        @else
+                                            <button
+                                                type="button"
+                                                class="collapse-title relative z-[2] inline-flex items-center gap-2 font-semibold"
+                                                wire:click="openMonthGroup('{{ $groupKey }}')"
+                                                x-on:click="pendingOpen = true"
+                                                wire:loading.attr="disabled"
+                                                wire:target="{{ $openTarget }}"
+                                                data-ui="dashboard-feed-group-heading-{{ $groupKey !== '' ? $groupKey : 'unknown' }}"
+                                                aria-expanded="false"
+                                            >
+                                                <span class="mb-2 text-xs font-semibold uppercase tracking-wide text-base-content/55">{{ $group['label'] }}</span>
+                                                @unless ($groupLoaded)
+                                                    <span
+                                                        class="loading loading-spinner loading-xs text-primary"
+                                                        wire:loading
+                                                        wire:target="{{ $openTarget }}"
+                                                        aria-hidden="true"
+                                                    ></span>
+                                                @endunless
+                                            </button>
+                                        @endif
                                         <div class="collapse-content ui-dashboard-feed-collapse-content">
                                             <hr class="mb-3 border-t-[length:var(--border)] border-base-content/10" />
                                             @if ($groupLoaded)
@@ -110,7 +134,7 @@
                                                 <div
                                                     class="flex min-h-[6rem] items-center justify-center py-6"
                                                     wire:loading.flex
-                                                    wire:target="toggleMonthGroup"
+                                                    wire:target="{{ $openTarget }}"
                                                     data-ui="dashboard-feed-group-placeholder-{{ $groupKey !== '' ? $groupKey : 'unknown' }}"
                                                 >
                                                     <span class="loading loading-spinner loading-md text-primary" aria-hidden="true"></span>

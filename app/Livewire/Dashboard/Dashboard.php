@@ -70,17 +70,10 @@ class Dashboard extends Component
         $this->groupsPanelOpen = ! $this->groupsPanelOpen;
     }
 
-    public function toggleMonthGroup(string $monthKey): void
+    public function openMonthGroup(string $monthKey): void
     {
         $monthKey = trim($monthKey);
         if ($monthKey === '') {
-            return;
-        }
-
-        if ($this->monthGroupIsOpen($monthKey)) {
-            $this->closedMonthKeys = array_values(array_unique([...$this->closedMonthKeys, $monthKey]));
-            $this->openMonthKeys = array_values(array_diff($this->openMonthKeys, [$monthKey]));
-
             return;
         }
 
@@ -91,6 +84,19 @@ class Dashboard extends Component
         if (! in_array($monthKey, $this->loadedMonthKeys, true)) {
             $this->loadedMonthKeys[] = $monthKey;
         }
+    }
+
+    public function closeMonthGroup(string $monthKey): void
+    {
+        $monthKey = trim($monthKey);
+        if ($monthKey === '' || ! $this->monthGroupIsOpen($monthKey)) {
+            $this->skipRender();
+
+            return;
+        }
+
+        $this->closedMonthKeys = array_values(array_unique([...$this->closedMonthKeys, $monthKey]));
+        $this->openMonthKeys = array_values(array_diff($this->openMonthKeys, [$monthKey]));
     }
 
     public function updatingPage(): void
