@@ -151,9 +151,14 @@
                     <span class="badge badge-warning">{{ __('ui.activities.cancelled_badge') }}</span>
                 </div>
             @endif
+            @php
+                $showWaitlistCount = $d->kind === 'activity' && $d->waitlistCount > 0;
+                $showDiscussionOnMetaRow = $d->kind === 'activity' && $d->discussionPostCount > 0;
+                $showMetaCounts = $d->showParticipants || $showWaitlistCount;
+            @endphp
             <dl class="mt-3 mb-3 min-h-0 flex-1 space-y-2.5 text-sm">
                 @if ($d->timeSummary !== '')
-                    <div class="flex gap-2" @if ($d->showParticipants) data-ui="browse-card-participants" @endif>
+                    <div class="flex gap-2" @if ($showMetaCounts) data-ui="browse-card-participants" @endif>
                         <dt class="sr-only">{{ __($timeSrLabelKey) }}</dt>
                         <dd class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-base-content">
                             <span class="inline-flex min-w-0 items-start gap-2">
@@ -174,31 +179,47 @@
                                         @endif
                                     </span>
                                 </span>
-                                @if ($d->kind === 'activity' && $d->discussionPostCount > 0)
-                                    <span class="inline-flex min-w-0 items-center gap-2" data-ui="browse-card-discussion-count">
-                                        <x-icon name="o-chat-bubble-left-right" class="h-4 w-4 shrink-0 text-primary" />
-                                        <span class="sr-only">{{ __('ui.browse.discussion_messages_count') }}</span>
-                                        <span class="min-w-0 leading-snug tabular-nums">{{ $d->discussionPostCount }}</span>
-                                    </span>
-                                @endif
+                            @endif
+                            @if ($showWaitlistCount)
+                                <span class="inline-flex min-w-0 items-center gap-2" data-ui="browse-card-waitlist-count">
+                                    <x-icon name="o-queue-list" class="h-4 w-4 shrink-0 text-primary" />
+                                    <span class="sr-only">{{ __('ui.browse.waitlist_count') }}</span>
+                                    <span class="min-w-0 leading-snug tabular-nums">{{ $d->waitlistCount }}</span>
+                                </span>
+                            @endif
+                            @if ($d->showParticipants && $showDiscussionOnMetaRow)
+                                <span class="inline-flex min-w-0 items-center gap-2" data-ui="browse-card-discussion-count">
+                                    <x-icon name="o-chat-bubble-left-right" class="h-4 w-4 shrink-0 text-primary" />
+                                    <span class="sr-only">{{ __('ui.browse.discussion_messages_count') }}</span>
+                                    <span class="min-w-0 leading-snug tabular-nums">{{ $d->discussionPostCount }}</span>
+                                </span>
                             @endif
                         </dd>
                     </div>
-                @elseif ($d->showParticipants)
+                @elseif ($showMetaCounts)
                     <div class="flex gap-2" data-ui="browse-card-participants">
                         <dt class="sr-only">{{ __('ui.browse.participants_count') }}</dt>
                         <dd class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-base-content">
-                            <span class="inline-flex min-w-0 items-center gap-2">
-                                <x-icon name="o-users" class="h-4 w-4 shrink-0 text-primary" />
-                                <span class="min-w-0 leading-snug tabular-nums">
-                                    @if ($d->participantsMax !== null)
-                                        {{ __('ui.browse.participants_filled_max', ['filled' => $d->participantsFilled, 'max' => $d->participantsMax]) }}
-                                    @else
-                                        {{ $d->participantsFilled }}
-                                    @endif
+                            @if ($d->showParticipants)
+                                <span class="inline-flex min-w-0 items-center gap-2">
+                                    <x-icon name="o-users" class="h-4 w-4 shrink-0 text-primary" />
+                                    <span class="min-w-0 leading-snug tabular-nums">
+                                        @if ($d->participantsMax !== null)
+                                            {{ __('ui.browse.participants_filled_max', ['filled' => $d->participantsFilled, 'max' => $d->participantsMax]) }}
+                                        @else
+                                            {{ $d->participantsFilled }}
+                                        @endif
+                                    </span>
                                 </span>
-                            </span>
-                            @if ($d->kind === 'activity' && $d->discussionPostCount > 0)
+                            @endif
+                            @if ($showWaitlistCount)
+                                <span class="inline-flex min-w-0 items-center gap-2" data-ui="browse-card-waitlist-count">
+                                    <x-icon name="o-queue-list" class="h-4 w-4 shrink-0 text-primary" />
+                                    <span class="sr-only">{{ __('ui.browse.waitlist_count') }}</span>
+                                    <span class="min-w-0 leading-snug tabular-nums">{{ $d->waitlistCount }}</span>
+                                </span>
+                            @endif
+                            @if ($d->showParticipants && $showDiscussionOnMetaRow)
                                 <span class="inline-flex min-w-0 items-center gap-2" data-ui="browse-card-discussion-count">
                                     <x-icon name="o-chat-bubble-left-right" class="h-4 w-4 shrink-0 text-primary" />
                                     <span class="sr-only">{{ __('ui.browse.discussion_messages_count') }}</span>

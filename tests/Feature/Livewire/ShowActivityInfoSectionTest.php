@@ -6,9 +6,11 @@ namespace Tests\Feature\Livewire;
 
 use App\Livewire\Activities\ShowActivity;
 use App\Models\Activity;
+use App\Models\ActivityWaitlistEntry;
 use App\Models\Tag;
 use App\Models\TagCategory;
 use App\Models\TagTranslation;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -37,9 +39,35 @@ final class ShowActivityInfoSectionTest extends TestCase
 
         $this->assertStringContainsString('data-ui="activity-show-info-section"', $html);
         $this->assertStringContainsString('data-ui="activity-show-participants-stat"', $html);
+        $this->assertStringNotContainsString('data-ui="activity-show-waitlist-stat"', $html);
         $this->assertStringContainsString('data-ui="activity-show-interest-count"', $html);
         $this->assertStringContainsString('0 / 4', $html);
         $this->assertStringContainsString('Blades in the Dark', $html);
         $this->assertStringContainsString('Mental Illness', $html);
+    }
+
+    #[Test]
+    public function it_renders_waitlist_stat_next_to_participants_when_waitlist_is_not_empty(): void
+    {
+        $activity = Activity::factory()->selfHosted()->create([
+            'max_participants' => 4,
+        ]);
+        ActivityWaitlistEntry::factory()->create([
+            'activity_id' => $activity->id,
+            'user_id' => User::factory()->create()->id,
+            'position' => 1,
+        ]);
+        ActivityWaitlistEntry::factory()->create([
+            'activity_id' => $activity->id,
+            'user_id' => User::factory()->create()->id,
+            'position' => 2,
+        ]);
+
+        $html = Livewire::test(ShowActivity::class, ['activity' => $activity->fresh(['participants', 'waitlist'])])->html();
+
+        $this->assertStringContainsString('data-ui="activity-show-participants-stat"', $html);
+        $this->assertStringContainsString('data-ui="activity-show-waitlist-stat"', $html);
+        $this->assertStringContainsString(__('ui.activities.show_waitlist'), $html);
+        $this->assertStringContainsString('>2</', $html);
     }
 }

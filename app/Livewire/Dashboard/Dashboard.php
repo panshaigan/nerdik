@@ -127,6 +127,7 @@ class Dashboard extends Component
                 ->with(Activity::listingCardEagerLoad())
                 ->withCount([
                     'participants as participants_count' => fn ($q) => $q->where('is_absent', false),
+                    'waitlist',
                     'interestedUsers',
                 ])
                 ->whereIn('id', $activityIds)

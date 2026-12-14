@@ -43,6 +43,9 @@ final class BrowseListingCardPresenter
             : (int) $activity->participants()->where('is_absent', false)->count();
         $participantsMax = $activity->max_participants !== null ? (int) $activity->max_participants : null;
         $showParticipants = $this->participantsCounter->shouldShow($participantsMax, $participantsFilled);
+        $waitlistCount = isset($activity->waitlist_count)
+            ? (int) $activity->waitlist_count
+            : (int) $activity->waitlist()->count();
         $timeSourceStartsAt = $activity->slot?->starts_at ?? $activity->starts_at;
         $timeSourceEndsAt = $activity->slot?->ends_at ?? $activity->ends_at;
         $place = $activity->slot?->place ?? $activity->place;
@@ -74,6 +77,7 @@ final class BrowseListingCardPresenter
             showParticipants: $showParticipants,
             participantsFilled: $participantsFilled,
             participantsMax: $participantsMax,
+            waitlistCount: $waitlistCount,
             discussionPostCount: $discussionPostCount,
             badgeItems: $this->badgeGroupBuilder->build(
                 $activity,
@@ -143,6 +147,7 @@ final class BrowseListingCardPresenter
             showParticipants: false,
             participantsFilled: 0,
             participantsMax: null,
+            waitlistCount: 0,
             discussionPostCount: $discussionPostCount,
             badgeItems: $this->eventSlotTypeBadgeItems($event),
             cardModifierClass: 'ui-card-event',

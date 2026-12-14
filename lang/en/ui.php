@@ -873,6 +873,7 @@ return [
         'activity_series_label' => 'Series: :name',
         'no_events_or_activities' => 'No matching events or activities found.',
         'participants_count' => 'Participants',
+        'waitlist_count' => 'Waitlist',
         'discussion_messages_count' => 'Discussion messages',
         'participants_filled_max' => ':filled / :max',
         'only_events' => 'Only events',

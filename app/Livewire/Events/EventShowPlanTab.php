@@ -545,6 +545,7 @@ class EventShowPlanTab extends Component
                     'canceller',
                 ])->withCount([
                     'participants',
+                    'waitlist',
                     'interestedUsers',
                 ]),
                 'activityTypes',

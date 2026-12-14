@@ -105,7 +105,11 @@ class BrowseActivities extends Component
         EventActivitySignupService $signupService,
     ) {
         $query = Activity::with(Activity::listingCardEagerLoad())
-            ->withCount('interestedUsers')
+            ->withCount([
+                'participants as participants_count' => fn ($q) => $q->where('is_absent', false),
+                'waitlist',
+                'interestedUsers',
+            ])
             ->attachedToPublicEvent();
 
         if (filled($this->from_date)) {

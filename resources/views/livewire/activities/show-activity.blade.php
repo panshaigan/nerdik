@@ -11,8 +11,10 @@
     $hostUser = $activity->creator;
     $participantsFilled = (int) $activity->participants->count();
     $participantsMax = $activity->max_participants !== null ? (int) $activity->max_participants : null;
+    $waitlistCount = (int) $activity->waitlist->count();
     $participantsCounter = app(\App\Support\Ui\ActivityParticipantsCounter::class);
     $showParticipantsCounter = $participantsCounter->shouldShow($participantsMax, $participantsFilled);
+    $showWaitlistCounter = $waitlistCount > 0;
     $participantsCounterValue = $showParticipantsCounter
         ? $participantsCounter->label($participantsMax, $participantsFilled)
         : '';
@@ -159,15 +161,36 @@
                     data-ui="activity-show-badge-group"
                 />
                 <div class="mt-2 flex items-end gap-3">
-                    @if ($showParticipantsCounter)
-                        <div class="min-w-0 flex-1" data-ui="activity-show-participants-stat">
-                            <x-stat
-                                title="{{ __('ui.activities.show_participation_section') }}"
-                                value="{{ $participantsCounterValue }}"
-                                icon="o-users"
-                                color="text-base-content"
-                                class="ui-stat-embed ui-activity-show-stat"
-                            />
+                    @if ($showParticipantsCounter || $showWaitlistCounter)
+                        <div
+                            @class([
+                                'grid min-w-0 flex-1 gap-3',
+                                'grid-cols-2' => $showParticipantsCounter && $showWaitlistCounter,
+                                'grid-cols-1' => ! ($showParticipantsCounter && $showWaitlistCounter),
+                            ])
+                        >
+                            @if ($showParticipantsCounter)
+                                <div class="min-w-0" data-ui="activity-show-participants-stat">
+                                    <x-stat
+                                        title="{{ __('ui.activities.show_participation_section') }}"
+                                        value="{{ $participantsCounterValue }}"
+                                        icon="o-users"
+                                        color="text-base-content"
+                                        class="ui-stat-embed ui-activity-show-stat"
+                                    />
+                                </div>
+                            @endif
+                            @if ($showWaitlistCounter)
+                                <div class="min-w-0" data-ui="activity-show-waitlist-stat">
+                                    <x-stat
+                                        title="{{ __('ui.activities.show_waitlist') }}"
+                                        value="{{ $waitlistCount }}"
+                                        icon="o-queue-list"
+                                        color="text-base-content"
+                                        class="ui-stat-embed ui-activity-show-stat"
+                                    />
+                                </div>
+                            @endif
                         </div>
                     @endif
                     <div class="ml-auto shrink-0 self-end" data-ui="activity-show-follow">

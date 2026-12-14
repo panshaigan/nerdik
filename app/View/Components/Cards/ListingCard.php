@@ -65,6 +65,7 @@ class ListingCard extends Component
             showParticipants: $data->showParticipants,
             participantsFilled: $data->participantsFilled,
             participantsMax: $data->participantsMax,
+            waitlistCount: $data->waitlistCount,
             discussionPostCount: $data->discussionPostCount,
             badgeItems: $overrides->badgeItems ?? $data->badgeItems,
             cardModifierClass: $data->cardModifierClass,

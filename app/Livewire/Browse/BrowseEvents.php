@@ -500,6 +500,7 @@ class BrowseEvents extends Component
         $query = $this->baseActivityQuery()->with(Activity::listingCardEagerLoad())
             ->withCount([
                 'participants as participants_count' => fn (Builder $q) => $q->where('is_absent', false),
+                'waitlist',
                 'interestedUsers',
             ]);
         $this->applyBrowseActivitySort($query);
@@ -568,6 +569,7 @@ class BrowseEvents extends Component
                 ->with(Activity::listingCardEagerLoad())
                 ->withCount([
                     'participants as participants_count' => fn (Builder $q) => $q->where('is_absent', false),
+                    'waitlist',
                     'interestedUsers',
                 ])
                 ->whereIn('id', $activityIds)

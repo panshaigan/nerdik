@@ -289,7 +289,11 @@ class ShowEventSeries extends Component
 
         $activitiesListQuery = $this->seriesEditionActivitiesQuery($allEvents)
             ->with(Activity::listingCardEagerLoad())
-            ->withCount('interestedUsers');
+            ->withCount([
+                'participants as participants_count' => fn ($q) => $q->where('is_absent', false),
+                'waitlist',
+                'interestedUsers',
+            ]);
         $this->applySeriesActivitySort($activitiesListQuery);
         if (! $this->showPast) {
             $activitiesListQuery->notEnded();
@@ -503,7 +507,11 @@ class ShowEventSeries extends Component
             ->whereKey($activityId)
             ->whereHas('slot', fn ($q) => $q->whereIn('event_id', $eventIds))
             ->with(Activity::listingCardEagerLoad())
-            ->withCount('interestedUsers');
+            ->withCount([
+                'participants as participants_count' => fn ($q) => $q->where('is_absent', false),
+                'waitlist',
+                'interestedUsers',
+            ]);
     }
 
     protected function useListingCardLocationInActivityPreview(): bool

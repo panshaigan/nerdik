@@ -116,6 +116,31 @@ final class BrowseListingCardPresenterTest extends TestCase
     }
 
     #[Test]
+    public function from_activity_exposes_waitlist_count(): void
+    {
+        $activity = Activity::factory()->create([
+            'hosting_mode' => Activity::HOSTING_MODE_SELF_HOSTED,
+            'max_participants' => 4,
+        ]);
+        $activity->setAttribute('participants_count', 4);
+        $activity->setAttribute('waitlist_count', 3);
+
+        $viewData = $this->presenter->fromActivity($activity, []);
+
+        $this->assertSame(3, $viewData->waitlistCount);
+    }
+
+    #[Test]
+    public function from_event_exposes_zero_waitlist_count(): void
+    {
+        $event = Event::factory()->create();
+
+        $viewData = $this->presenter->fromEvent($event, []);
+
+        $this->assertSame(0, $viewData->waitlistCount);
+    }
+
+    #[Test]
     public function from_activity_exposes_participants_without_kind_corner_label(): void
     {
         $user = User::factory()->create();

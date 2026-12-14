@@ -69,6 +69,7 @@ final readonly class WelcomeUpcomingQueryService
                 ->with(Activity::listingCardEagerLoad())
                 ->withCount([
                     'participants as participants_count' => fn ($query) => $query->where('is_absent', false),
+                    'waitlist',
                     'interestedUsers',
                 ])
                 ->whereIn('id', $activityIds)

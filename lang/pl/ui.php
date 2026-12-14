@@ -873,6 +873,7 @@ return [
         'activity_series_label' => 'Cykl: :name',
         'no_events_or_activities' => 'Brak pasujących wydarzeń lub aktywności.',
         'participants_count' => 'Uczestnicy',
+        'waitlist_count' => 'Lista oczekujących',
         'discussion_messages_count' => 'Wiadomości w dyskusji',
         'participants_filled_max' => ':filled / :max',
         'only_events' => 'Tylko wydarzenia',
