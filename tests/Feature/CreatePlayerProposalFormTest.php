@@ -53,7 +53,8 @@ class CreatePlayerProposalFormTest extends TestCase
             'related_tag_id' => $relatedGenre->id,
         ]);
 
-        Livewire::actingAs($player)
+        Livewire::withoutLazyLoading()
+            ->actingAs($player)
             ->test(CreatePlayerProposalForm::class, ['eventId' => (int) $event->id])
             ->set('tag_ids', [(int) $relatedGenre->id, (int) $gameTag->id])
             ->call('save')
@@ -83,7 +84,8 @@ class CreatePlayerProposalFormTest extends TestCase
         $gameA = Tag::factory()->for($gameCategory, 'tagCategory')->create();
         $gameB = Tag::factory()->for($gameCategory, 'tagCategory')->create();
 
-        Livewire::actingAs($player)
+        Livewire::withoutLazyLoading()
+            ->actingAs($player)
             ->test(CreatePlayerProposalForm::class, ['eventId' => (int) $event->id])
             ->set('tag_ids', [(int) $gameA->id, (int) $gameB->id])
             ->call('save');
