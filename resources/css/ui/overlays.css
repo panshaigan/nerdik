@@ -242,7 +242,9 @@ html:not(.ui-collapse-motion-ready) :is(
 }
 
 .ui-timeline-collapse:has(> input[type='checkbox']:hover),
-.ui-timeline-collapse:has(> input[type='checkbox']:focus-visible) {
+.ui-timeline-collapse:has(> input[type='checkbox']:focus-visible),
+.ui-timeline-collapse:has(> button.collapse-title:hover),
+.ui-timeline-collapse:has(> button.collapse-title:focus-visible) {
     border-color: color-mix(in oklab, var(--color-primary) 40%, var(--color-base-content) 10%);
 }
 
@@ -254,11 +256,13 @@ html:not(.ui-collapse-motion-ready) :is(
         color 0.2s ease;
 }
 
-.ui-timeline-collapse:has(> input[type='checkbox']:hover) > .collapse-title {
+.ui-timeline-collapse:has(> input[type='checkbox']:hover) > .collapse-title,
+.ui-timeline-collapse > button.collapse-title:hover {
     background-color: color-mix(in oklab, var(--color-primary) 6%, transparent);
 }
 
-.ui-timeline-collapse:has(> input[type='checkbox']:hover) > .collapse-title :is(span, p) {
+.ui-timeline-collapse:has(> input[type='checkbox']:hover) > .collapse-title :is(span, p),
+.ui-timeline-collapse > button.collapse-title:hover :is(span, p) {
     color: color-mix(in oklab, var(--color-base-content) 70%, var(--color-primary) 30%);
 }
 

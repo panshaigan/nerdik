@@ -165,12 +165,21 @@ class DashboardTimelineFeedTest extends TestCase
         $juneLabel = format_datetime_in_user_tz($juneStart, 'MMMM YYYY');
         $julyLabel = format_datetime_in_user_tz($julyStart, 'MMMM YYYY');
 
+        $juneKey = $juneStart->copy()->setTimezone(display_timezone())->format('Y-m');
+        $julyKey = $julyStart->copy()->setTimezone(display_timezone())->format('Y-m');
+
         Livewire::actingAs($viewer)
             ->test(Dashboard::class)
             ->assertSee($juneLabel)
             ->assertSee($julyLabel)
             ->assertSee('Timeline June Event')
-            ->assertSee('Timeline July Activity');
+            ->assertDontSee('Timeline July Activity')
+            ->call('toggleMonthGroup', $julyKey)
+            ->assertSee('Timeline July Activity')
+            ->assertSet('loadedMonthKeys', [$julyKey])
+            ->assertSet('openMonthKeys', [$julyKey]);
+
+        $this->assertNotSame($juneKey, $julyKey);
     }
 
     public function test_dashboard_paginates_month_groups_via_livewire_page(): void
@@ -202,10 +211,43 @@ class DashboardTimelineFeedTest extends TestCase
         Livewire::actingAs($viewer)
             ->test(Dashboard::class)
             ->assertSee($firstPageName)
+            ->assertDontSee('Dashboard Month Group 1')
             ->assertDontSee($secondPageName)
             ->assertSeeHtml('data-ui="dashboard-feed-loading"')
             ->call('gotoPage', 2)
             ->assertSee($secondPageName)
-            ->assertDontSee($firstPageName);
+            ->assertDontSee($firstPageName)
+            ->assertSet('loadedMonthKeys', []);
+    }
+
+    public function test_dashboard_lazy_loads_collapsed_month_group_on_demand(): void
+    {
+        $viewer = User::factory()->create();
+        $firstStart = now()->addMonths(2)->startOfMonth()->addHours(10);
+        $secondStart = $firstStart->copy()->addMonths(1);
+
+        Event::factory()->create([
+            'name' => 'Lazy Open Month Event',
+            'created_by' => $viewer->id,
+            'starts_at' => $firstStart,
+            'ends_at' => $firstStart->copy()->addHour(),
+        ]);
+        Event::factory()->create([
+            'name' => 'Lazy Closed Month Event',
+            'created_by' => $viewer->id,
+            'starts_at' => $secondStart,
+            'ends_at' => $secondStart->copy()->addHour(),
+        ]);
+
+        $closedKey = $secondStart->copy()->setTimezone(display_timezone())->format('Y-m');
+
+        Livewire::actingAs($viewer)
+            ->test(Dashboard::class)
+            ->assertSee('Lazy Open Month Event')
+            ->assertDontSee('Lazy Closed Month Event')
+            ->assertSeeHtml('data-ui="dashboard-feed-group-heading-'.$closedKey.'"')
+            ->call('toggleMonthGroup', $closedKey)
+            ->assertSee('Lazy Closed Month Event')
+            ->assertSet('openMonthKeys', [$closedKey]);
     }
 }

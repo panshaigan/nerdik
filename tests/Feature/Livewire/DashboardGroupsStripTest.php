@@ -25,9 +25,16 @@ class DashboardGroupsStripTest extends TestCase
         Livewire::actingAs($user)
             ->test(Dashboard::class)
             ->assertViewHas('userGroupsCount', 1)
+            ->assertViewHas('dashboardGroupsStrip', function (array $strip): bool {
+                return $strip['groupCards'] === [] && $strip['suggestedGroup'] === null;
+            })
             ->assertSeeHtml('data-ui="dashboard-stat-my-groups"')
             ->assertDontSeeHtml('data-ui="dashboard-groups-panel"')
             ->call('toggleGroupsPanel')
+            ->assertViewHas('dashboardGroupsStrip', function (array $strip) use ($group): bool {
+                return count($strip['groupCards']) === 1
+                    && (int) $strip['groupCards'][0]['group']->id === (int) $group->id;
+            })
             ->assertSeeHtml('data-ui="dashboard-groups-panel"')
             ->assertSee('Dashboard Member Group')
             ->assertSeeHtml('data-ui="dashboard-group-card"');

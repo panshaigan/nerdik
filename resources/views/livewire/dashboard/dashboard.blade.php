@@ -41,10 +41,6 @@
         ])
 
         <section id="dashboard-feed" class="space-y-4 scroll-mt-24">
-            @php
-                $now = now();
-                $autoOpenDone = false;
-            @endphp
             @if ($feedIsEmpty)
                 <p class="text-sm opacity-70">{{ __('ui.dashboard.empty') }}</p>
             @else
@@ -53,46 +49,75 @@
                 </p>
                 <div class="relative min-h-[12rem]">
                     <x-ui.livewire-loading-overlay
-                        target="previousPage,nextPage,gotoPage"
+                        target="previousPage,nextPage,gotoPage,toggleMonthGroup"
                         data-ui="dashboard-feed-loading"
                     />
                     <ul class="space-y-6">
                         @foreach ($feedMonthGroups as $group)
                             @php
+                                $groupKey = (string) ($group['key'] ?? '');
                                 $groupStartsAt = $group['starts_at'] ?? null;
                                 $groupItems = $group['items'] ?? collect();
-                                $shouldAutoOpen = ! $autoOpenDone
-                                    && $groupStartsAt !== null
-                                    && $groupItems->isNotEmpty()
-                                    && $groupStartsAt->gte($now);
-                                if ($shouldAutoOpen) {
-                                    $autoOpenDone = true;
-                                }
+                                $groupLoaded = (bool) ($group['loaded'] ?? false);
+                                $groupOpen = (bool) ($group['open'] ?? false);
+                                $groupItemCount = (int) ($group['item_count'] ?? $groupItems->count());
+                                $groupDataUi = $groupStartsAt
+                                    ? 'dashboard-feed-group-'.$groupStartsAt->getTimestamp()
+                                    : 'dashboard-feed-group-no-time';
                             @endphp
-                            <li class="list-none">
-                                @if ($groupItems->isNotEmpty())
-                                    <x-collapse
-                                        class="ui-timeline-collapse ui-dashboard-feed-collapse"
-                                        :data-ui="$groupStartsAt ? 'dashboard-feed-group-'.$groupStartsAt->getTimestamp() : 'dashboard-feed-group-no-time'"
-                                        separator
-                                        :open="$shouldAutoOpen"
+                            <li class="list-none" wire:key="dashboard-month-{{ $groupKey !== '' ? $groupKey : 'unknown' }}">
+                                @if ($groupItemCount > 0)
+                                    {{-- Livewire-owned toggle: DaisyUI's overlay checkbox steals title clicks from Mary collapse. --}}
+                                    <div
+                                        @class([
+                                            'collapse collapse-arrow border-[length:var(--border)] border-base-content/10',
+                                            'ui-timeline-collapse ui-dashboard-feed-collapse',
+                                        ])
+                                        data-ui="{{ $groupDataUi }}"
                                     >
-                                        <x-slot:heading>
+                                        <input
+                                            type="checkbox"
+                                            class="pointer-events-none"
+                                            @checked($groupOpen)
+                                            tabindex="-1"
+                                            aria-hidden="true"
+                                        />
+                                        <button
+                                            type="button"
+                                            class="collapse-title relative z-[2] font-semibold"
+                                            wire:click="toggleMonthGroup('{{ $groupKey }}')"
+                                            wire:loading.attr="disabled"
+                                            wire:target="toggleMonthGroup('{{ $groupKey }}')"
+                                            data-ui="dashboard-feed-group-heading-{{ $groupKey !== '' ? $groupKey : 'unknown' }}"
+                                            aria-expanded="{{ $groupOpen ? 'true' : 'false' }}"
+                                        >
                                             <span class="mb-2 text-xs font-semibold uppercase tracking-wide text-base-content/55">{{ $group['label'] }}</span>
-                                        </x-slot:heading>
-                                        <x-slot:content class="ui-dashboard-feed-collapse-content">
-                                            <div class="ui-dashboard-feed-listings grid grid-cols-1 gap-8 md:grid-cols-3">
-                                                @foreach ($groupItems as $row)
-                                                    <x-cards.listing-card
-                                                        :listing="$row['kind'] === 'event' ? $row['event'] : $row['activity']"
-                                                        :interested-ids="$row['kind'] === 'event' ? ($interestedEventIds ?? []) : ($interestedActivityIds ?? [])"
-                                                        :return-url="$browsingReturnUrl"
-                                                        :confirmed-activities-count="$row['kind'] === 'event' ? ($eventProgrammeActivityCounts[$row['event']->id] ?? 0) : null"
-                                                    />
-                                                @endforeach
-                                            </div>
-                                        </x-slot:content>
-                                    </x-collapse>
+                                        </button>
+                                        <div class="collapse-content ui-dashboard-feed-collapse-content">
+                                            <hr class="mb-3 border-t-[length:var(--border)] border-base-content/10" />
+                                            @if ($groupLoaded)
+                                                <div class="ui-dashboard-feed-listings grid grid-cols-1 gap-8 md:grid-cols-3">
+                                                    @foreach ($groupItems as $row)
+                                                        <x-cards.listing-card
+                                                            :listing="$row['kind'] === 'event' ? $row['event'] : $row['activity']"
+                                                            :interested-ids="$row['kind'] === 'event' ? ($interestedEventIds ?? []) : ($interestedActivityIds ?? [])"
+                                                            :return-url="$browsingReturnUrl"
+                                                            :confirmed-activities-count="$row['kind'] === 'event' ? ($eventProgrammeActivityCounts[$row['event']->id] ?? 0) : null"
+                                                        />
+                                                    @endforeach
+                                                </div>
+                                            @else
+                                                <div
+                                                    class="flex min-h-[6rem] items-center justify-center py-6"
+                                                    wire:loading.flex
+                                                    wire:target="toggleMonthGroup"
+                                                    data-ui="dashboard-feed-group-placeholder-{{ $groupKey !== '' ? $groupKey : 'unknown' }}"
+                                                >
+                                                    <span class="loading loading-spinner loading-md text-primary" aria-hidden="true"></span>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
                                 @endif
                             </li>
                         @endforeach

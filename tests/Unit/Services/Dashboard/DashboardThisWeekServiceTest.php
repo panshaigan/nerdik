@@ -79,4 +79,20 @@ class DashboardThisWeekServiceTest extends TestCase
         $this->assertCount(1, $remaining);
         $this->assertSame('event:2', $service->listingKey($remaining->first()));
     }
+
+    public function test_listing_key_accepts_lightweight_id_rows(): void
+    {
+        $service = new DashboardThisWeekService;
+
+        $this->assertSame('activity:42', $service->listingKey([
+            'kind' => 'activity',
+            'id' => 42,
+            'starts_at' => now(),
+        ]));
+        $this->assertSame('event:7', $service->listingKey([
+            'kind' => 'event',
+            'id' => 7,
+            'starts_at' => now(),
+        ]));
+    }
 }

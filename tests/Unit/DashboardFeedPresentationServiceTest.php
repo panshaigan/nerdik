@@ -23,6 +23,7 @@ class DashboardFeedPresentationServiceTest extends TestCase
         ]));
 
         $this->assertCount(1, $groups);
+        $this->assertSame(DashboardFeedPresentationService::NO_TIME_KEY, $groups[0]['key']);
         $this->assertSame(__('ui.events.slots_group_no_time'), $groups[0]['label']);
         $this->assertNull($groups[0]['starts_at']);
         $this->assertCount(1, $groups[0]['items']);

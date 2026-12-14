@@ -35,15 +35,24 @@ class DashboardActionQueueService
      */
     public function itemsFor(User $user): array
     {
-        $items = collect()
-            ->concat($this->incomingRequests($user))
-            ->concat($this->organizerPendingProposals($user))
-            ->concat($this->organizerPendingPlayerProposals($user))
-            ->concat($this->myPendingProposals($user))
-            ->concat($this->hostWaitlistApprovals($user))
-            ->concat($this->userWaitlistEntries($user))
-            ->concat($this->upcomingLotteryDraws($user))
-            ->concat($this->hostChores->choresFor($user));
+        $items = collect();
+
+        foreach ([
+            fn (): Collection => $this->incomingRequests($user),
+            fn (): Collection => $this->organizerPendingProposals($user),
+            fn (): Collection => $this->organizerPendingPlayerProposals($user),
+            fn (): Collection => $this->myPendingProposals($user),
+            fn (): Collection => $this->hostWaitlistApprovals($user),
+            fn (): Collection => $this->userWaitlistEntries($user),
+            fn (): Collection => $this->upcomingLotteryDraws($user),
+            fn (): Collection => $this->hostChores->choresFor($user),
+        ] as $source) {
+            if ($items->count() >= self::MAX_ITEMS) {
+                break;
+            }
+
+            $items = $items->concat($source());
+        }
 
         return $items->take(self::MAX_ITEMS)->values()->all();
     }

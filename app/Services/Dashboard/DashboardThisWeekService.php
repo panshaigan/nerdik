@@ -55,14 +55,14 @@ class DashboardThisWeekService
     }
 
     /**
-     * @param  array{kind: string, event?: mixed, activity?: mixed, starts_at: ?Carbon}  $item
+     * @param  array{kind: string, id?: int, event?: mixed, activity?: mixed, starts_at: ?Carbon}  $item
      */
     public function listingKey(array $item): string
     {
         $id = match ($item['kind'] ?? '') {
-            'event' => (int) ($item['event']?->id ?? 0),
-            'activity' => (int) ($item['activity']?->id ?? 0),
-            default => 0,
+            'event' => (int) ($item['event']?->id ?? $item['id'] ?? 0),
+            'activity' => (int) ($item['activity']?->id ?? $item['id'] ?? 0),
+            default => (int) ($item['id'] ?? 0),
         };
 
         return ($item['kind'] ?? 'unknown').':'.$id;

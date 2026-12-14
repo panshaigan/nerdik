@@ -20,17 +20,22 @@ class DashboardGroupsStripService
         private readonly GroupPublicDirectoryService $directory,
     ) {}
 
+    public function countForUser(User $user): int
+    {
+        return Group::query()->forUser($user)->count();
+    }
+
     /**
+     * Cards + suggestion for the expandable groups panel.
+     * Prefer calling only when the panel is open — availability lookups are not free.
+     *
      * @return array{
      *     groups: list<array{group: Group, users_count: int, next_free_day: ?CarbonInterface}>,
      *     suggested_group: ?Group,
-     *     total_count: int,
      * }
      */
-    public function forUser(User $user): array
+    public function panelForUser(User $user): array
     {
-        $totalCount = Group::query()->forUser($user)->count();
-
         $groups = Group::query()
             ->forUser($user)
             ->withCount('users')
@@ -55,7 +60,21 @@ class DashboardGroupsStripService
         return [
             'groups' => $cards,
             'suggested_group' => $suggested instanceof Group ? $suggested : null,
-            'total_count' => $totalCount,
+        ];
+    }
+
+    /**
+     * @return array{
+     *     groups: list<array{group: Group, users_count: int, next_free_day: ?CarbonInterface}>,
+     *     suggested_group: ?Group,
+     *     total_count: int,
+     * }
+     */
+    public function forUser(User $user): array
+    {
+        return [
+            ...$this->panelForUser($user),
+            'total_count' => $this->countForUser($user),
         ];
     }
 

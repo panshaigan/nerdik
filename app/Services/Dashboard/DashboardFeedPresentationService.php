@@ -11,9 +11,11 @@ use Illuminate\Support\Collection;
  */
 class DashboardFeedPresentationService
 {
+    public const NO_TIME_KEY = '__no_time__';
+
     /**
      * @param  Collection<int, array{kind: string, event?: mixed, activity?: mixed, starts_at: ?Carbon}>  $feedItems
-     * @return list<array{label: string, items: Collection<int, array{kind: string, event?: mixed, activity?: mixed, starts_at: ?Carbon}>, starts_at: ?Carbon}>
+     * @return list<array{key: string, label: string, items: Collection<int, array{kind: string, event?: mixed, activity?: mixed, starts_at: ?Carbon}>, starts_at: ?Carbon}>
      */
     public function monthGroupsForFeedItems(Collection $feedItems): array
     {
@@ -25,7 +27,7 @@ class DashboardFeedPresentationService
             $startsAt = $item['starts_at'] ?? null;
 
             if ($startsAt === null) {
-                return '__no_time__';
+                return self::NO_TIME_KEY;
             }
 
             return $this->monthBucketKey($startsAt);
@@ -33,12 +35,13 @@ class DashboardFeedPresentationService
 
         $out = [];
         foreach ($grouped as $key => $groupItems) {
-            $firstStartsAt = $key === '__no_time__'
+            $firstStartsAt = $key === self::NO_TIME_KEY
                 ? null
                 : $groupItems->first()['starts_at'] ?? null;
 
             $out[] = [
-                'label' => $key === '__no_time__'
+                'key' => (string) $key,
+                'label' => $key === self::NO_TIME_KEY
                     ? __('ui.events.slots_group_no_time')
                     : $this->formatMonthLabel($firstStartsAt),
                 'items' => $groupItems->values(),
