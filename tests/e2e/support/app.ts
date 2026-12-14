@@ -185,6 +185,26 @@ export async function openEventManageMenu(page: Page): Promise<void> {
     await expect(page.locator('[data-ui="event-show-manage-list"]')).toBeVisible();
 }
 
+export async function submitActivityForm(page: Page): Promise<void> {
+    await page.locator('[data-ui="activity-submit"]').click();
+
+    const confirmSkipSuggestedTags = page
+        .getByRole('dialog')
+        .filter({ hasText: 'Skip suggested tags' })
+        .getByRole('button', { name: 'Confirm' });
+
+    await Promise.race([
+        confirmSkipSuggestedTags.waitFor({ state: 'visible', timeout: 20_000 }),
+        page.waitForURL((url) => !url.pathname.includes('/activities/create'), { timeout: 20_000 }),
+    ]).catch(() => undefined);
+
+    if (await confirmSkipSuggestedTags.isVisible().catch(() => false)) {
+        await confirmSkipSuggestedTags.click();
+    }
+
+    await waitForLivewireIdle(page);
+}
+
 export async function submitScheduleActivityForm(
     page: Page,
     payload: { name: string; startsAt: string; endsAt: string },

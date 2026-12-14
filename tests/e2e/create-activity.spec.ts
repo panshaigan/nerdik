@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { futureDatetimeRange, login, searchFor, selectSavedPlace, setDatetime, uniqueLabel, waitForLivewireIdle } from './support/app';
+import { futureDatetimeRange, login, searchFor, selectSavedPlace, setDatetime, submitActivityForm, uniqueLabel, waitForLivewireIdle } from './support/app';
 import { loadFixtures } from './support/fixtures';
 
 test('organizer creates a self-hosted activity and finds it in search', async ({ page }) => {
@@ -20,7 +20,7 @@ test('organizer creates a self-hosted activity and finds it in search', async ({
     await selectSavedPlace(page, fixtures.place.name);
     await setDatetime(page, page.locator('[data-selfhost-start-input]'), start);
 
-    await page.locator('[data-ui="activity-submit"]').click();
+    await submitActivityForm(page);
     await page.waitForURL(/\/search/);
     await waitForLivewireIdle(page);
 

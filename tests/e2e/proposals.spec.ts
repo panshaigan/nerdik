@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, logout, uniqueLabel, waitForLivewireIdle } from './support/app';
+import { login, logout, submitActivityForm, uniqueLabel, waitForLivewireIdle } from './support/app';
 import { loadFixtures } from './support/fixtures';
 
 test('player proposes an activity from the event plan', async ({ page }) => {
@@ -17,7 +17,7 @@ test('player proposes an activity from the event plan', async ({ page }) => {
     await waitForLivewireIdle(page);
 
     await page.locator('[data-activity-name-input]').fill(proposedName);
-    await page.locator('[data-ui="activity-submit"]').click();
+    await submitActivityForm(page);
     await page.waitForURL(new RegExp(`/events/${fixtures.event.slug}`));
     await waitForLivewireIdle(page);
 
