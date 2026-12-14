@@ -88,4 +88,25 @@ class PageHeaderComponentTest extends TestCase
 
         $this->assertStringNotContainsString('data-ui="page-header-info"', $html);
     }
+
+    public function test_page_header_can_omit_title_when_sticky_title_is_used(): void
+    {
+        $html = Blade::render('<x-page-header><x-slot:subtitle>Only meta</x-slot:subtitle></x-page-header>');
+
+        $this->assertStringNotContainsString('<h1', $html);
+        $this->assertStringContainsString('Only meta', $html);
+    }
+
+    public function test_page_header_renders_act_slot_in_aside(): void
+    {
+        $html = Blade::render('
+            <x-page-header title="Test">
+                <x-slot:act>Act controls</x-slot:act>
+            </x-page-header>
+        ');
+
+        $this->assertStringContainsString('data-ui="page-header-act"', $html);
+        $this->assertStringContainsString('Act controls', $html);
+        $this->assertStringContainsString('data-ui="page-header-aside"', $html);
+    }
 }

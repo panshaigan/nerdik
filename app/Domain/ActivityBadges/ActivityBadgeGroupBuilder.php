@@ -68,6 +68,7 @@ class ActivityBadgeGroupBuilder
                     true,
                     null,
                     $tag->tagCategory?->name(app()->getLocale()),
+                    $category,
                 ),
             ];
         }

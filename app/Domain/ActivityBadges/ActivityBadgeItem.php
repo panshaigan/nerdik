@@ -3,6 +3,7 @@
 namespace App\Domain\ActivityBadges;
 
 use App\Enums\BadgeSemantic;
+use App\Models\TagCategory;
 
 final readonly class ActivityBadgeItem
 {
@@ -16,5 +17,22 @@ final readonly class ActivityBadgeItem
         public bool $normalWrap = false,
         public ?string $dataUi = null,
         public ?string $title = null,
+        public ?string $tagCategoryKey = null,
     ) {}
+
+    public function isDecisionSignal(): bool
+    {
+        if ($this->kind === ActivityBadgeKind::TaxonomyTag) {
+            return $this->tagCategoryKey === TagCategory::KEY_TRIGGER;
+        }
+
+        return match ($this->kind) {
+            ActivityBadgeKind::RequiresApproval,
+            ActivityBadgeKind::Lottery,
+            ActivityBadgeKind::AllowsObservers,
+            ActivityBadgeKind::CollectFamiliarity,
+            ActivityBadgeKind::MinimumAge => true,
+            default => false,
+        };
+    }
 }

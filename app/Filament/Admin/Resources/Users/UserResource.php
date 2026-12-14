@@ -60,4 +60,14 @@ class UserResource extends Resource
             'edit' => EditUser::route('/{record}/edit'),
         ];
     }
+
+    /**
+     * Users index sorted by participated-activity count (highest first).
+     */
+    public static function getIndexUrlSortedByParticipatedDesc(): string
+    {
+        return static::getUrl('index', [
+            'sort' => 'participated_activities_count:desc',
+        ]);
+    }
 }

@@ -8,7 +8,6 @@
         ? __('ui.activities.host_title.'.$activityTypeSlug)
         : __('ui.activities.host');
     $hasOpenRunBlurb = $slot && ! $event;
-    $hostUser = $activity->creator;
     $participantsFilled = (int) $activity->participants->count();
     $participantsMax = $activity->max_participants !== null ? (int) $activity->max_participants : null;
     $waitlistCount = (int) $activity->waitlist->count();
@@ -21,7 +20,6 @@
     $participationSlotsLabel = $showParticipantsCounter
         ? __('ui.activities.show_participation_section').' <span class="badge badge-primary badge-sm ml-2">'.$participantsCounterValue.'</span>'
         : __('ui.activities.show_participation_section');
-    $showHeroHost = ! $activity->is_host_passive && $hostUser;
     $schedulePlaceLabel = null;
     if ($schedule->scheduleVenue !== null) {
         $schedulePlaceLabel = $schedule->scheduleVenue->compactVenueSummary();
@@ -33,8 +31,15 @@
     $schedulePlaceFallback = $schedule->schedulePlaceSummary ?? '';
     $hasSchedulePlace = $schedulePlaceLinks !== [] || $schedulePlaceFallback !== '';
     $hasScheduleDateTime = filled($schedule->scheduleDateSummary);
-    $showScheduleHeader = $hasSchedulePlace || $hasScheduleDateTime || $hasOpenRunBlurb;
-    $showHeroMeta = $showScheduleHeader || $showHeroHost || $activity->activitySeries;
+    $showWhenWhere = $hasSchedulePlace || $hasScheduleDateTime || $hasOpenRunBlurb
+        || ($activity->duration_in_minutes && ! $hasScheduleDateTime);
+    $showContext = $activityTypeSlug || $event || $activity->activitySeries;
+    $showHeroMeta = $showWhenWhere || $showContext;
+    $quietMetaLinkClass = 'text-base-content/70 hover:text-base-content hover:underline';
+    $badgePartition = \App\Domain\ActivityBadges\ActivityBadgeShowHeaderPartition::partition($badgeItems);
+    $decisionBadgeItems = $badgePartition['decision'];
+    $taxonomyBadgeItems = $badgePartition['taxonomy'];
+    $taxonomyCollapseAfter = (int) config('activity-badges.activity_hero_taxonomy_collapse_after', 3);
 @endphp
 
 <div class="relative" data-show-activity-id="{{ $activity->id }}" data-ui-activity-invite-context="{{ $activity->id }}">
@@ -43,84 +48,9 @@
         data-ui="activity-show-page-background"
     />
     <div class="relative z-0 space-y-4 sm:space-y-6">
-    <x-page-header :title="$activity->name" :user="$activity->creator" :organization="$activity->organization" :late-minutes="$hostLateMinutes ?? null">
-        @if ($showHeroMeta)
-            <x-slot:subtitle>
-                @if ($hasSchedulePlace)
-                    <div class="mb-1">
-                        <x-icon name="o-map-pin" class="inline h-4 w-4 align-text-bottom" />
-                        <x-browse.place-search-links
-                            :places="$schedulePlaceLinks"
-                            :fallback="$schedulePlaceFallback"
-                            link-class="link link-primary text-glow-base-100"
-                        />
-                    </div>
-                @endif
-                @if ($showScheduleHeader && ($hasScheduleDateTime || $hasOpenRunBlurb || $hasSchedulePlace))
-                    <div @class(['mb-1' => $showHeroHost || $activity->activitySeries])>
-                        <x-icon name="o-calendar" class="inline h-4 w-4 align-text-bottom" />
-                        {{ $schedule->scheduleDateSummary ?: __('ui.activities.show_open_run') }}
-                    </div>
-                @endif
-                @if ($showHeroHost)
-                    <div class="space-x-1">
-                        <span class="text-glow-base-100">
-                            <x-icon name="o-squares-2x2" class="inline h-4 w-4 align-text-bottom" />
-                            {{ $activityTypeLabel }}
-                        </span>
-                        @if ($event)
-                            <span class="text-glow-base-100">@</span>
-                            <a
-                                href="{{ route('events.show', $event) }}"
-                                wire:navigate
-                                class="link link-primary break-words text-glow-base-100"
-                                data-ui="activity-show-hero-event-link"
-                            >{{ $event->name }}</a>
-                        @endif
-                        @if ($activity->duration_in_minutes && ! $hasScheduleDateTime)
-                            <span class="text-glow-base-100"><x-icon name="o-clock" class="inline h-4 w-4 align-text-bottom" />{{ $activity->duration_for_humans }}</span>
-                        @endif
-                    </div>
-                @endif
-                @if ($activity->activitySeries)
-                    <span @class(['ml-0' => ! $showHeroHost]) data-ui="activity-show-series-link">
-                        <x-icon name="o-rectangle-stack" class="inline h-4 w-4 align-text-bottom" />
-                        @if ($previousInSeries)
-                            <a
-                                href="{{ route('activities.show', $previousInSeries) }}"
-                                wire:navigate
-                                @class([
-                                    'link link-primary text-glow-base-100',
-                                    'opacity-50' => $previousInSeries->isCancelled(),
-                                ])
-                                aria-label="{{ __('ui.activities.series_previous') }}: {{ $previousInSeries->name }}"
-                                data-ui="activity-show-series-prev"
-                            >&lt;&lt;</a>
-                        @endif
-                        <a
-                            href="{{ route('activity-series.show', $activity->activitySeries) }}"
-                            wire:navigate
-                            class="link link-primary text-glow-base-100"
-                        >{{ __('ui.activities.series_link', ['name' => $activity->activitySeries->name]) }}</a>
-                        @if ($nextInSeries)
-                            <a
-                                href="{{ route('activities.show', $nextInSeries) }}"
-                                wire:navigate
-                                @class([
-                                    'link link-primary text-glow-base-100',
-                                    'opacity-50' => $nextInSeries->isCancelled(),
-                                ])
-                                aria-label="{{ __('ui.activities.series_next') }}: {{ $nextInSeries->name }}"
-                                data-ui="activity-show-series-next"
-                            >&gt;&gt;</a>
-                        @endif
-                    </span>
-                @endif
-            </x-slot:subtitle>
-        @endif
-
-        <x-slot:titleSuffix>
-            @if ($activity->isCancelled())
+    <x-ui.show-sticky-title :title="$activity->name" data-ui="activity-show-sticky-title">
+        @if ($activity->isCancelled())
+            <x-slot:suffix>
                 <x-popover class="inline-flex transition-none" position="bottom" offset="8">
                     <x-slot:trigger>
                         <x-badge
@@ -150,59 +80,153 @@
                         </div>
                     </x-slot:content>
                 </x-popover>
-            @endif
-        </x-slot:titleSuffix>
+            </x-slot:suffix>
+        @endif
+    </x-ui.show-sticky-title>
 
-        <x-slot:info>
-            <div data-ui="activity-show-info-section">
-                <x-ui.activity-badge-group
-                    :items="$badgeItems"
-                    class="!my-0 min-h-[4.5rem] flex-1 items-center gap-2 rounded-2xl"
-                    data-ui="activity-show-badge-group"
-                />
-                <div class="mt-2 flex items-end gap-3">
-                    @if ($showParticipantsCounter || $showWaitlistCounter)
-                        <div
-                            @class([
-                                'grid min-w-0 flex-1 gap-3',
-                                'grid-cols-2' => $showParticipantsCounter && $showWaitlistCounter,
-                                'grid-cols-1' => ! ($showParticipantsCounter && $showWaitlistCounter),
-                            ])
-                        >
-                            @if ($showParticipantsCounter)
-                                <div class="min-w-0" data-ui="activity-show-participants-stat">
-                                    <x-stat
-                                        title="{{ __('ui.activities.show_participation_section') }}"
-                                        value="{{ $participantsCounterValue }}"
-                                        icon="o-users"
-                                        color="text-base-content"
-                                        class="ui-stat-embed ui-activity-show-stat"
+    <x-page-header
+        :user="$activity->creator"
+        :organization="$activity->organization"
+        :user-badge-title="$hostRoleLabel"
+        :late-minutes="$hostLateMinutes ?? null"
+        class="ui-content-card ui-show-summary-card"
+    >
+        @if ($showHeroMeta)
+            <x-slot:subtitle>
+                <div class="space-y-2" data-ui="activity-show-meta">
+                    @if ($showWhenWhere)
+                        <div class="space-y-1" data-ui="activity-show-when-where">
+                            @if ($hasSchedulePlace)
+                                <div>
+                                    <x-icon name="o-map-pin" class="inline h-4 w-4 align-text-bottom text-base-content/50" />
+                                    <x-browse.place-search-links
+                                        :places="$schedulePlaceLinks"
+                                        :fallback="$schedulePlaceFallback"
+                                        :link-class="$quietMetaLinkClass"
                                     />
                                 </div>
                             @endif
-                            @if ($showWaitlistCounter)
-                                <div class="min-w-0" data-ui="activity-show-waitlist-stat">
-                                    <x-stat
-                                        title="{{ __('ui.activities.show_waitlist') }}"
-                                        value="{{ $waitlistCount }}"
-                                        icon="o-queue-list"
-                                        color="text-base-content"
-                                        class="ui-stat-embed ui-activity-show-stat"
-                                    />
+                            @if ($hasScheduleDateTime || $hasOpenRunBlurb)
+                                <div>
+                                    <x-icon name="o-calendar" class="inline h-4 w-4 align-text-bottom text-base-content/50" />
+                                    <span class="text-base-content/70">{{ $schedule->scheduleDateSummary ?: __('ui.activities.show_open_run') }}</span>
+                                </div>
+                            @endif
+                            @if ($activity->duration_in_minutes && ! $hasScheduleDateTime)
+                                <div>
+                                    <x-icon name="o-clock" class="inline h-4 w-4 align-text-bottom text-base-content/50" />
+                                    <span class="text-base-content/70">{{ $activity->duration_for_humans }}</span>
                                 </div>
                             @endif
                         </div>
                     @endif
-                    <div class="ml-auto shrink-0 self-end" data-ui="activity-show-follow">
-                        <x-ui.follow-interest-button
-                            :has-interest="$hasInterest"
-                            :count="$interestedPeopleCount"
-                            data-ui-prefix="activity-show"
-                        />
-                    </div>
+
+                    @if ($showContext)
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5" data-ui="activity-show-context">
+                            @if ($activityTypeSlug)
+                                <span class="badge badge-ghost badge-sm font-medium normal-case" data-ui="activity-show-type-chip">
+                                    {{ $activityTypeLabel }}
+                                </span>
+                            @endif
+                            @if ($event)
+                                <a
+                                    href="{{ route('events.show', $event) }}"
+                                    wire:navigate
+                                    @class([$quietMetaLinkClass, 'min-w-0 truncate'])
+                                    data-ui="activity-show-hero-event-link"
+                                >{{ __('ui.activities.at_event', ['name' => $event->name]) }}</a>
+                            @endif
+                            @if ($activity->activitySeries)
+                                <span class="inline-flex min-w-0 max-w-full items-center gap-1" data-ui="activity-show-series-link">
+                                    @if ($previousInSeries)
+                                        <a
+                                            href="{{ route('activities.show', $previousInSeries) }}"
+                                            wire:navigate
+                                            @class([
+                                                'btn btn-ghost btn-xs btn-square shrink-0',
+                                                'opacity-50' => $previousInSeries->isCancelled(),
+                                            ])
+                                            aria-label="{{ __('ui.activities.series_previous') }}: {{ $previousInSeries->name }}"
+                                            data-ui="activity-show-series-prev"
+                                        >
+                                            <x-icon name="o-chevron-left" class="h-4 w-4" />
+                                        </a>
+                                    @endif
+                                    <a
+                                        href="{{ route('activity-series.show', $activity->activitySeries) }}"
+                                        wire:navigate
+                                        @class([$quietMetaLinkClass, 'min-w-0 truncate'])
+                                    >{{ __('ui.activities.series_link', ['name' => $activity->activitySeries->name]) }}</a>
+                                    @if ($nextInSeries)
+                                        <a
+                                            href="{{ route('activities.show', $nextInSeries) }}"
+                                            wire:navigate
+                                            @class([
+                                                'btn btn-ghost btn-xs btn-square shrink-0',
+                                                'opacity-50' => $nextInSeries->isCancelled(),
+                                            ])
+                                            aria-label="{{ __('ui.activities.series_next') }}: {{ $nextInSeries->name }}"
+                                            data-ui="activity-show-series-next"
+                                        >
+                                            <x-icon name="o-chevron-right" class="h-4 w-4" />
+                                        </a>
+                                    @endif
+                                </span>
+                            @endif
+                        </div>
+                    @endif
                 </div>
+            </x-slot:subtitle>
+        @endif
+
+        <x-slot:info>
+            <div class="space-y-2" data-ui="activity-show-info-section">
+                @if ($decisionBadgeItems !== [])
+                    <x-ui.activity-badge-group
+                        :items="$decisionBadgeItems"
+                        :collapse-after="0"
+                        class="!my-0 items-center gap-2"
+                        data-ui="activity-show-decision-badges"
+                    />
+                @endif
+                @if ($taxonomyBadgeItems !== [])
+                    <x-ui.activity-badge-group
+                        :items="$taxonomyBadgeItems"
+                        :collapse-after="$taxonomyCollapseAfter"
+                        class="!my-0 items-center gap-2"
+                        data-ui="activity-show-badge-group"
+                    />
+                @endif
             </div>
         </x-slot:info>
+
+        <x-slot:act>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2" data-ui="activity-show-act">
+                @if ($showParticipantsCounter)
+                    <x-ui.show-header-stat
+                        :title="__('ui.activities.show_participation_section')"
+                        :value="$participantsCounterValue"
+                        icon="o-users"
+                        data-ui="activity-show-participants-stat"
+                    />
+                @endif
+                @if ($showWaitlistCounter)
+                    <x-ui.show-header-stat
+                        :title="__('ui.activities.show_waitlist')"
+                        :value="(string) $waitlistCount"
+                        icon="o-queue-list"
+                        data-ui="activity-show-waitlist-stat"
+                    />
+                @endif
+                <div class="ml-auto shrink-0" data-ui="activity-show-follow">
+                    <x-ui.follow-interest-button
+                        :has-interest="$hasInterest"
+                        :count="$interestedPeopleCount"
+                        data-ui-prefix="activity-show"
+                    />
+                </div>
+            </div>
+        </x-slot:act>
     </x-page-header>
 
     <div

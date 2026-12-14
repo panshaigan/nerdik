@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Dashboard;
 
+use App\Filament\Admin\Resources\Users\UserResource;
 use App\Livewire\Dashboard\Dashboard;
 use App\Models\Activity;
 use App\Models\User;
@@ -52,6 +53,11 @@ final class AdminPlatformStatsTest extends TestCase
         Livewire::actingAs($admin)
             ->test(Dashboard::class)
             ->assertViewHas('platformStats', fn ($value) => $value !== null && $value->onlineMembersCount >= 1)
+            ->assertViewHas(
+                'platformStatsUrls',
+                fn (?array $urls): bool => is_array($urls)
+                    && ($urls['engaged_members'] ?? null) === UserResource::getIndexUrlSortedByParticipatedDesc(),
+            )
             ->assertSeeHtml('data-ui="dashboard-admin-platform-stats"')
             ->assertSee((string) $stats->membersCount, false)
             ->assertSee((string) $stats->engagedMembersCount, false)

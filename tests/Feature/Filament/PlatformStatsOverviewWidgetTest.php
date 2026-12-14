@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Admin\Resources\Users\Pages\ListUsers;
+use App\Filament\Admin\Resources\Users\UserResource;
 use App\Filament\Admin\Widgets\PlatformStatsOverviewWidget;
+use App\Models\Activity;
+use App\Models\ActivityUser;
 use App\Models\User;
 use App\Services\Platform\PlatformOnlineMembersQuery;
 use App\Services\Platform\PlatformStatsService;
@@ -42,6 +46,7 @@ final class PlatformStatsOverviewWidgetTest extends TestCase
         ]);
 
         $stats = app(PlatformStatsService::class)->stats(withOnlineMembers: true);
+        $engagedMembersUrl = UserResource::getIndexUrlSortedByParticipatedDesc();
 
         Livewire::actingAs($admin)
             ->test(PlatformStatsOverviewWidget::class)
@@ -50,6 +55,36 @@ final class PlatformStatsOverviewWidgetTest extends TestCase
             ->assertSee((string) $stats->onlineMembersCount)
             ->assertSee(__('ui.platform_stats.online_members'))
             ->assertSee($stats->onlineMembersWindowDescription())
-            ->assertSee(__('ui.platform_stats.engaged_ratio', ['percent' => $stats->engagementRatioPercent()]), false);
+            ->assertSee(__('ui.platform_stats.engaged_ratio', ['percent' => $stats->engagementRatioPercent()]), false)
+            ->assertSee($engagedMembersUrl, false);
+    }
+
+    #[Test]
+    public function users_list_honors_participated_desc_sort_query_from_engaged_members_link(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $low = User::factory()->create(['name' => 'Low Participation']);
+        $high = User::factory()->create(['name' => 'High Participation']);
+
+        ActivityUser::query()->create([
+            'activity_id' => Activity::factory()->create()->id,
+            'user_id' => $low->id,
+            'is_absent' => false,
+            'deleted_at' => null,
+        ]);
+
+        foreach (range(1, 3) as $_) {
+            ActivityUser::query()->create([
+                'activity_id' => Activity::factory()->create()->id,
+                'user_id' => $high->id,
+                'is_absent' => false,
+                'deleted_at' => null,
+            ]);
+        }
+
+        Livewire::actingAs($admin)
+            ->withQueryParams(['sort' => 'participated_activities_count:desc'])
+            ->test(ListUsers::class)
+            ->assertCanSeeTableRecords([$high, $low], inOrder: true);
     }
 }

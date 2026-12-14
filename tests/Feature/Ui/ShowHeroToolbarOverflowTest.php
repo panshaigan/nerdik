@@ -35,6 +35,7 @@ final class ShowHeroToolbarOverflowTest extends TestCase
             ->html();
 
         $this->assertStringContainsString('ui-activity-show-hero', $html);
+        $this->assertStringContainsString('data-ui="activity-show-sticky-title"', $html);
         $this->assertStringContainsString('data-ui="activity-show-tabs-toolbar"', $html);
         $this->assertStringContainsString('data-ui="activity-show-manage"', $html);
         $this->assertStringContainsString('data-ui="activity-show-edit"', $html);
@@ -57,6 +58,7 @@ final class ShowHeroToolbarOverflowTest extends TestCase
             ->html();
 
         $this->assertStringContainsString('ui-event-show-hero', $html);
+        $this->assertStringContainsString('data-ui="event-show-sticky-title"', $html);
         $this->assertStringContainsString('data-ui="event-show-tabs-toolbar"', $html);
         $this->assertStringContainsString('data-ui="event-show-manage"', $html);
         $this->assertStringContainsString('data-ui="event-show-edit-open"', $html);

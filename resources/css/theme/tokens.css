@@ -5,6 +5,7 @@
 @layer base {
     :root {
         --app-nav-height: 4rem;
+        --show-sticky-title-height: 2.75rem;
         --brand-primary: oklch(0.605 0.119 231.905);
         --brand-primary-dark: oklch(from var(--brand-primary) calc(l - 0.12) c h);
         --brand-primary-content: oklch(98% 0.01 240);

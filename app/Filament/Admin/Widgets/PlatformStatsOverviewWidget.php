@@ -56,7 +56,7 @@ class PlatformStatsOverviewWidget extends StatsOverviewWidget
     {
         return Stat::make(__('ui.platform_stats.engaged_members'), $stats->engagedMembersCount)
             ->description(__('ui.platform_stats.engaged_ratio', ['percent' => $stats->engagementRatioPercent()]))
-            ->url(UserResource::getUrl('index'));
+            ->url(UserResource::getIndexUrlSortedByParticipatedDesc());
     }
 
     private function upcomingEventsStat(PlatformStats $stats): Stat

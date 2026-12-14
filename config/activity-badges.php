@@ -21,6 +21,12 @@ return [
     */
     'collapse_after' => 5,
 
+    /*
+    | Taxonomy chips shown on activity show header before "Show more".
+    | Decision/rule chips are never collapsed by this value.
+    */
+    'activity_hero_taxonomy_collapse_after' => 3,
+
     'chip_order' => [
         'meta:minimum_age',
         'activity_type',

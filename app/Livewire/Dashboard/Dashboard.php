@@ -199,7 +199,7 @@ class Dashboard extends Component
             'platformStatsUrls' => $platformStats !== null ? [
                 'online_members' => UserResource::getUrl('index'),
                 'members' => UserResource::getUrl('index'),
-                'engaged_members' => UserResource::getUrl('index'),
+                'engaged_members' => UserResource::getIndexUrlSortedByParticipatedDesc(),
                 'upcoming_events' => EventResource::getUrl('index'),
                 'upcoming_activities' => ActivityResource::getUrl('index'),
             ] : null,

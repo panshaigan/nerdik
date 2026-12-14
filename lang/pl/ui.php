@@ -1103,6 +1103,7 @@ return [
         'series_link' => 'Cykl: :name',
         'series_previous' => 'Poprzednia sesja',
         'series_next' => 'Następna sesja',
+        'at_event' => 'na :name',
         'delete_confirm' => 'Czy na pewno chcesz usunąć tę aktywność?',
         'leave' => 'Opuść',
         'leave_waitlist' => 'Opuść',

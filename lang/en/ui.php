@@ -1103,6 +1103,7 @@ return [
         'series_link' => 'Series: :name',
         'series_previous' => 'Previous session',
         'series_next' => 'Next session',
+        'at_event' => 'at :name',
         'delete_confirm' => 'Are you sure you want to delete this activity?',
         'leave' => 'Leave',
         'leave_waitlist' => 'Leave',

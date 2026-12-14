@@ -2,6 +2,7 @@
     $title = $event->name;
     $eventDateSummary = format_date_range_compact($event->starts_at, $event->ends_at);
     $eventPlaceSummary = $event->compactPlaceSummary();
+    $quietMetaLinkClass = 'text-base-content/70 hover:text-base-content hover:underline';
 @endphp
 <div
     class="relative"
@@ -14,57 +15,9 @@
     />
 
     <div class="relative z-0 space-y-4 sm:space-y-6">
-    <x-page-header :title="$title" :user="$event->creator" :organization="$event?->organization">
-        <x-slot:subtitle>
-            <div class="mb-1">
-                <x-icon name="o-map-pin" class="inline h-4 w-4 align-text-bottom" />
-                <x-browse.place-search-links
-                    :places="\App\Support\Browse\BrowseSearchUrl::eventPlaceLinks($event)"
-                    :fallback="$eventPlaceSummary"
-                    link-class="link link-primary text-glow-base-100"
-                />
-            </div>
-            <div @class(['mb-1' => $event->eventSeries])>
-                <x-icon name="o-calendar" class="inline h-4 w-4 align-text-bottom" />{{ $eventDateSummary }}
-            </div>
-            @if ($event->eventSeries)
-                <div class="space-x-1" data-ui="event-show-series-link">
-                    <x-icon name="o-rectangle-stack" class="inline h-4 w-4 align-text-bottom" />
-                    @if ($previousInSeries)
-                        <a
-                            href="{{ route('events.show', $previousInSeries) }}"
-                            wire:navigate
-                            @class([
-                                'link link-primary text-glow-base-100',
-                                'opacity-50' => $previousInSeries->isCancelled(),
-                            ])
-                            aria-label="{{ __('ui.events.series_previous') }}: {{ $previousInSeries->name }}"
-                            data-ui="event-show-series-prev"
-                        >&lt;&lt;</a>
-                    @endif
-                    <a
-                        href="{{ route('event-series.show', $event->eventSeries) }}"
-                        wire:navigate
-                        class="link link-primary text-glow-base-100"
-                    >{{ __('ui.events.series_link', ['name' => $event->eventSeries->name]) }}</a>
-                    @if ($nextInSeries)
-                        <a
-                            href="{{ route('events.show', $nextInSeries) }}"
-                            wire:navigate
-                            @class([
-                                'link link-primary text-glow-base-100',
-                                'opacity-50' => $nextInSeries->isCancelled(),
-                            ])
-                            aria-label="{{ __('ui.events.series_next') }}: {{ $nextInSeries->name }}"
-                            data-ui="event-show-series-next"
-                        >&gt;&gt;</a>
-                    @endif
-                </div>
-            @endif
-        </x-slot:subtitle>
-
-        <x-slot:titleSuffix>
-            @if ($event->isCancelled())
+    <x-ui.show-sticky-title :title="$title" data-ui="event-show-sticky-title">
+        @if ($event->isCancelled())
+            <x-slot:suffix>
                 <x-popover class="inline-flex transition-none" position="bottom" offset="8">
                     <x-slot:trigger>
                         <x-badge
@@ -94,61 +47,123 @@
                         </div>
                     </x-slot:content>
                 </x-popover>
-            @endif
-        </x-slot:titleSuffix>
+            </x-slot:suffix>
+        @endif
+    </x-ui.show-sticky-title>
+
+    <x-page-header
+        :user="$event->creator"
+        :organization="$event?->organization"
+        class="ui-content-card ui-show-summary-card"
+    >
+        <x-slot:subtitle>
+            <div class="space-y-2" data-ui="event-show-meta">
+                <div class="space-y-1" data-ui="event-show-when-where">
+                    <div>
+                        <x-icon name="o-map-pin" class="inline h-4 w-4 align-text-bottom text-base-content/50" />
+                        <x-browse.place-search-links
+                            :places="\App\Support\Browse\BrowseSearchUrl::eventPlaceLinks($event)"
+                            :fallback="$eventPlaceSummary"
+                            :link-class="$quietMetaLinkClass"
+                        />
+                    </div>
+                    <div>
+                        <x-icon name="o-calendar" class="inline h-4 w-4 align-text-bottom text-base-content/50" />
+                        <span class="text-base-content/70">{{ $eventDateSummary }}</span>
+                    </div>
+                </div>
+                @if ($event->eventSeries)
+                    <div class="flex flex-wrap items-center gap-1" data-ui="event-show-series-link">
+                        @if ($previousInSeries)
+                            <a
+                                href="{{ route('events.show', $previousInSeries) }}"
+                                wire:navigate
+                                @class([
+                                    'btn btn-ghost btn-xs btn-square shrink-0',
+                                    'opacity-50' => $previousInSeries->isCancelled(),
+                                ])
+                                aria-label="{{ __('ui.events.series_previous') }}: {{ $previousInSeries->name }}"
+                                data-ui="event-show-series-prev"
+                            >
+                                <x-icon name="o-chevron-left" class="h-4 w-4" />
+                            </a>
+                        @endif
+                        <a
+                            href="{{ route('event-series.show', $event->eventSeries) }}"
+                            wire:navigate
+                            @class([$quietMetaLinkClass, 'min-w-0 truncate'])
+                        >{{ __('ui.events.series_link', ['name' => $event->eventSeries->name]) }}</a>
+                        @if ($nextInSeries)
+                            <a
+                                href="{{ route('events.show', $nextInSeries) }}"
+                                wire:navigate
+                                @class([
+                                    'btn btn-ghost btn-xs btn-square shrink-0',
+                                    'opacity-50' => $nextInSeries->isCancelled(),
+                                ])
+                                aria-label="{{ __('ui.events.series_next') }}: {{ $nextInSeries->name }}"
+                                data-ui="event-show-series-next"
+                            >
+                                <x-icon name="o-chevron-right" class="h-4 w-4" />
+                            </a>
+                        @endif
+                    </div>
+                @endif
+            </div>
+        </x-slot:subtitle>
 
         <x-slot:info>
-            @if ($canShowPlanActivityProposalUi ?? false)
-                @php
-                    $headerProposeReturnPath = route('events.show', ['event' => $event, 'tab' => 'plan'], false);
-                    $headerHostProposeUrl = url_with_return(
-                        route('activities.create', ['proposal_event_id' => $event->id]),
-                        $headerProposeReturnPath,
-                    );
-                @endphp
-                <div class="mb-3 flex justify-center sm:justify-start" data-ui="event-show-header-propose">
-                    <x-ui.propose-activity-menu
-                        :event-id="$event->id"
-                        :label="__('ui.events.want_to_propose_activity', ['types' => $proposalTypesPhrase])"
-                        :host-href="$headerHostProposeUrl"
-                        :guest-return-path="$headerProposeReturnPath"
-                        data-ui="event-show-header-propose-menu"
-                    />
-                </div>
-            @endif
             @auth
                 <livewire:events.event-show-my-player-game-requests
                     :event-id="$eventId"
                     wire:key="event-my-player-game-requests-{{ $eventId }}"
                 />
             @endauth
-            <div
-                class="flex items-end gap-3"
-                data-ui="event-show-info"
-            >
-                <div class="grid min-w-0 flex-1 grid-cols-2 gap-3">
-                    <x-stat
-                        title="{{ __('ui.events.confirmed_participants') }}"
-                        value="{{ $confirmedParticipantsCount }}/{{ $availablePlacesLabel }}"
+        </x-slot:info>
+
+        <x-slot:act>
+            <div class="space-y-3" data-ui="event-show-info">
+                @if ($canShowPlanActivityProposalUi ?? false)
+                    @php
+                        $headerProposeReturnPath = route('events.show', ['event' => $event, 'tab' => 'plan'], false);
+                        $headerHostProposeUrl = url_with_return(
+                            route('activities.create', ['proposal_event_id' => $event->id]),
+                            $headerProposeReturnPath,
+                        );
+                    @endphp
+                    <div data-ui="event-show-header-propose">
+                        <x-ui.propose-activity-menu
+                            :event-id="$event->id"
+                            :label="__('ui.events.want_to_propose_activity', ['types' => $proposalTypesPhrase])"
+                            :host-href="$headerHostProposeUrl"
+                            :guest-return-path="$headerProposeReturnPath"
+                            data-ui="event-show-header-propose-menu"
+                        />
+                    </div>
+                @endif
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <x-ui.show-header-stat
+                        :title="__('ui.events.confirmed_participants')"
+                        :value="$confirmedParticipantsCount.'/'.$availablePlacesLabel"
                         icon="o-users"
-                        class="ui-stat-embed ui-activity-show-stat"
+                        data-ui="event-show-participants-stat"
                     />
-                    <x-stat
-                        title="{{ __('ui.events.confirmed_activities') }}"
-                        value="{{ $confirmedActivitiesCount }}"
+                    <x-ui.show-header-stat
+                        :title="__('ui.events.confirmed_activities')"
+                        :value="(string) $confirmedActivitiesCount"
                         icon="o-puzzle-piece"
-                        class="ui-stat-embed ui-activity-show-stat"
+                        data-ui="event-show-activities-stat"
                     />
-                </div>
-                <div class="ml-auto shrink-0 self-end" data-ui="event-show-follow">
-                    <x-ui.follow-interest-button
-                        :has-interest="$hasInterest"
-                        :count="$interestedPeopleCount"
-                        data-ui-prefix="event-show"
-                    />
+                    <div class="ml-auto shrink-0" data-ui="event-show-follow">
+                        <x-ui.follow-interest-button
+                            :has-interest="$hasInterest"
+                            :count="$interestedPeopleCount"
+                            data-ui-prefix="event-show"
+                        />
+                    </div>
                 </div>
             </div>
-        </x-slot:info>
+        </x-slot:act>
     </x-page-header>
 
     <div
