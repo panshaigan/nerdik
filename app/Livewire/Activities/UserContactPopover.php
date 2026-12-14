@@ -12,6 +12,8 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Models\UserPlayArea;
 use App\Services\ContactVisibilityService;
+use App\Services\Tags\TagCategoryStats;
+use App\Services\Tags\TagCategoryStatsService;
 use App\Services\UserHostBanService;
 use App\Support\Profile\ProviderContactUrls;
 use App\Support\Users\UserReputationStats;
@@ -222,6 +224,8 @@ class UserContactPopover extends Component
         $canBanTarget = ! $viewer->is($targetUser) && $hostBanService->viewerCanBan($viewer);
         $isBannedByViewer = $canBanTarget && $hostBanService->isBannedByHost($targetUser, $viewer);
         $reputation = app(UserReputationStats::class)->forUser($targetUser);
+        $tagStats = app(TagCategoryStatsService::class);
+        $tagPerCategory = (int) config('tag-stats.per_category.user', 5);
 
         return [
             'canViewContact' => $canViewContact,
@@ -231,6 +235,8 @@ class UserContactPopover extends Component
             'targetUser' => $targetUser,
             'hostedStatsByType' => $this->hostedStatsByType($targetUser->id),
             'participationStatsByType' => $this->participationStatsByType($targetUser->id),
+            'hostedTagStats' => $tagStats->forUserHosted($targetUser->id, $tagPerCategory),
+            'participationTagStats' => $tagStats->forUserParticipated($targetUser->id, $tagPerCategory),
             'hostBanCount' => $reputation['ban_count'],
             'absenceCount' => $reputation['absence_count'],
             'discussionPostCount' => $this->discussionPostCount($targetUser->id),
@@ -571,6 +577,8 @@ class UserContactPopover extends Component
             'targetUser' => null,
             'hostedStatsByType' => [],
             'participationStatsByType' => [],
+            'hostedTagStats' => TagCategoryStats::empty(),
+            'participationTagStats' => TagCategoryStats::empty(),
             'hostBanCount' => 0,
             'absenceCount' => 0,
             'discussionPostCount' => 0,

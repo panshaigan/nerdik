@@ -457,6 +457,17 @@ return [
         'created_this_month' => '+:count created this month',
         'engaged_ratio' => ':percent% of members',
     ],
+    'tag_stats' => [
+        'heading' => 'Top tags',
+        'platform_heading' => 'Top tags on public activities',
+        'empty' => 'No tag stats yet.',
+        'categories' => [
+            'game' => 'Games',
+            'genre' => 'Genres',
+            'setting' => 'Settings',
+            'mechanic' => 'Mechanics',
+        ],
+    ],
     'auth' => [
         'log_in_with_google' => 'Log in with Google',
         'log_in_with_facebook' => 'Log in with Facebook',

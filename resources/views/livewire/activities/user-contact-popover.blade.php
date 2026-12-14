@@ -188,6 +188,15 @@
                             @empty
                                 <p class="text-sm text-base-content/50">{{ __('ui.profile.contact_no_hosted_activities') }}</p>
                             @endforelse
+                            @unless ($hostedTagStats->isEmpty())
+                                <div class="pt-2">
+                                    <x-ui.tag-category-stats
+                                        :stats="$hostedTagStats"
+                                        :heading="__('ui.tag_stats.heading')"
+                                        surface="user-contact-popover-hosted-tag-stats"
+                                    />
+                                </div>
+                            @endunless
                         </div>
 
                         <div class="space-y-2" data-ui="user-contact-popover-participation-stats">
@@ -200,6 +209,15 @@
                             @empty
                                 <p class="text-sm text-base-content/50">{{ __('ui.profile.contact_no_played_activities') }}</p>
                             @endforelse
+                            @unless ($participationTagStats->isEmpty())
+                                <div class="pt-2">
+                                    <x-ui.tag-category-stats
+                                        :stats="$participationTagStats"
+                                        :heading="__('ui.tag_stats.heading')"
+                                        surface="user-contact-popover-participation-tag-stats"
+                                    />
+                                </div>
+                            @endunless
                         </div>
 
                         <div class="space-y-2" data-ui="user-contact-popover-reputation-stats">

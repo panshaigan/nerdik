@@ -232,6 +232,7 @@ class UiTranslationParityTest extends TestCase
             'profile.notifications.keys.' => 'profile.notifications.keys.',
             'share.platforms.' => 'share.platforms.',
             'welcome.' => 'welcome.',
+            'tag_stats.categories.' => 'tag_stats.categories.',
         ];
     }
 

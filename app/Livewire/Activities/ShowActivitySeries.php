@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\ActivityParticipationViewService;
 use App\Services\ActivityPeopleStats;
 use App\Services\EventActivitySignupService;
+use App\Services\Tags\TagCategoryStatsService;
 use App\Services\UserInterestService;
 use App\Support\Calendar\CalendarLinks;
 use App\Support\Discussions\DiscussionPostCount;
@@ -223,6 +224,7 @@ class ShowActivitySeries extends Component
         ActivityBadgeGroupBuilder $badgeGroupBuilder,
         EventActivitySignupService $signupService,
         ActivityPeopleStats $activityPeopleStats,
+        TagCategoryStatsService $tagCategoryStats,
         ShareLinks $shareLinks,
         CalendarLinks $calendarLinks,
     ): View {
@@ -253,6 +255,10 @@ class ShowActivitySeries extends Component
 
         $hosts = $this->uniqueActivityHosts($allActivities);
         $stats = $this->seriesStats($allActivities, $activityPeopleStats);
+        $tagStats = $tagCategoryStats->forActivitySeries(
+            $series,
+            (int) config('tag-stats.per_category.series', 5),
+        );
         $hasPast = $this->seriesActivitiesQuery()->ended()->exists();
 
         $user = Auth::user();
@@ -289,6 +295,7 @@ class ShowActivitySeries extends Component
             'hosts' => $hosts,
             'activities' => $activities,
             'stats' => $stats,
+            'tagStats' => $tagStats,
             'interestedActivityIds' => $interestedActivityIds,
             'browsingReturnUrl' => route('activity-series.show', $series),
             'sharePayload' => $shareLinks->forActivitySeries($series),

@@ -20,6 +20,7 @@ use App\Services\Dashboard\UpcomingFeedQueryService;
 use App\Services\EventActivitySignupService;
 use App\Services\EventShowReadCache;
 use App\Services\Platform\PlatformStatsService;
+use App\Services\Tags\TagCategoryStatsService;
 use App\Services\UserInterestService;
 use App\Support\Ui\BrowseListingCardPresenter;
 use Carbon\Carbon;
@@ -83,6 +84,7 @@ class Dashboard extends Component
         DashboardFeedPresentationService $feedPresentation,
         UpcomingFeedQueryService $upcomingFeedQuery,
         PlatformStatsService $platformStatsService,
+        TagCategoryStatsService $tagCategoryStatsService,
         DashboardThisWeekService $thisWeekService,
         DashboardGroupsStripService $groupsStripService,
         DashboardActionQueueService $actionQueueService,
@@ -92,6 +94,10 @@ class Dashboard extends Component
 
         $platformStats = $user->is_admin
             ? $platformStatsService->stats(withOnlineMembers: true)
+            : null;
+
+        $platformTagStats = $user->is_admin
+            ? $tagCategoryStatsService->forPlatform((int) config('tag-stats.per_category.dashboard', 5))
             : null;
 
         $upcomingActivityStats = $upcomingFeedQuery->upcomingActivityStatsForUser($user->id);
@@ -196,6 +202,7 @@ class Dashboard extends Component
 
         return view('livewire.dashboard.dashboard', [
             'platformStats' => $platformStats,
+            'platformTagStats' => $platformTagStats,
             'platformStatsUrls' => $platformStats !== null ? [
                 'online_members' => UserResource::getUrl('index'),
                 'members' => UserResource::getUrl('index'),

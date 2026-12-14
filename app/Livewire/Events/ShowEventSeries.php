@@ -18,6 +18,7 @@ use App\Services\ActivityParticipationViewService;
 use App\Services\ActivityPeopleStats;
 use App\Services\EventActivitySignupService;
 use App\Services\EventShowReadCache;
+use App\Services\Tags\TagCategoryStatsService;
 use App\Services\UserInterestService;
 use App\Support\Browse\BrowseSearchUrl;
 use App\Support\Calendar\CalendarLinks;
@@ -258,6 +259,7 @@ class ShowEventSeries extends Component
         BrowseListingCardPresenter $listingCardPresenter,
         EventShowReadCache $eventShowReadCache,
         ActivityPeopleStats $activityPeopleStats,
+        TagCategoryStatsService $tagCategoryStats,
         ShareLinks $shareLinks,
         CalendarLinks $calendarLinks,
         EventListingImageResolver $eventListingImageResolver,
@@ -304,6 +306,10 @@ class ShowEventSeries extends Component
         );
         $hosts = $this->uniqueActivityHosts($allActivities);
         $stats = $this->seriesStats($allEvents, $allActivities, $activityPeopleStats);
+        $tagStats = $tagCategoryStats->forEventSeries(
+            $series,
+            (int) config('tag-stats.per_category.series', 5),
+        );
 
         $seriesEventIds = $allEvents->pluck('id')->all();
         $hasPastActivitiesOnEditions = $seriesEventIds !== []
@@ -369,6 +375,7 @@ class ShowEventSeries extends Component
             'hosts' => $hosts,
             'activities' => $activities,
             'stats' => $stats,
+            'tagStats' => $tagStats,
             'eventStatsById' => $eventStatsById,
             'eventCoverPicturesById' => $eventCoverPicturesById,
             'eventTileMetaById' => $eventTileMetaById,

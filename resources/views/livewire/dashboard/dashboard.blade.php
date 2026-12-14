@@ -11,6 +11,11 @@
                 'stats' => $platformStats,
                 'urls' => $platformStatsUrls,
             ])
+            @if ($platformTagStats !== null)
+                @include('livewire.dashboard.partials.admin-tag-stats', [
+                    'tagStats' => $platformTagStats,
+                ])
+            @endif
         @endif
 
         @include('livewire.dashboard.partials.personal-activity-stats', [

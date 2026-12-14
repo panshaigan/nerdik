@@ -427,6 +427,16 @@
                             </div>
                         </div>
                     </div>
+
+                    @unless ($tagStats->isEmpty())
+                        <div class="ui-activity-show-info-panel mt-4 rounded-2xl p-4 sm:p-5">
+                            <x-ui.tag-category-stats
+                                :stats="$tagStats"
+                                :heading="__('ui.tag_stats.heading')"
+                                surface="event-series-tag-stats"
+                            />
+                        </div>
+                    @endunless
                 </x-tab>
 
                 <x-tab name="discussion" :label="$discussionTabLabel" class="!p-0" data-ui="event-series-tab-discussion" icon="o-chat-bubble-left-right">

@@ -457,6 +457,17 @@ return [
         'created_this_month' => '+:count utworzonych w tym miesiącu',
         'engaged_ratio' => ':percent% członków',
     ],
+    'tag_stats' => [
+        'heading' => 'Najczęstsze tagi',
+        'platform_heading' => 'Najczęstsze tagi na publicznych aktywnościach',
+        'empty' => 'Brak statystyk tagów.',
+        'categories' => [
+            'game' => 'Gry',
+            'genre' => 'Gatunki',
+            'setting' => 'Uniwersa',
+            'mechanic' => 'Mechaniki',
+        ],
+    ],
     'auth' => [
         'log_in_with_google' => 'Zaloguj się przez Google',
         'log_in_with_facebook' => 'Zaloguj się przez Facebook',
