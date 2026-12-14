@@ -34,7 +34,7 @@ class EventShowMyPlayerGameRequests extends Component
         $user = auth()->user();
         abort_unless($user !== null, 403);
 
-        $event = Event::query()->visibleTo($user)->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, $user);
 
         $proposal = ActivityProposal::query()
             ->visibleTo($user)

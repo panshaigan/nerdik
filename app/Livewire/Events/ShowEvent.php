@@ -93,7 +93,7 @@ class ShowEvent extends Component
 
     public function hydrate(): void
     {
-        Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        Event::findVisibleOrFail($this->eventId, auth()->user());
     }
 
     public function mount(Event $event): void
@@ -179,7 +179,7 @@ class ShowEvent extends Component
 
     public function addInterest(UserInterestService $interests): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         if ($event->isCancelled()) {
             $this->warning(__('ui.events.signup_blocked_cancelled'));
 
@@ -193,7 +193,7 @@ class ShowEvent extends Component
 
     public function removeInterest(UserInterestService $interests): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $user = auth()->user();
         abort_unless($user !== null, 403);
         $interests->removeEventInterest($user, $event);
@@ -205,7 +205,7 @@ class ShowEvent extends Component
      */
     public function openAddEntityLink(): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $user = auth()->user();
         abort_unless($user !== null && $user->canManageEntityLinks($event), 403);
 
@@ -220,7 +220,7 @@ class ShowEvent extends Component
      */
     public function openScheduleActivityModal(): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $user = auth()->user();
         abort_unless($user !== null && $user->canModifyEntity($event), 403);
         abort_if($event->isCancelled(), 403);
@@ -231,7 +231,8 @@ class ShowEvent extends Component
 
     public function openSlotCreateModal(): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->with('places')->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
+        $event->loadMissing('places');
         $user = auth()->user();
         abort_unless($user !== null && $user->canModifyEntity($event), 403);
 
@@ -272,7 +273,7 @@ class ShowEvent extends Component
 
     public function deleteEvent(): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $this->authorizeCreatedBy($event);
         if ($event->organiserHardDeleteBlockedWhileActive()) {
             $this->warning(__('ui.events.delete_forbidden_use_cancel'));
@@ -291,7 +292,7 @@ class ShowEvent extends Component
 
     public function cancelEvent(LifecycleMutationRateLimiter $lifecycleRateLimiter): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $this->authorizeCreatedBy($event);
         if ($event->isCancelled()) {
             return;
@@ -348,7 +349,7 @@ class ShowEvent extends Component
 
     public function reopenEvent(LifecycleMutationRateLimiter $lifecycleRateLimiter): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $this->authorizeCreatedBy($event);
 
         if (! $event->isCancelled()) {
@@ -433,7 +434,7 @@ class ShowEvent extends Component
     ): View {
         $this->toastFromSessionStatus();
 
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
 
         $event->load([
             'creator',

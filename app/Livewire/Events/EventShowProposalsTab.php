@@ -78,7 +78,7 @@ class EventShowProposalsTab extends Component
 
     public function hydrate(): void
     {
-        Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        Event::findVisibleOrFail($this->eventId, auth()->user());
     }
 
     public function mount(int $eventId): void
@@ -132,7 +132,7 @@ class EventShowProposalsTab extends Component
 
     public function acceptPendingProposal(int $proposalId, ActivityProposalDecisionService $decisions): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
 
         $proposal = $this->pendingReviewProposalOrFail($proposalId);
@@ -182,7 +182,7 @@ class EventShowProposalsTab extends Component
 
         unset($this->proposalAcceptSlotId[$proposalId], $this->proposalAcceptSlotId[(string) $proposalId]);
 
-        $syncEvent = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $syncEvent = Event::findVisibleOrFail($this->eventId, auth()->user());
         $syncEvent->load(['slots.activity']);
         app(SlotScheduleSyncService::class)->syncSlotEndsForEvent($syncEvent);
 
@@ -193,7 +193,7 @@ class EventShowProposalsTab extends Component
 
     public function openAcceptCreateSlotModal(int $proposalId): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
 
         $proposal = $this->pendingReviewProposalOrFail($proposalId);
@@ -259,7 +259,7 @@ class EventShowProposalsTab extends Component
 
     public function saveAcceptCreateSlot(ActivityProposalDecisionService $decisions, SlotFormService $slotForms): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
 
         $proposalId = $this->acceptCreateSlotProposalId;
@@ -322,7 +322,7 @@ class EventShowProposalsTab extends Component
             return;
         }
 
-        $syncEvent = Event::query()->visibleTo($user)->whereKey($this->eventId)->firstOrFail();
+        $syncEvent = Event::findVisibleOrFail($this->eventId, $user);
         $syncEvent->load(['slots.activity']);
         app(SlotScheduleSyncService::class)->syncSlotEndsForEvent($syncEvent);
 
@@ -334,7 +334,7 @@ class EventShowProposalsTab extends Component
 
     public function rejectPendingProposal(int $proposalId, ActivityProposalDecisionService $decisions): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
 
         $proposal = $this->pendingReviewProposalOrFail($proposalId);
@@ -350,7 +350,7 @@ class EventShowProposalsTab extends Component
 
     public function ignorePendingProposal(int $proposalId, ActivityProposalDecisionService $decisions): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
 
         $proposal = $this->pendingReviewProposalOrFail($proposalId);
@@ -367,7 +367,7 @@ class EventShowProposalsTab extends Component
 
     public function unignoreProposal(int $proposalId, ActivityProposalDecisionService $decisions): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
 
         $proposal = ActivityProposal::query()
@@ -429,7 +429,8 @@ class EventShowProposalsTab extends Component
 
     public function render(ActivityBadgeGroupBuilder $badgeGroupBuilder): View
     {
-        $event = Event::query()->visibleTo(auth()->user())->with('places')->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
+        $event->loadMissing('places');
 
         $slotMassVenues = $event->places->filter(fn ($place) => $place->type === 'venue')->values();
         $slotMassRoomsByVenueId = [];

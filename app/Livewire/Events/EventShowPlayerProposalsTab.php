@@ -40,7 +40,7 @@ class EventShowPlayerProposalsTab extends Component
 
     public function hydrate(): void
     {
-        Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        Event::findVisibleOrFail($this->eventId, auth()->user());
     }
 
     public function mount(int $eventId): void
@@ -71,7 +71,7 @@ class EventShowPlayerProposalsTab extends Component
 
     public function scheduleForGameGroup(int $tagId): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
 
         $this->dispatch('open-schedule-activity', eventId: $this->eventId, playerProposalTagId: $tagId)
@@ -80,7 +80,7 @@ class EventShowPlayerProposalsTab extends Component
 
     public function rejectGameGroup(int $tagId, PlayerProposalService $playerProposals): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
 
         $playerProposals->rejectGroup($event, $tagId);
@@ -90,7 +90,7 @@ class EventShowPlayerProposalsTab extends Component
 
     public function ignoreGameGroup(int $tagId, PlayerProposalService $playerProposals): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
 
         $playerProposals->ignoreGroup($event, $tagId);
@@ -100,7 +100,7 @@ class EventShowPlayerProposalsTab extends Component
 
     public function unignoreGameGroup(int $tagId, PlayerProposalService $playerProposals): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         abort_unless(auth()->user()?->canModifyEntity($event), 403);
 
         $playerProposals->unignoreGroup($event, $tagId);
@@ -115,7 +115,7 @@ class EventShowPlayerProposalsTab extends Component
 
     public function render(PlayerProposalService $playerProposals): View
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $groups = $playerProposals->groupedInbox($event);
 
         $pendingGroups = $groups->filter(fn ($group) => $group->pending->isNotEmpty())->values();

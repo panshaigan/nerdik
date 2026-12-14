@@ -35,7 +35,7 @@ class EventShowActivityPreviewModal extends Component
 
     public function hydrate(): void
     {
-        Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        Event::findVisibleOrFail($this->eventId, auth()->user());
     }
 
     #[On('open-event-activity-preview')]

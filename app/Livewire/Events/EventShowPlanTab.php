@@ -83,18 +83,21 @@ class EventShowPlanTab extends Component
 
     public function hydrate(): void
     {
-        Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        Event::findVisibleOrFail($this->eventId, auth()->user());
     }
 
     public function mount(int $eventId): void
     {
         $this->eventId = $eventId;
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->with('enrollmentWindows')->firstOrFail();
-        $this->applyShowEmptySlotsPolicy($event, auth()->user());
+        $user = auth()->user();
+        $event = Event::findVisibleOrFail($this->eventId, $user);
+        $event->loadMissing(['enrollmentWindows', 'slots.activity']);
+        $this->applyShowEmptySlotsPolicy($event, $user);
 
-        $syncEvent = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
-        $syncEvent->load(['slots.activity']);
-        app(SlotScheduleSyncService::class)->syncSlotEndsForEvent($syncEvent);
+        // Write-side repair: organizers only — public viewers should not pay for slot end syncs.
+        if ($user !== null && $user->canModifyEntity($event)) {
+            app(SlotScheduleSyncService::class)->syncSlotEndsForEvent($event);
+        }
 
         $this->interestedActivityIds = $this->resolveInitialInterestedActivityIds();
     }
@@ -142,7 +145,7 @@ class EventShowPlanTab extends Component
 
     public function addActivityInterest(int $activityId, UserInterestService $interests): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         if ($event->isCancelled()) {
             $this->warning(__('ui.events.signup_blocked_cancelled'));
 
@@ -166,7 +169,7 @@ class EventShowPlanTab extends Component
 
     public function removeActivityInterest(int $activityId, UserInterestService $interests): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $activity = Activity::query()
             ->whereKey($activityId)
             ->whereHas('slot', fn ($q) => $q->where('event_id', $event->id))
@@ -287,7 +290,7 @@ class EventShowPlanTab extends Component
 
     public function deleteSlot(int $slotId): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $slot = Slot::query()->whereKey($slotId)->firstOrFail();
 
         if ((int) $slot->event_id !== (int) $event->id) {
@@ -306,7 +309,7 @@ class EventShowPlanTab extends Component
 
     public function detachActivityFromSlot(int $slotId, ActivityProposalDecisionService $decisions): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $this->authorizeCreatedBy($event);
 
         $slot = Slot::query()
@@ -350,7 +353,7 @@ class EventShowPlanTab extends Component
     ): void {
         unset($position);
 
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $this->authorizeCreatedBy($event);
 
         $sourceSlot = Slot::query()
@@ -404,7 +407,7 @@ class EventShowPlanTab extends Component
 
     public function cancelSlotActivity(int $slotId, ActivityHostingModeService $hostingModes): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $slot = Slot::query()
             ->with('activity')
             ->whereKey($slotId)
@@ -457,7 +460,7 @@ class EventShowPlanTab extends Component
 
     public function reopenSlotActivity(int $slotId, ActivityHostingModeService $hostingModes): void
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $slot = Slot::query()
             ->with('activity')
             ->whereKey($slotId)
@@ -501,7 +504,7 @@ class EventShowPlanTab extends Component
         EventSlotPresentationService $slotPresentation,
         ActivityBadgeGroupBuilder $badgeGroupBuilder,
     ): View {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
 
         $event->load([
             'places',

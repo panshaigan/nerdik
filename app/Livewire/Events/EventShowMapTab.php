@@ -25,7 +25,7 @@ class EventShowMapTab extends Component
 
     public function hydrate(): void
     {
-        Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        Event::findVisibleOrFail($this->eventId, auth()->user());
     }
 
     public function mount(int $eventId): void
@@ -35,7 +35,7 @@ class EventShowMapTab extends Component
 
     public function render(): View
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
         $event->load(['places']);
 
         return view('livewire.events.event-show-map-tab', [

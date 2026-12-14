@@ -75,7 +75,7 @@ class CreateScheduledActivityForm extends Component
 
     public function hydrate(): void
     {
-        Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->firstOrFail();
+        Event::findVisibleOrFail($this->eventId, auth()->user());
     }
 
     public function mount(int $eventId): void
@@ -202,7 +202,8 @@ class CreateScheduledActivityForm extends Component
 
     public function render(SlotFormService $slotForms): View
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->with('places')->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
+        $event->loadMissing('places');
         $activityTypes = ActivityType::query()->orderBy('id')->get(['id', 'slug']);
         $slotMassVenues = $event->places->filter(fn ($p) => $p->type === 'venue')->values();
         $slotMassRoomsByVenueId = [];
@@ -239,7 +240,8 @@ class CreateScheduledActivityForm extends Component
 
     private function resolveEventForOrganizer(): Event
     {
-        $event = Event::query()->visibleTo(auth()->user())->whereKey($this->eventId)->with('places')->firstOrFail();
+        $event = Event::findVisibleOrFail($this->eventId, auth()->user());
+        $event->loadMissing('places');
         $user = auth()->user();
         abort_unless($user instanceof User && $user->canModifyEntity($event), 403);
 

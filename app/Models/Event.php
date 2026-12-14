@@ -58,9 +58,35 @@ class Event extends Model implements HasMedia
         'logo_source' => EventLogoSource::class,
     ];
 
+    private const string REQUEST_VISIBLE_MODEL_MEMO_KEY = 'nerdik.event_visible_model';
+
+    private const string REQUEST_MAINTAINED_BY_MEMO_KEY = 'nerdik.event_maintained_by';
+
     public function isVisibleTo(?User $user): bool
     {
         return $this->is_public || ($user?->canModifyEntity($this) ?? false);
+    }
+
+    /**
+     * Resolve an event that is visible to the user, memoized for the current HTTP request.
+     *
+     * Event-show Livewire shells and tabs often re-run the same visibleTo lookup during one
+     * request; sharing the row avoids repeated managedByUser / maintainers exists work.
+     */
+    public static function findVisibleOrFail(int $eventId, ?User $user): self
+    {
+        $pairKey = $eventId.':'.($user?->getKey() ?? 'guest');
+        /** @var array<string, self> $memo */
+        $memo = request()->attributes->get(self::REQUEST_VISIBLE_MODEL_MEMO_KEY, []);
+        if (isset($memo[$pairKey])) {
+            return $memo[$pairKey];
+        }
+
+        $event = static::query()->visibleTo($user)->whereKey($eventId)->firstOrFail();
+        $memo[$pairKey] = $event;
+        request()->attributes->set(self::REQUEST_VISIBLE_MODEL_MEMO_KEY, $memo);
+
+        return $event;
     }
 
     /** @param Builder<Event> $query */
@@ -101,7 +127,24 @@ class Event extends Model implements HasMedia
             return false;
         }
 
-        return $this->maintainers()->whereKey($user->getKey())->exists();
+        if ($this->relationLoaded('maintainers')) {
+            return $this->maintainers->contains(
+                static fn (User $maintainer): bool => (int) $maintainer->getKey() === (int) $user->getKey()
+            );
+        }
+
+        $pairKey = $this->getKey().':'.$user->getKey();
+        /** @var array<string, bool> $memo */
+        $memo = request()->attributes->get(self::REQUEST_MAINTAINED_BY_MEMO_KEY, []);
+        if (array_key_exists($pairKey, $memo)) {
+            return $memo[$pairKey];
+        }
+
+        $result = $this->maintainers()->whereKey($user->getKey())->exists();
+        $memo[$pairKey] = $result;
+        request()->attributes->set(self::REQUEST_MAINTAINED_BY_MEMO_KEY, $memo);
+
+        return $result;
     }
 
     public function maintainers(): BelongsToMany
