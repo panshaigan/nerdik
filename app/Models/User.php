@@ -121,6 +121,43 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference,
     }
 
     /**
+     * Activities this user hosts (created_by).
+     */
+    public function hostedActivities(): HasMany
+    {
+        return $this->hasMany(Activity::class, 'created_by');
+    }
+
+    /**
+     * Activities this user is currently rostered on (non-deleted activity_user rows).
+     */
+    public function participatedActivities(): BelongsToMany
+    {
+        return $this->belongsToMany(Activity::class, 'activity_user')
+            ->withPivot(['is_absent', 'late_minutes', 'familiarity', 'deleted_at'])
+            ->wherePivotNull('deleted_at')
+            ->withTimestamps();
+    }
+
+    /**
+     * Activities this user is currently waitlisted for.
+     */
+    public function waitlistedActivities(): BelongsToMany
+    {
+        return $this->belongsToMany(Activity::class, 'activity_waitlist_entries')
+            ->withPivot(['position', 'familiarity'])
+            ->withTimestamps();
+    }
+
+    /**
+     * Events this user created (organized).
+     */
+    public function createdEvents(): HasMany
+    {
+        return $this->hasMany(Event::class, 'created_by');
+    }
+
+    /**
      * Canonical user identity. The single source of truth for how a user is rendered anywhere in the app.
      */
     public function displayName(): string

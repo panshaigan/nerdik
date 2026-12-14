@@ -7,7 +7,11 @@ use App\Filament\Admin\Resources\Resource;
 use App\Filament\Admin\Resources\Users\Pages\CreateUser;
 use App\Filament\Admin\Resources\Users\Pages\EditUser;
 use App\Filament\Admin\Resources\Users\Pages\ListUsers;
+use App\Filament\Admin\Resources\Users\RelationManagers\CreatedEventsRelationManager;
+use App\Filament\Admin\Resources\Users\RelationManagers\HostedActivitiesRelationManager;
+use App\Filament\Admin\Resources\Users\RelationManagers\ParticipatedActivitiesRelationManager;
 use App\Filament\Admin\Resources\Users\RelationManagers\SentEmailsRelationManager;
+use App\Filament\Admin\Resources\Users\RelationManagers\WaitlistedActivitiesRelationManager;
 use App\Filament\Admin\Resources\Users\Schemas\UserForm;
 use App\Filament\Admin\Resources\Users\Tables\UsersTable;
 use App\Models\User;
@@ -40,6 +44,10 @@ class UserResource extends Resource
     public static function getRelations(): array
     {
         return [
+            HostedActivitiesRelationManager::class,
+            ParticipatedActivitiesRelationManager::class,
+            WaitlistedActivitiesRelationManager::class,
+            CreatedEventsRelationManager::class,
             SentEmailsRelationManager::class,
         ];
     }

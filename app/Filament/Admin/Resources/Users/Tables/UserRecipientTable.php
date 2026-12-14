@@ -34,7 +34,7 @@ final class UserRecipientTable
     /**
      * @return list<Column>
      */
-    public static function columns(): array
+    public static function columns(bool $withActivityAndEventCounts = false): array
     {
         return [
             IdColumn::make(),
@@ -49,6 +49,7 @@ final class UserRecipientTable
                 ->counts('sentEmails')
                 ->label('Sent emails')
                 ->sortable(),
+            ...($withActivityAndEventCounts ? self::activityAndEventCountColumns() : []),
             TextColumn::make('organization.name')
                 ->searchable(),
             IconColumn::make('is_admin')
@@ -78,10 +79,35 @@ final class UserRecipientTable
         ];
     }
 
+    /**
+     * @return list<Column>
+     */
+    public static function activityAndEventCountColumns(): array
+    {
+        return [
+            TextColumn::make('hosted_activities_count')
+                ->counts('hostedActivities')
+                ->label('Hosted')
+                ->sortable(),
+            TextColumn::make('participated_activities_count')
+                ->counts('participatedActivities')
+                ->label('Participated')
+                ->sortable(),
+            TextColumn::make('waitlisted_activities_count')
+                ->counts('waitlistedActivities')
+                ->label('Waitlisted')
+                ->sortable(),
+            TextColumn::make('created_events_count')
+                ->counts('createdEvents')
+                ->label('Events')
+                ->sortable(),
+        ];
+    }
+
     public static function configureForUserResource(Table $table): Table
     {
         return $table
-            ->columns(self::columns())
+            ->columns(self::columns(withActivityAndEventCounts: true))
             ->defaultSort('id', direction: 'desc')
             ->filters([
                 TernaryFilter::make('is_event_organizer'),
