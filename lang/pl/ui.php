@@ -1098,7 +1098,7 @@ return [
         'edit_activity' => 'Edytuj aktywność',
         'create_activity' => 'Utwórz aktywność',
         'form_activity_series' => 'Cykl aktywności',
-        'form_activity_series_optional' => 'Cykl aktywności (opcjonalnie)',
+        'form_activity_series_optional' => 'Cykl aktywności (kampanie/cykliczne)',
         'series_link' => 'Cykl: :name',
         'series_previous' => 'Poprzednia sesja',
         'series_next' => 'Następna sesja',

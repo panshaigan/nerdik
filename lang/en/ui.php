@@ -1098,7 +1098,7 @@ return [
         'edit_activity' => 'Edit activity',
         'create_activity' => 'Create activity',
         'form_activity_series' => 'Activity series',
-        'form_activity_series_optional' => 'Activity series (optional)',
+        'form_activity_series_optional' => 'Activity series (campaigns/recurring)',
         'series_link' => 'Series: :name',
         'series_previous' => 'Previous session',
         'series_next' => 'Next session',
