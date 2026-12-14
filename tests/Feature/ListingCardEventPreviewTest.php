@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Browse\BrowseEvents;
+use App\Livewire\Browse\ListingEventPreviewModal;
 use App\Models\ActivityType;
 use App\Models\Event;
 use App\Models\EventEnrollmentWindow;
@@ -33,7 +34,7 @@ class ListingCardEventPreviewTest extends TestCase
         Livewire::withoutLazyLoading()
             ->actingAs($owner)
             ->test(BrowseEvents::class)
-            ->assertSeeHtml('wire:click="openListingEventPreview('.$eventId.')"')
+            ->assertSeeHtml('$dispatch(\'open-listing-event-preview\', { eventId: '.$eventId.' })')
             ->assertSeeHtml('href="'.route('events.show', $event).'"')
             ->assertDontSeeHtml('data-ui="event-card-link"');
     }
@@ -108,8 +109,8 @@ class ListingCardEventPreviewTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(BrowseEvents::class)
-            ->call('openListingEventPreview', $event->id)
+            ->test(ListingEventPreviewModal::class)
+            ->call('handleOpenListingEventPreview', $event->id)
             ->assertSet('eventPreviewModalOpen', true)
             ->assertSet('previewEventId', $event->id)
             ->assertSee('Unique event preview body for listing modal')
@@ -141,8 +142,8 @@ class ListingCardEventPreviewTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(BrowseEvents::class)
-            ->call('openListingEventPreview', $event->id)
+            ->test(ListingEventPreviewModal::class)
+            ->call('handleOpenListingEventPreview', $event->id)
             ->assertViewHas('previewEventCanProposeActivity', true)
             ->assertViewHas('previewEventProposalTypesPhrase', $fallback)
             ->assertSee($proposeLabel)
@@ -175,8 +176,8 @@ class ListingCardEventPreviewTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(BrowseEvents::class)
-            ->call('openListingEventPreview', $event->id)
+            ->test(ListingEventPreviewModal::class)
+            ->call('handleOpenListingEventPreview', $event->id)
             ->assertViewHas('previewEventProposalTypesPhrase', $rpgNoun)
             ->assertSee($proposeLabel);
     }
@@ -198,8 +199,8 @@ class ListingCardEventPreviewTest extends TestCase
         $proposeLabel = __('ui.events.propose_activity', ['types' => $fallback]);
 
         Livewire::withoutLazyLoading()
-            ->test(BrowseEvents::class)
-            ->call('openListingEventPreview', $event->id)
+            ->test(ListingEventPreviewModal::class)
+            ->call('handleOpenListingEventPreview', $event->id)
             ->assertViewHas('previewEventCanProposeActivity', true)
             ->assertSee($proposeLabel)
             ->assertSeeHtml('data-ui="listing-event-preview-propose-menu"')
@@ -220,8 +221,8 @@ class ListingCardEventPreviewTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(BrowseEvents::class)
-            ->call('openListingEventPreview', $event->id)
+            ->test(ListingEventPreviewModal::class)
+            ->call('handleOpenListingEventPreview', $event->id)
             ->assertViewHas('previewEventCanProposeActivity', false)
             ->assertDontSeeHtml('data-ui="listing-event-preview-propose-menu"');
     }
@@ -241,7 +242,12 @@ class ListingCardEventPreviewTest extends TestCase
                 'only_events' => true,
                 'only_mine' => true,
             ])
-            ->call('openListingEventPreview', $event->id)
+            ->assertSee($event->name);
+
+        Livewire::withoutLazyLoading()
+            ->actingAs($owner)
+            ->test(ListingEventPreviewModal::class)
+            ->call('handleOpenListingEventPreview', $event->id)
             ->assertSet('eventPreviewModalOpen', true)
             ->assertSee('My events preview description')
             ->assertSeeHtml('data-ui="listing-event-preview-modal"')

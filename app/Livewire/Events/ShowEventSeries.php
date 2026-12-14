@@ -2,9 +2,6 @@
 
 namespace App\Livewire\Events;
 
-use App\Domain\ActivityBadges\ActivityBadgeGroupBuilder;
-use App\Livewire\Concerns\WithActivityPreviewModal;
-use App\Livewire\Concerns\WithEventPreviewModal;
 use App\Livewire\Concerns\WithSeriesActivitiesSort;
 use App\Livewire\Concerns\WithSeriesListingPagination;
 use App\Livewire\Concerns\WithSeriesShowPast;
@@ -14,9 +11,7 @@ use App\Models\Activity;
 use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\User;
-use App\Services\ActivityParticipationViewService;
 use App\Services\ActivityPeopleStats;
-use App\Services\EventActivitySignupService;
 use App\Services\EventShowReadCache;
 use App\Services\Tags\TagCategoryStatsService;
 use App\Services\UserInterestService;
@@ -25,7 +20,6 @@ use App\Support\Calendar\CalendarLinks;
 use App\Support\Discussions\DiscussionPostCount;
 use App\Support\Discussions\DiscussionTabLabel;
 use App\Support\Sharing\ShareLinks;
-use App\Support\Ui\BrowseListingCardPresenter;
 use App\Support\Ui\EventListingImageResolver;
 use App\Traits\AuthorizesOwnership;
 use Illuminate\Contracts\View\View;
@@ -41,8 +35,6 @@ class ShowEventSeries extends Component
 {
     use AuthorizesOwnership;
     use Toast;
-    use WithActivityPreviewModal;
-    use WithEventPreviewModal;
     use WithSeriesActivitiesSort;
     use WithSeriesListingPagination;
     use WithSeriesShowPast;
@@ -253,10 +245,6 @@ class ShowEventSeries extends Component
     }
 
     public function render(
-        ActivityParticipationViewService $participationView,
-        ActivityBadgeGroupBuilder $badgeGroupBuilder,
-        EventActivitySignupService $signupService,
-        BrowseListingCardPresenter $listingCardPresenter,
         EventShowReadCache $eventShowReadCache,
         ActivityPeopleStats $activityPeopleStats,
         TagCategoryStatsService $tagCategoryStats,
@@ -395,8 +383,6 @@ class ShowEventSeries extends Component
             'hasUpcomingFollow' => $hasUpcomingFollow,
             'hasUpcomingInterest' => $hasUpcomingInterest,
             'upcomingInterestedPeopleCount' => $upcomingInterestedPeopleCount,
-            ...$this->resolveActivityPreviewViewData($participationView, $badgeGroupBuilder, $signupService),
-            ...$this->resolveEventPreviewViewData($listingCardPresenter),
             'includeEventPreviewModal' => true,
             'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($series)),
         ]);
@@ -496,34 +482,6 @@ class ShowEventSeries extends Component
             'participants_total' => $participantsTotal,
             'participants_unique' => $participantsUnique,
         ];
-    }
-
-    protected function previewEventQuery(int $eventId): Builder
-    {
-        return $this->seriesEventsQuery()
-            ->whereKey($eventId)
-            ->with(Event::listingCardEagerLoad())
-            ->withCount('interestedUsers');
-    }
-
-    protected function previewActivityQuery(int $activityId): Builder
-    {
-        $eventIds = $this->seriesEventsQuery()->pluck('id')->all();
-
-        return Activity::query()
-            ->whereKey($activityId)
-            ->whereHas('slot', fn ($q) => $q->whereIn('event_id', $eventIds))
-            ->with(Activity::listingCardEagerLoad())
-            ->withCount([
-                'participants as participants_count' => fn ($q) => $q->where('is_absent', false),
-                'waitlist',
-                'interestedUsers',
-            ]);
-    }
-
-    protected function useListingCardLocationInActivityPreview(): bool
-    {
-        return true;
     }
 
     private function normalizeTab(?string $value): string

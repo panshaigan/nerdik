@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ParticipationMode;
 use App\Livewire\Browse\BrowseActivities;
+use App\Livewire\Browse\ListingActivityPreviewModal;
 use App\Livewire\Dashboard\Dashboard;
 use App\Models\Activity;
 use App\Models\ActivityUser;
@@ -130,7 +131,7 @@ class ListingCardActivityPreviewTest extends TestCase
         Livewire::withoutLazyLoading()
             ->actingAs($owner)
             ->test(BrowseActivities::class)
-            ->assertSeeHtml('wire:click="openListingActivityPreview('.$activityId.')"')
+            ->assertSeeHtml('$dispatch(\'open-listing-activity-preview\', { activityId: '.$activityId.' })')
             ->assertSeeHtml('href="'.route('activities.show', $activity).'"')
             ->assertDontSeeHtml('data-ui="activity-card-link"');
     }
@@ -167,8 +168,8 @@ class ListingCardActivityPreviewTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(BrowseActivities::class)
-            ->call('openListingActivityPreview', $activity->id)
+            ->test(ListingActivityPreviewModal::class)
+            ->call('handleOpenListingActivityPreview', $activity->id)
             ->assertSet('activityPreviewModalOpen', true)
             ->assertSet('previewActivityId', $activity->id)
             ->assertSee('Unique preview body for listing modal')
@@ -221,8 +222,8 @@ class ListingCardActivityPreviewTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(BrowseActivities::class)
-            ->call('openListingActivityPreview', $activity->id)
+            ->test(ListingActivityPreviewModal::class)
+            ->call('handleOpenListingActivityPreview', $activity->id)
             ->assertSeeHtml('data-ui="event-activity-preview-tab-participation"')
             ->assertSeeHtml('wire:target="joinPreviewActivity"');
     }
@@ -262,8 +263,8 @@ class ListingCardActivityPreviewTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(BrowseActivities::class)
-            ->call('openListingActivityPreview', $activity->id)
+            ->test(ListingActivityPreviewModal::class)
+            ->call('handleOpenListingActivityPreview', $activity->id)
             ->assertDontSeeHtml('data-ui="event-activity-preview-tab-participation"')
             ->assertDontSeeHtml('wire:target="joinPreviewActivity"');
     }
@@ -285,15 +286,15 @@ class ListingCardActivityPreviewTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(BrowseActivities::class)
-            ->call('openListingActivityPreview', $activity->id)
+            ->test(ListingActivityPreviewModal::class)
+            ->call('handleOpenListingActivityPreview', $activity->id)
             ->assertSeeHtml('data-ui="event-activity-preview-tab-participation"')
             ->assertSeeHtml('wire:target="joinPreviewActivity"');
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(Dashboard::class)
-            ->call('openListingActivityPreview', $activity->id)
+            ->test(ListingActivityPreviewModal::class)
+            ->call('handleOpenListingActivityPreview', $activity->id)
             ->assertSeeHtml('data-ui="event-activity-preview-tab-participation"')
             ->assertSeeHtml('wire:target="joinPreviewActivity"');
     }
@@ -313,8 +314,8 @@ class ListingCardActivityPreviewTest extends TestCase
         ]);
 
         Livewire::withoutLazyLoading()
-            ->test(BrowseActivities::class)
-            ->call('openListingActivityPreview', $activity->id)
+            ->test(ListingActivityPreviewModal::class)
+            ->call('handleOpenListingActivityPreview', $activity->id)
             ->assertSeeHtml('data-ui="event-activity-preview-tab-participation"')
             ->assertSeeHtml('data-ui="event-activity-preview-guest-join"')
             ->assertSee(route('login'), false)
@@ -338,8 +339,8 @@ class ListingCardActivityPreviewTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
-            ->test(BrowseActivities::class)
-            ->call('openListingActivityPreview', $activity->id)
+            ->test(ListingActivityPreviewModal::class)
+            ->call('handleOpenListingActivityPreview', $activity->id)
             ->call('joinPreviewActivity')
             ->assertSet('activityPreviewTab', 'participation')
             ->assertSeeHtml('data-ui="event-activity-preview-tab-participation"')
@@ -376,8 +377,8 @@ class ListingCardActivityPreviewTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($owner)
-            ->test(Dashboard::class)
-            ->call('openListingActivityPreview', $activity->id)
+            ->test(ListingActivityPreviewModal::class)
+            ->call('handleOpenListingActivityPreview', $activity->id)
             ->assertSet('activityPreviewModalOpen', true)
             ->assertSee('Dashboard feed preview description');
     }
@@ -401,8 +402,12 @@ class ListingCardActivityPreviewTest extends TestCase
             ->actingAs($owner)
             ->test(Dashboard::class)
             ->assertSee('Draft Dashboard Activity')
-            ->assertDontSeeHtml('data-ui="activity-card-open-details"')
-            ->call('openListingActivityPreview', $activity->id)
+            ->assertDontSeeHtml('data-ui="activity-card-open-details"');
+
+        Livewire::withoutLazyLoading()
+            ->actingAs($owner)
+            ->test(ListingActivityPreviewModal::class)
+            ->call('handleOpenListingActivityPreview', $activity->id)
             ->assertSet('activityPreviewModalOpen', true)
             ->assertSee('Draft preview body for owner modal')
             ->assertSee(__('ui.activities.edit_activity'))

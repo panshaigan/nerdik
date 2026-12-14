@@ -7,7 +7,7 @@ namespace Tests\Feature\Livewire;
 use App\Enums\ParticipationMode;
 use App\Livewire\Activities\ManageActivityForm;
 use App\Livewire\Activities\ShowActivity;
-use App\Livewire\Browse\BrowseActivities;
+use App\Livewire\Browse\ListingActivityPreviewModal;
 use App\Models\Activity;
 use App\Models\ActivityType;
 use App\Models\ActivityUser;
@@ -162,8 +162,8 @@ final class ActivityParticipantsOnlyDescriptionTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($member)
-            ->test(BrowseActivities::class)
-            ->call('openListingActivityPreview', $activity->id)
+            ->test(ListingActivityPreviewModal::class)
+            ->call('handleOpenListingActivityPreview', $activity->id)
             ->call('joinPreviewActivity')
             ->assertSet('participantsInfoModalOpen', true)
             ->assertSet('activityPreviewTab', 'info');

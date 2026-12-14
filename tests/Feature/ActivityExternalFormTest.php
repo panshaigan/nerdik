@@ -7,7 +7,7 @@ namespace Tests\Feature;
 use App\Enums\ParticipationMode;
 use App\Livewire\Activities\ManageActivityForm;
 use App\Livewire\Activities\ShowActivity;
-use App\Livewire\Browse\BrowseActivities;
+use App\Livewire\Browse\ListingActivityPreviewModal;
 use App\Models\Activity;
 use App\Models\ActivityUser;
 use App\Models\ActivityWaitlistEntry;
@@ -185,8 +185,8 @@ final class ActivityExternalFormTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($member)
-            ->test(BrowseActivities::class)
-            ->call('openListingActivityPreview', $activity->id)
+            ->test(ListingActivityPreviewModal::class)
+            ->call('handleOpenListingActivityPreview', $activity->id)
             ->call('joinPreviewActivity')
             ->assertSet('externalFormModalOpen', true);
 
@@ -205,8 +205,8 @@ final class ActivityExternalFormTest extends TestCase
 
         Livewire::withoutLazyLoading()
             ->actingAs($member)
-            ->test(BrowseActivities::class)
-            ->call('openListingActivityPreview', $approvalActivity->id)
+            ->test(ListingActivityPreviewModal::class)
+            ->call('handleOpenListingActivityPreview', $approvalActivity->id)
             ->call('joinPreviewWaitlist')
             ->assertSet('externalFormModalOpen', true);
     }

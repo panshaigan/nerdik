@@ -2,11 +2,8 @@
 
 namespace App\Livewire\Browse;
 
-use App\Domain\ActivityBadges\ActivityBadgeGroupBuilder;
-use App\Livewire\Concerns\WithActivityPreviewModal;
 use App\Livewire\Concerns\WithBrowseListingSort;
 use App\Livewire\Concerns\WithBrowseTagFilter;
-use App\Livewire\Concerns\WithEventPreviewModal;
 use App\Models\Activity;
 use App\Models\ActivityType;
 use App\Models\ActivityUser;
@@ -14,8 +11,6 @@ use App\Models\Event;
 use App\Models\Organization;
 use App\Models\Place;
 use App\Models\Tag;
-use App\Services\ActivityParticipationViewService;
-use App\Services\EventActivitySignupService;
 use App\Services\EventShowReadCache;
 use App\Services\UserInterestService;
 use App\Support\Browse\BrowseListingFilterBag;
@@ -23,7 +18,6 @@ use App\Support\Browse\BrowseListingQuery;
 use App\Support\Browse\BrowseSearchState;
 use App\Support\Browse\BrowseSearchUrl;
 use App\Support\Discussions\DiscussionPostCount;
-use App\Support\Ui\BrowseListingCardPresenter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
@@ -36,10 +30,8 @@ use Mary\Traits\Toast;
 class BrowseEvents extends Component
 {
     use Toast;
-    use WithActivityPreviewModal;
     use WithBrowseListingSort;
     use WithBrowseTagFilter;
-    use WithEventPreviewModal;
     use WithPagination;
 
     #[Url]
@@ -594,10 +586,6 @@ class BrowseEvents extends Component
     }
 
     public function render(
-        ActivityParticipationViewService $participationView,
-        ActivityBadgeGroupBuilder $badgeGroupBuilder,
-        EventActivitySignupService $signupService,
-        BrowseListingCardPresenter $listingCardPresenter,
         EventShowReadCache $eventShowReadCache,
     ) {
         $paginator = $this->map_view
@@ -676,8 +664,6 @@ class BrowseEvents extends Component
                 ->values()
                 ->all(),
             'browseActivityTypeOptions' => $this->browseActivityTypeOptions(),
-            ...$this->resolveActivityPreviewViewData($participationView, $badgeGroupBuilder, $signupService),
-            ...$this->resolveEventPreviewViewData($listingCardPresenter),
             'includeEventPreviewModal' => true,
         ]);
     }

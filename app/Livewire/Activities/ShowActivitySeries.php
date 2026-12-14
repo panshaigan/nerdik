@@ -2,8 +2,6 @@
 
 namespace App\Livewire\Activities;
 
-use App\Domain\ActivityBadges\ActivityBadgeGroupBuilder;
-use App\Livewire\Concerns\WithActivityPreviewModal;
 use App\Livewire\Concerns\WithSeriesActivitiesSort;
 use App\Livewire\Concerns\WithSeriesListingPagination;
 use App\Livewire\Concerns\WithSeriesShowPast;
@@ -12,9 +10,7 @@ use App\Livewire\EntityLinks\ManageEntityLinks;
 use App\Models\Activity;
 use App\Models\ActivitySeries;
 use App\Models\User;
-use App\Services\ActivityParticipationViewService;
 use App\Services\ActivityPeopleStats;
-use App\Services\EventActivitySignupService;
 use App\Services\Tags\TagCategoryStatsService;
 use App\Services\UserInterestService;
 use App\Support\Calendar\CalendarLinks;
@@ -34,7 +30,6 @@ class ShowActivitySeries extends Component
 {
     use AuthorizesOwnership;
     use Toast;
-    use WithActivityPreviewModal;
     use WithSeriesActivitiesSort;
     use WithSeriesListingPagination;
     use WithSeriesShowPast;
@@ -220,9 +215,6 @@ class ShowActivitySeries extends Component
     }
 
     public function render(
-        ActivityParticipationViewService $participationView,
-        ActivityBadgeGroupBuilder $badgeGroupBuilder,
-        EventActivitySignupService $signupService,
         ActivityPeopleStats $activityPeopleStats,
         TagCategoryStatsService $tagCategoryStats,
         ShareLinks $shareLinks,
@@ -306,7 +298,6 @@ class ShowActivitySeries extends Component
             'hasUpcomingInterest' => $hasUpcomingInterest,
             'upcomingInterestedPeopleCount' => $upcomingInterestedPeopleCount,
             'hasPast' => $hasPast,
-            ...$this->resolveActivityPreviewViewData($participationView, $badgeGroupBuilder, $signupService),
             'includeEventPreviewModal' => false,
             'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($series)),
         ]);
@@ -393,23 +384,6 @@ class ShowActivitySeries extends Component
             'participants_total' => $participantsTotal,
             'participants_unique' => $participantsUnique,
         ];
-    }
-
-    protected function previewActivityQuery(int $activityId): Builder
-    {
-        return $this->seriesActivitiesQuery()
-            ->whereKey($activityId)
-            ->with(Activity::listingCardEagerLoad())
-            ->withCount([
-                'participants as participants_count' => fn ($q) => $q->where('is_absent', false),
-                'waitlist',
-                'interestedUsers',
-            ]);
-    }
-
-    protected function useListingCardLocationInActivityPreview(): bool
-    {
-        return true;
     }
 
     private function normalizeTab(?string $value): string

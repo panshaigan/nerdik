@@ -2,16 +2,12 @@
 
 namespace App\Livewire\Browse;
 
-use App\Domain\ActivityBadges\ActivityBadgeGroupBuilder;
-use App\Livewire\Concerns\WithActivityPreviewModal;
 use App\Livewire\Concerns\WithBrowseListingSort;
 use App\Livewire\Concerns\WithBrowseTagFilter;
 use App\Models\Activity;
 use App\Models\ActivityUser;
 use App\Models\Place;
 use App\Models\Tag;
-use App\Services\ActivityParticipationViewService;
-use App\Services\EventActivitySignupService;
 use App\Services\UserInterestService;
 use App\Support\Browse\BrowseFullTextSearch;
 use App\Support\Discussions\DiscussionPostCount;
@@ -23,7 +19,6 @@ use Mary\Traits\Toast;
 class BrowseActivities extends Component
 {
     use Toast;
-    use WithActivityPreviewModal;
     use WithBrowseListingSort;
     use WithBrowseTagFilter;
     use WithPagination;
@@ -99,11 +94,8 @@ class BrowseActivities extends Component
         }
     }
 
-    public function render(
-        ActivityParticipationViewService $participationView,
-        ActivityBadgeGroupBuilder $badgeGroupBuilder,
-        EventActivitySignupService $signupService,
-    ) {
+    public function render()
+    {
         $query = Activity::with(Activity::listingCardEagerLoad())
             ->withCount([
                 'participants as participants_count' => fn ($q) => $q->where('is_absent', false),
@@ -179,13 +171,7 @@ class BrowseActivities extends Component
             'interestedActivityIds' => $interestedActivityIds,
             'participatingActivityIds' => $participatingActivityIds,
             'tags' => Tag::query()->forBrowseSelector($this->tag_ids),
-            ...$this->resolveActivityPreviewViewData($participationView, $badgeGroupBuilder, $signupService),
             'includeEventPreviewModal' => false,
         ]);
-    }
-
-    protected function useListingCardLocationInActivityPreview(): bool
-    {
-        return true;
     }
 }

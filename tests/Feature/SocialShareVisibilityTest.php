@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Livewire\Activities\ShowActivity;
-use App\Livewire\Browse\BrowseActivities;
-use App\Livewire\Browse\BrowseEvents;
+use App\Livewire\Browse\ListingActivityPreviewModal;
+use App\Livewire\Browse\ListingEventPreviewModal;
 use App\Livewire\Events\ShowEvent;
 use App\Models\Activity;
 use App\Models\Event;
@@ -102,8 +102,8 @@ final class SocialShareVisibilityTest extends TestCase
         ]);
 
         Livewire::withoutLazyLoading()
-            ->test(BrowseEvents::class)
-            ->call('openListingEventPreview', $event->id)
+            ->test(ListingEventPreviewModal::class)
+            ->call('handleOpenListingEventPreview', $event->id)
             ->assertSeeHtml('data-ui="share-menu"');
     }
 
@@ -123,8 +123,8 @@ final class SocialShareVisibilityTest extends TestCase
         ]);
 
         Livewire::withoutLazyLoading()
-            ->test(BrowseActivities::class)
-            ->call('openListingActivityPreview', $activity->id)
+            ->test(ListingActivityPreviewModal::class)
+            ->call('handleOpenListingActivityPreview', $activity->id)
             ->assertSeeHtml('data-ui="share-menu"');
     }
 }

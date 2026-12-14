@@ -2,27 +2,21 @@
 
 namespace App\Livewire\Dashboard;
 
-use App\Domain\ActivityBadges\ActivityBadgeGroupBuilder;
 use App\Filament\Admin\Resources\Activities\ActivityResource;
 use App\Filament\Admin\Resources\Events\EventResource;
 use App\Filament\Admin\Resources\Users\UserResource;
-use App\Livewire\Concerns\WithActivityPreviewModal;
-use App\Livewire\Concerns\WithEventPreviewModal;
 use App\Models\Activity;
 use App\Models\ActivityUser;
 use App\Models\Event;
-use App\Services\ActivityParticipationViewService;
 use App\Services\Dashboard\DashboardActionQueueService;
 use App\Services\Dashboard\DashboardFeedPresentationService;
 use App\Services\Dashboard\DashboardGroupsStripService;
 use App\Services\Dashboard\DashboardThisWeekService;
 use App\Services\Dashboard\UpcomingFeedQueryService;
-use App\Services\EventActivitySignupService;
 use App\Services\EventShowReadCache;
 use App\Services\Platform\PlatformStatsService;
 use App\Services\Tags\TagCategoryStatsService;
 use App\Services\UserInterestService;
-use App\Support\Ui\BrowseListingCardPresenter;
 use Carbon\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -35,8 +29,6 @@ use Mary\Traits\Toast;
 class Dashboard extends Component
 {
     use Toast;
-    use WithActivityPreviewModal;
-    use WithEventPreviewModal;
     use WithPagination;
 
     private const GROUPS_PER_PAGE = 8;
@@ -86,10 +78,6 @@ class Dashboard extends Component
     }
 
     public function render(
-        ActivityParticipationViewService $participationView,
-        ActivityBadgeGroupBuilder $badgeGroupBuilder,
-        EventActivitySignupService $signupService,
-        BrowseListingCardPresenter $listingCardPresenter,
         DashboardFeedPresentationService $feedPresentation,
         UpcomingFeedQueryService $upcomingFeedQuery,
         PlatformStatsService $platformStatsService,
@@ -239,8 +227,6 @@ class Dashboard extends Component
             'interestedActivityIds' => $interestedActivityIds,
             'participatingActivityIds' => $participatingActivityIds,
             'participatingEventIds' => $participatingEventIds,
-            ...$this->resolveActivityPreviewViewData($participationView, $badgeGroupBuilder, $signupService),
-            ...$this->resolveEventPreviewViewData($listingCardPresenter),
             'includeEventPreviewModal' => true,
         ]);
     }

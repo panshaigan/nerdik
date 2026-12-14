@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Livewire;
 
+use App\Livewire\Browse\ListingEventPreviewModal;
 use App\Livewire\Dashboard\Dashboard;
 use App\Models\Activity;
 use App\Models\Event;
@@ -74,8 +75,12 @@ class DashboardUserInterestsFeedTest extends TestCase
         Livewire::withoutLazyLoading()
             ->actingAs($viewer)
             ->test(Dashboard::class)
-            ->assertDontSeeHtml('wire:key="'.$listingKey.'"')
-            ->call('openListingEventPreview', $eventId)
+            ->assertDontSeeHtml('wire:key="'.$listingKey.'"');
+
+        Livewire::withoutLazyLoading()
+            ->actingAs($viewer)
+            ->test(ListingEventPreviewModal::class)
+            ->call('handleOpenListingEventPreview', $eventId)
             ->assertSet('eventPreviewModalOpen', true)
             ->assertSeeHtml('data-ui="listing-event-preview-host"')
             ->assertSeeHtml('wire:key="'.$previewKey.'"');

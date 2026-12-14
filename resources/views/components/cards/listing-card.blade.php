@@ -369,18 +369,17 @@
         @else
             <button
                 type="button"
-                wire:click="{{ $d->previewWireMethod }}({{ $d->id }})"
-                wire:loading.attr="disabled"
-                wire:target="{{ $d->previewWireMethod }}({{ $d->id }})"
-                wire:loading.class.delay="cursor-wait"
-                class="absolute inset-0 z-10 block cursor-pointer rounded-2xl bg-transparent"
+                @if ($d->kind === 'activity')
+                    x-on:click="$el.setAttribute('data-loading', 'true'); $dispatch('open-listing-activity-preview', { activityId: {{ $d->id }} })"
+                @else
+                    x-on:click="$el.setAttribute('data-loading', 'true'); $dispatch('open-listing-event-preview', { eventId: {{ $d->id }} })"
+                @endif
+                class="peer absolute inset-0 z-10 block cursor-pointer rounded-2xl bg-transparent motion-reduce:transition-none data-loading:cursor-wait"
                 aria-label="{{ $d->openAriaLabel }}"
                 data-ui="{{ $previewDataUi }}"
             ></button>
             <div
-                wire:loading.delay
-                wire:target="{{ $d->previewWireMethod }}({{ $d->id }})"
-                class="pointer-events-none absolute inset-0 z-[15] flex items-center justify-center rounded-2xl bg-base-100/50 backdrop-blur-[1px]"
+                class="pointer-events-none absolute inset-0 z-[15] flex items-center justify-center rounded-2xl bg-base-100/50 backdrop-blur-[1px] not-peer-data-loading:hidden"
                 aria-live="polite"
                 role="status"
                 data-ui="{{ $previewLoadingDataUi }}"

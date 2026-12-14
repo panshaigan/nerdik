@@ -14,6 +14,8 @@ final class UserReputationStats
 
     public const int MIN_ABSENCES_FOR_WARNING = 3;
 
+    private const string REQUEST_MEMO_KEY = 'nerdik.user_reputation_stats';
+
     public function distinctHostBanCount(User $user): int
     {
         return (int) UserHostBan::query()
@@ -33,8 +35,7 @@ final class UserReputationStats
 
     public function shouldShowWarning(User $user): bool
     {
-        return $this->distinctHostBanCount($user) >= self::MIN_HOSTS_FOR_WARNING
-            || $this->absenceCount($user) >= self::MIN_ABSENCES_FOR_WARNING;
+        return $this->forUser($user)['show_warning'];
     }
 
     /**
@@ -42,14 +43,24 @@ final class UserReputationStats
      */
     public function forUser(User $user): array
     {
+        $userId = (int) $user->id;
+        /** @var array<int, array{ban_count: int, absence_count: int, show_warning: bool}> $memo */
+        $memo = request()->attributes->get(self::REQUEST_MEMO_KEY, []);
+        if (isset($memo[$userId])) {
+            return $memo[$userId];
+        }
+
         $banCount = $this->distinctHostBanCount($user);
         $absenceCount = $this->absenceCount($user);
 
-        return [
+        $memo[$userId] = [
             'ban_count' => $banCount,
             'absence_count' => $absenceCount,
             'show_warning' => $banCount >= self::MIN_HOSTS_FOR_WARNING
                 || $absenceCount >= self::MIN_ABSENCES_FOR_WARNING,
         ];
+        request()->attributes->set(self::REQUEST_MEMO_KEY, $memo);
+
+        return $memo[$userId];
     }
 }

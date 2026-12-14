@@ -209,18 +209,13 @@
                                     <div class="relative px-3 pb-4 sm:px-4 sm:pb-5" data-ui="event-card">
                                         <button
                                             type="button"
-                                            wire:click="openListingEventPreview({{ $editionId }})"
-                                            wire:loading.attr="disabled"
-                                            wire:target="openListingEventPreview({{ $editionId }})"
-                                            wire:loading.class.delay="cursor-wait"
-                                            class="absolute inset-0 z-[1] block cursor-pointer rounded-lg bg-primary/[0.02] ring-inset ring-primary/0 transition duration-200 motion-reduce:transition-none"
+                                            x-on:click="$el.setAttribute('data-loading', 'true'); $dispatch('open-listing-event-preview', { eventId: {{ $editionId }} })"
+                                            class="peer absolute inset-0 z-[1] block cursor-pointer rounded-lg bg-primary/[0.02] ring-inset ring-primary/0 transition duration-200 motion-reduce:transition-none data-loading:cursor-wait"
                                             aria-label="{{ $edition->name }}"
                                             data-ui="event-card-open-preview"
                                         ></button>
                                         <div
-                                            wire:loading.delay
-                                            wire:target="openListingEventPreview({{ $editionId }})"
-                                            class="pointer-events-auto absolute inset-0 z-[15] flex items-center justify-center rounded-xl bg-base-100/60 backdrop-blur-[1px]"
+                                            class="pointer-events-auto absolute inset-0 z-[15] flex items-center justify-center rounded-xl bg-base-100/60 backdrop-blur-[1px] not-peer-data-loading:hidden"
                                             aria-live="polite"
                                             role="status"
                                             data-ui="event-card-preview-loading"
