@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Notifications;
 
+use App\Events\NotificationsCleared;
 use App\Livewire\Notifications\NotificationDropdown;
 use App\Models\Activity;
 use App\Models\ActivityProposal;
@@ -9,6 +10,7 @@ use App\Models\User;
 use App\Notifications\ProposalSubmittedNotification;
 use Database\Factories\DatabaseNotificationFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -102,6 +104,8 @@ class NotificationDropdownTest extends TestCase
 
     public function test_dropdown_clear_all_marks_unread_notifications_and_updates_badge(): void
     {
+        Event::fake([NotificationsCleared::class]);
+
         $user = User::factory()->create();
         $proposal = ActivityProposal::factory()->create()->load(['activity', 'event']);
 
@@ -123,6 +127,11 @@ class NotificationDropdownTest extends TestCase
 
         $this->assertSame(0, $user->fresh()->unreadNotifications()->count());
         $this->assertSame(3, $user->fresh()->notifications()->whereNotNull('read_at')->count());
+
+        Event::assertDispatched(
+            NotificationsCleared::class,
+            fn (NotificationsCleared $event): bool => $event->userId === $user->id
+        );
     }
 
     public function test_dropdown_always_shows_clear_all_footer_even_when_nothing_unread(): void

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Notifications;
 
+use App\Events\NotificationsCleared;
 use App\Livewire\Notifications\NotificationList;
 use App\Models\Activity;
 use App\Models\ActivityProposal;
@@ -11,6 +12,7 @@ use Database\Factories\DatabaseNotificationFactory;
 use Database\Factories\SampleNotificationContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -59,6 +61,8 @@ class DatabaseNotificationFactoryTest extends TestCase
 
     public function test_mark_all_read_marks_notifications_and_dispatches_without_session_status(): void
     {
+        Event::fake([NotificationsCleared::class]);
+
         $user = User::factory()->create();
         $proposal = ActivityProposal::factory()->create()->load(['activity', 'event']);
 
@@ -80,6 +84,11 @@ class DatabaseNotificationFactoryTest extends TestCase
 
         $this->assertSame(0, $user->fresh()->unreadNotifications()->count());
         $this->assertSame(3, $user->fresh()->notifications()->whereNotNull('read_at')->count());
+
+        Event::assertDispatched(
+            NotificationsCleared::class,
+            fn (NotificationsCleared $event): bool => $event->userId === $user->id
+        );
     }
 
     public function test_random_sample_notification_uses_supported_ui_type(): void

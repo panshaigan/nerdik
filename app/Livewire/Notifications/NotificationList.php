@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Notifications;
 
+use App\Services\Notifications\NotificationsClearedBroadcaster;
 use App\Support\Notifications\NotificationListItemPresenter;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
@@ -24,9 +25,13 @@ class NotificationList extends Component
 
     public function markAllRead(): void
     {
-        Auth::user()->unreadNotifications()->update(['read_at' => now()]);
+        $user = Auth::user();
+        $updated = $user->unreadNotifications()->update(['read_at' => now()]);
 
-        $this->success(__('All notifications marked as read.'));
+        if ($updated > 0) {
+            $this->success(__('All notifications marked as read.'));
+            NotificationsClearedBroadcaster::cleared((int) $user->id);
+        }
 
         $this->dispatch('database-notifications-updated', resetPagination: false);
     }
