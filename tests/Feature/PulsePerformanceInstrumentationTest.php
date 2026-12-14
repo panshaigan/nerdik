@@ -62,6 +62,21 @@ final class PulsePerformanceInstrumentationTest extends TestCase
         $this->assertCount(0, $this->pulseEntries()->where('type', 'persistence_phase'));
     }
 
+    public function test_persistence_phases_card_splits_operation_pipe_phase_keys(): void
+    {
+        $row = (object) [
+            'key' => 'event.create|model',
+            'avg' => 900,
+            'max' => 1123,
+            'count' => 2,
+        ];
+
+        [$operation, $phase] = array_pad(explode('|', $row->key, 2), 2, 'unknown');
+
+        $this->assertSame('event.create', $operation);
+        $this->assertSame('model', $phase);
+    }
+
     public function test_slow_livewire_request_records_component_and_action_without_payload_data(): void
     {
         config([

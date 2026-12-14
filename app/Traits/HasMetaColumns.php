@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -12,20 +13,23 @@ use Illuminate\Support\Facades\Schema;
  */
 trait HasMetaColumns
 {
+    /** @var array<string, array<string, true>> */
+    private static array $metaColumnPresence = [];
+
     public static function bootHasMetaColumns(): void
     {
-        static::creating(function ($model) {
-            if (auth()->check() && Schema::hasColumn($model->getTable(), 'created_by') && empty($model->created_by)) {
+        static::creating(function (Model $model): void {
+            if (auth()->check() && empty($model->created_by) && self::metaTableHasColumn($model, 'created_by')) {
                 $model->created_by = auth()->id();
             }
         });
 
-        static::updating(function ($model) {
-            if (auth()->check() && Schema::hasColumn($model->getTable(), 'updated_by')) {
+        static::updating(function (Model $model): void {
+            if (auth()->check() && self::metaTableHasColumn($model, 'updated_by')) {
                 $model->updated_by = auth()->id();
             }
             // When SoftDeletes runs delete(), it does an update with deleted_at set
-            if (auth()->check() && Schema::hasColumn($model->getTable(), 'deleted_by') && $model->isDirty('deleted_at')) {
+            if (auth()->check() && self::metaTableHasColumn($model, 'deleted_by') && $model->isDirty('deleted_at')) {
                 $model->deleted_by = auth()->id();
             }
         });
@@ -44,5 +48,19 @@ trait HasMetaColumns
     public function deleter()
     {
         return $this->belongsTo(User::class, 'deleted_by');
+    }
+
+    private static function metaTableHasColumn(Model $model, string $column): bool
+    {
+        $table = $model->getTable();
+
+        if (! isset(self::$metaColumnPresence[$table])) {
+            self::$metaColumnPresence[$table] = array_fill_keys(
+                Schema::getColumnListing($table),
+                true,
+            );
+        }
+
+        return isset(self::$metaColumnPresence[$table][$column]);
     }
 }

@@ -762,6 +762,7 @@ class ManageEventForm extends Component
             if ($this->editingEventId !== null) {
                 $event = Event::query()->findOrFail($this->editingEventId);
                 $this->authorizeCreatedBy($event);
+                $timing->checkpoint('authorization');
                 $event->update($validated);
                 $timing->checkpoint('model');
                 $this->syncEventPlaces($event, $placeIds, $this->new_places, $locationResolver);
@@ -785,6 +786,7 @@ class ManageEventForm extends Component
                 ? Event::query()->find($this->duplicateSlotsFromEventId)
                 : null;
             $validated['created_by'] = $this->ownerIdForNewEvent();
+            $timing->checkpoint('authorization');
 
             $event = Event::create($validated);
             $timing->checkpoint('model');

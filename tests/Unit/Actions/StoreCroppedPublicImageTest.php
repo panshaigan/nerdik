@@ -31,6 +31,22 @@ final class StoreCroppedPublicImageTest extends TestCase
     }
 
     #[Test]
+    public function it_accepts_already_sized_crops_without_failing(): void
+    {
+        Storage::fake('public');
+
+        $path = app(StoreCroppedPublicImage::class)(
+            'covers/already-sized.webp',
+            UploadedFile::fake()->image('crop.jpg', 1280, 720),
+            1280,
+            720,
+        );
+
+        $this->assertSame('covers/already-sized.webp', $path);
+        Storage::disk('public')->assertExists('covers/already-sized.webp');
+    }
+
+    #[Test]
     public function it_throws_when_public_disk_write_fails(): void
     {
         $disk = \Mockery::mock(Filesystem::class);

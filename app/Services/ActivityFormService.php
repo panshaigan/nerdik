@@ -97,6 +97,7 @@ class ActivityFormService
                     ]);
                 }
             }
+            $timing->checkpoint('slot_fit');
             $activity->update($payload);
             if ($participationModeChanged || $lotteryDrawHoursChanged) {
                 ActivityLotteryDraw::query()->where('activity_id', $activity->id)->delete();

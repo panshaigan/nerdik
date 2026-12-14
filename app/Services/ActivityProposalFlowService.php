@@ -36,7 +36,8 @@ class ActivityProposalFlowService
 
         $managers = app(EventMaintainerService::class)->managingUsers($event);
         foreach ($managers as $manager) {
-            Notification::sendNow($manager, new ProposalSubmittedNotification($proposal));
+            // Respect ShouldQueue on ProposalSubmittedNotification — sendNow forced sync mail/db work into saves.
+            Notification::send($manager, new ProposalSubmittedNotification($proposal));
         }
     }
 

@@ -26,7 +26,11 @@ final class StoreCroppedPublicImage
         int $width,
         int $height,
     ): string {
-        $image = $this->manager->read($file->getRealPath())->cover($width, $height);
+        $image = $this->manager->read($file->getRealPath());
+        // Client cropper usually already emits the target size; skip a second cover pass when possible.
+        if ($image->width() !== $width || $image->height() !== $height) {
+            $image = $image->cover($width, $height);
+        }
         $encoded = $image->toWebp(self::WEBP_QUALITY);
 
         $written = Storage::disk('public')->put($relativePath, $encoded->toString(), [
