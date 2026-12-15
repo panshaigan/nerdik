@@ -111,7 +111,8 @@ class ProposalDiscussionNotification extends Notification
             DiscussionNotificationReason::Mention => __('ui.discussions.toast_mention', [
                 'actor' => $this->actor->displayName(),
             ]),
-            DiscussionNotificationReason::Reply => __('ui.proposals.discussion_message_toast', [
+            DiscussionNotificationReason::Reply,
+            DiscussionNotificationReason::NewPost => __('ui.proposals.discussion_message_toast', [
                 'actor' => $this->actor->displayName(),
             ]),
         };

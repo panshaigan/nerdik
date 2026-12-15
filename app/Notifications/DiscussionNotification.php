@@ -124,6 +124,10 @@ class DiscussionNotification extends Notification implements ShouldQueue, Should
                 'actor' => $this->actor->displayName(),
                 'subject' => $subjectLabel,
             ]),
+            DiscussionNotificationReason::NewPost => __('ui.discussions.mail_new_post_subject', [
+                'actor' => $this->actor->displayName(),
+                'subject' => $subjectLabel,
+            ]),
         };
     }
 
@@ -136,6 +140,9 @@ class DiscussionNotification extends Notification implements ShouldQueue, Should
             DiscussionNotificationReason::Mention => __('ui.discussions.mail_mention_intro', [
                 'actor' => $this->actor->displayName(),
             ]),
+            DiscussionNotificationReason::NewPost => __('ui.discussions.mail_new_post_intro', [
+                'actor' => $this->actor->displayName(),
+            ]),
         };
     }
 
@@ -146,6 +153,9 @@ class DiscussionNotification extends Notification implements ShouldQueue, Should
                 'actor' => $this->actor->displayName(),
             ]),
             DiscussionNotificationReason::Mention => __('ui.discussions.toast_mention', [
+                'actor' => $this->actor->displayName(),
+            ]),
+            DiscussionNotificationReason::NewPost => __('ui.discussions.toast_new_post', [
                 'actor' => $this->actor->displayName(),
             ]),
         };

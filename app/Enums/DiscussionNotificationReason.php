@@ -8,4 +8,5 @@ enum DiscussionNotificationReason: string
 {
     case Reply = 'reply';
     case Mention = 'mention';
+    case NewPost = 'new_post';
 }

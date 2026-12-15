@@ -6,8 +6,10 @@ namespace App\Services\Discussions;
 
 use App\Enums\DiscussionMentionKind;
 use App\Enums\DiscussionNotificationReason;
+use App\Models\Activity;
 use App\Models\ActivityProposal;
 use App\Models\DiscussionPost;
+use App\Models\Group;
 use App\Models\User;
 use App\Notifications\DiscussionNotification;
 use App\Notifications\ProposalDiscussionNotification;
@@ -63,6 +65,11 @@ final class DiscussionNotificationDispatcher
         /** @var Collection<int, DiscussionNotificationReason> $recipients */
         $recipients = collect();
 
+        $ownerId = $this->subjectOwnerUserId($subject);
+        if ($ownerId > 0 && $ownerId !== (int) $actor->id) {
+            $recipients->put($ownerId, DiscussionNotificationReason::NewPost);
+        }
+
         if ($includeReply && $post->replyTo !== null) {
             $parentAuthorId = (int) $post->replyTo->user_id;
             if ($parentAuthorId > 0 && $parentAuthorId !== (int) $actor->id) {
@@ -103,6 +110,15 @@ final class DiscussionNotificationDispatcher
 
             return $user instanceof User && $this->access->canViewPost($post, $user);
         });
+    }
+
+    private function subjectOwnerUserId(Model $subject): int
+    {
+        if ($subject instanceof Activity || $subject instanceof Group) {
+            return (int) ($subject->created_by ?? 0);
+        }
+
+        return 0;
     }
 
     /**
