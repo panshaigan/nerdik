@@ -144,6 +144,10 @@
                                 </div>
                             @endif
                         @endif
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'activity-series-tab-activities-loading',
+                        ])
                     @endif
                 </x-tab>
 
@@ -166,6 +170,10 @@
                                 @endforeach
                             </ul>
                         @endif
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'activity-series-tab-hosts-loading',
+                        ])
                     @endif
                 </x-tab>
 
@@ -238,6 +246,10 @@
                                 />
                             </div>
                         @endunless
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'activity-series-tab-stats-loading',
+                        ])
                     @endif
                 </x-tab>
 
@@ -249,6 +261,10 @@
                             :focus-post-id="$post"
                             wire:key="activity-series-discussion-{{ $series->id }}"
                         />
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'activity-series-tab-discussion-loading',
+                        ])
                     @endif
                 </x-tab>
             </x-ui.tabs-with-toolbar>

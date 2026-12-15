@@ -102,6 +102,7 @@
                     </div>
                 </x-slot:toolbar>
                 <x-tab name="events" :label="__('ui.event_series.tab_events')" class="p-4 sm:p-6" data-ui="event-series-tab-events" icon="o-calendar-days">
+                    @if (in_array('events', $mountedTabs, true))
                     @include('livewire.partials.series-show-past-toggle', [
                         'hasPast' => $hasPast,
                         'showPast' => $showPast,
@@ -292,6 +293,11 @@
                             </div>
                         @endif
                     @endif
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'event-series-tab-events-loading',
+                        ])
+                    @endif
                 </x-tab>
 
                 <x-tab name="hosts" :label="__('ui.event_series.tab_hosts')" class="p-4 sm:p-6" data-ui="event-series-tab-hosts" icon="o-users">
@@ -313,6 +319,10 @@
                                 @endforeach
                             </ul>
                         @endif
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'event-series-tab-hosts-loading',
+                        ])
                     @endif
                 </x-tab>
 
@@ -358,6 +368,10 @@
                                 </div>
                             @endif
                         @endif
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'event-series-tab-activities-loading',
+                        ])
                     @endif
                 </x-tab>
 
@@ -438,6 +452,10 @@
                                 />
                             </div>
                         @endunless
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'event-series-tab-stats-loading',
+                        ])
                     @endif
                 </x-tab>
 
@@ -449,6 +467,10 @@
                             :focus-post-id="$post"
                             wire:key="event-series-discussion-{{ $series->id }}"
                         />
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'event-series-tab-discussion-loading',
+                        ])
                     @endif
                 </x-tab>
             </x-ui.tabs-with-toolbar>
