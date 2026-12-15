@@ -9,6 +9,7 @@ use App\Models\Activity;
 use App\Models\Event;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Js;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -246,7 +247,7 @@ class DashboardTimelineFeedTest extends TestCase
             ->assertSee('Lazy Open Month Event')
             ->assertDontSee('Lazy Closed Month Event')
             ->assertSeeHtml('data-ui="dashboard-feed-group-heading-'.$closedKey.'"')
-            ->assertSeeHtml('$wire.openMonthGroup('.\Illuminate\Support\Js::from($closedKey)->toHtml().')')
+            ->assertSeeHtml('$wire.openMonthGroup('.Js::from($closedKey)->toHtml().')')
             ->assertDontSeeHtml('@js(')
             ->call('openMonthGroup', $closedKey)
             ->assertSee('Lazy Closed Month Event')
