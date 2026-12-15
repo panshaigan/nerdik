@@ -103,136 +103,142 @@
                 </x-slot:toolbar>
 
                 <x-tab name="activities" :label="__('ui.activity_series.tab_activities')" class="p-4 sm:p-6" data-ui="activity-series-tab-activities" icon="o-puzzle-piece">
-                    @include('livewire.partials.series-show-past-toggle', [
-                        'hasPast' => $hasPast,
-                        'showPast' => $showPast,
-                        'dataUi' => 'activity-series-show-past',
-                        'showLabel' => __('ui.activity_series.show_past'),
-                        'hideLabel' => __('ui.activity_series.hide_past'),
-                    ])
-                    @if ($activities->isEmpty())
-                        <p class="text-base-content/70">{{ __('ui.activity_series.empty_activities') }}</p>
-                    @else
-                        <div class="mb-4">
-                            @include('livewire.partials.listing-sort-controls', [
-                                'sortIdPrefix' => 'activity-series-activities',
-                                'fields' => ['date', 'host', 'name'],
-                            ])
-                        </div>
-                        <div
-                            class="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6"
-                            data-ui="activity-series-activities-list"
-                        >
-                            @foreach ($activities as $activity)
-                                <div wire:key="series-activity-{{ $activity->id }}" class="min-w-0">
-                                    <x-cards.listing-card
-                                        :listing="$activity"
-                                        :interested-ids="$interestedActivityIds"
-                                        :return-url="$browsingReturnUrl"
-                                        :is-past="$showPast && $activity->hasEnded()"
-                                    />
-                                </div>
-                            @endforeach
-                        </div>
-                        @if ($activities->hasPages())
-                            <div
-                                class="ui-browse-events-pagination mx-auto mt-6 max-w-5xl rounded-xl p-4"
-                                data-ui="activity-series-activities-pagination"
-                            >
-                                {{ $activities->links() }}
+                    @if (in_array('activities', $mountedTabs, true))
+                        @include('livewire.partials.series-show-past-toggle', [
+                            'hasPast' => $hasPast,
+                            'showPast' => $showPast,
+                            'dataUi' => 'activity-series-show-past',
+                            'showLabel' => __('ui.activity_series.show_past'),
+                            'hideLabel' => __('ui.activity_series.hide_past'),
+                        ])
+                        @if ($activities->isEmpty())
+                            <p class="text-base-content/70">{{ __('ui.activity_series.empty_activities') }}</p>
+                        @else
+                            <div class="mb-4">
+                                @include('livewire.partials.listing-sort-controls', [
+                                    'sortIdPrefix' => 'activity-series-activities',
+                                    'fields' => ['date', 'host', 'name'],
+                                ])
                             </div>
+                            <div
+                                class="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6"
+                                data-ui="activity-series-activities-list"
+                            >
+                                @foreach ($activities as $activity)
+                                    <div wire:key="series-activity-{{ $activity->id }}" class="min-w-0">
+                                        <x-cards.listing-card
+                                            :listing="$activity"
+                                            :interested-ids="$interestedActivityIds"
+                                            :return-url="$browsingReturnUrl"
+                                            :is-past="$showPast && $activity->hasEnded()"
+                                        />
+                                    </div>
+                                @endforeach
+                            </div>
+                            @if ($activities->hasPages())
+                                <div
+                                    class="ui-browse-events-pagination mx-auto mt-6 max-w-5xl rounded-xl p-4"
+                                    data-ui="activity-series-activities-pagination"
+                                >
+                                    {{ $activities->links() }}
+                                </div>
+                            @endif
                         @endif
                     @endif
                 </x-tab>
 
                 <x-tab name="hosts" :label="__('ui.activity_series.tab_hosts')" class="p-4 sm:p-6" data-ui="activity-series-tab-hosts" icon="o-users">
-                    @if ($hosts === [])
-                        <p class="text-base-content/70">{{ __('ui.activity_series.empty_hosts') }}</p>
-                    @else
-                        <ul
-                            class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
-                            data-ui="activity-series-hosts-list"
-                        >
-                            @foreach ($hosts as $host)
-                                <li class="min-w-0" data-ui="activity-series-host">
-                                    <livewire:activities.user-badge-contact
-                                        :user="$host['user']"
-                                        :key="'activity-series-host-user-'.$host['user']->id"
-                                    />
-                                </li>
-                            @endforeach
-                        </ul>
+                    @if (in_array('hosts', $mountedTabs, true))
+                        @if ($hosts === [])
+                            <p class="text-base-content/70">{{ __('ui.activity_series.empty_hosts') }}</p>
+                        @else
+                            <ul
+                                class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                                data-ui="activity-series-hosts-list"
+                            >
+                                @foreach ($hosts as $host)
+                                    <li class="min-w-0" data-ui="activity-series-host">
+                                        <livewire:activities.user-badge-contact
+                                            :user="$host['user']"
+                                            :key="'activity-series-host-user-'.$host['user']->id"
+                                        />
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
                     @endif
                 </x-tab>
 
                 <x-tab name="stats" :label="__('ui.activity_series.tab_stats')" class="p-4 sm:p-6" data-ui="activity-series-tab-stats" icon="o-chart-bar">
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" data-ui="activity-series-stats">
-                        <div class="ui-activity-show-info-panel ui-activity-show-stat-panel flex items-center rounded-2xl">
-                            <x-stat
-                                title="{{ __('ui.activity_series.stats_sessions') }}"
-                                value="{{ $stats['sessions_count'] }}"
-                                icon="o-puzzle-piece"
-                                class="ui-stat-embed ui-activity-show-stat"
-                            />
-                        </div>
-                        <div class="ui-activity-show-info-panel ui-activity-show-stat-panel flex items-center rounded-2xl">
-                            <x-stat
-                                title="{{ __('ui.activity_series.stats_upcoming') }}"
-                                value="{{ $stats['upcoming_count'] }}"
-                                icon="o-arrow-right"
-                                class="ui-stat-embed ui-activity-show-stat"
-                            />
-                        </div>
-                        <div class="ui-activity-show-info-panel ui-activity-show-stat-panel flex items-center rounded-2xl">
-                            <x-stat
-                                title="{{ __('ui.activity_series.stats_past') }}"
-                                value="{{ $stats['past_count'] }}"
-                                icon="o-clock"
-                                class="ui-stat-embed ui-activity-show-stat"
-                            />
-                        </div>
-                        <div class="ui-activity-show-info-panel ui-activity-show-stat-panel flex items-center rounded-2xl">
-                            <x-stat
-                                title="{{ __('ui.activity_series.stats_cancelled') }}"
-                                value="{{ $stats['cancelled_count'] }}"
-                                icon="o-x-circle"
-                                class="ui-stat-embed ui-activity-show-stat"
-                            />
-                        </div>
-                        <div class="ui-activity-show-info-panel ui-activity-show-stat-panel flex items-center rounded-2xl">
-                            <div class="ui-stat-embed ui-activity-show-stat relative w-full px-5 py-4">
-                                <div class="flex items-start justify-between gap-2">
-                                    <div class="text-sm text-base-content/70">{{ __('ui.activity_series.stats_participants') }}</div>
-                                    <x-popover class="shrink-0 transition-none" position="top" offset="8">
-                                        <x-slot:trigger>
-                                            <x-icon
-                                                name="o-information-circle"
-                                                class="h-4 w-4 text-base-content/50"
-                                            />
-                                        </x-slot:trigger>
-                                        <x-slot:content class="!w-72 max-w-[min(18rem,calc(100vw-2rem))] whitespace-normal text-sm text-base-content">
-                                            {{ __('ui.activity_series.stats_participants_hint') }}
-                                        </x-slot:content>
-                                    </x-popover>
-                                </div>
-                                <div class="mt-1 flex items-center gap-2 text-2xl font-semibold">
-                                    <x-icon name="o-users" class="h-6 w-6 shrink-0 opacity-70" />
-                                    <span>{{ $stats['participants_unique'] }}/{{ $stats['participants_total'] }}</span>
+                    @if (in_array('stats', $mountedTabs, true) && is_array($stats))
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" data-ui="activity-series-stats">
+                            <div class="ui-activity-show-info-panel ui-activity-show-stat-panel flex items-center rounded-2xl">
+                                <x-stat
+                                    title="{{ __('ui.activity_series.stats_sessions') }}"
+                                    value="{{ $stats['sessions_count'] }}"
+                                    icon="o-puzzle-piece"
+                                    class="ui-stat-embed ui-activity-show-stat"
+                                />
+                            </div>
+                            <div class="ui-activity-show-info-panel ui-activity-show-stat-panel flex items-center rounded-2xl">
+                                <x-stat
+                                    title="{{ __('ui.activity_series.stats_upcoming') }}"
+                                    value="{{ $stats['upcoming_count'] }}"
+                                    icon="o-arrow-right"
+                                    class="ui-stat-embed ui-activity-show-stat"
+                                />
+                            </div>
+                            <div class="ui-activity-show-info-panel ui-activity-show-stat-panel flex items-center rounded-2xl">
+                                <x-stat
+                                    title="{{ __('ui.activity_series.stats_past') }}"
+                                    value="{{ $stats['past_count'] }}"
+                                    icon="o-clock"
+                                    class="ui-stat-embed ui-activity-show-stat"
+                                />
+                            </div>
+                            <div class="ui-activity-show-info-panel ui-activity-show-stat-panel flex items-center rounded-2xl">
+                                <x-stat
+                                    title="{{ __('ui.activity_series.stats_cancelled') }}"
+                                    value="{{ $stats['cancelled_count'] }}"
+                                    icon="o-x-circle"
+                                    class="ui-stat-embed ui-activity-show-stat"
+                                />
+                            </div>
+                            <div class="ui-activity-show-info-panel ui-activity-show-stat-panel flex items-center rounded-2xl">
+                                <div class="ui-stat-embed ui-activity-show-stat relative w-full px-5 py-4">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="text-sm text-base-content/70">{{ __('ui.activity_series.stats_participants') }}</div>
+                                        <x-popover class="shrink-0 transition-none" position="top" offset="8">
+                                            <x-slot:trigger>
+                                                <x-icon
+                                                    name="o-information-circle"
+                                                    class="h-4 w-4 text-base-content/50"
+                                                />
+                                            </x-slot:trigger>
+                                            <x-slot:content class="!w-72 max-w-[min(18rem,calc(100vw-2rem))] whitespace-normal text-sm text-base-content">
+                                                {{ __('ui.activity_series.stats_participants_hint') }}
+                                            </x-slot:content>
+                                        </x-popover>
+                                    </div>
+                                    <div class="mt-1 flex items-center gap-2 text-2xl font-semibold">
+                                        <x-icon name="o-users" class="h-6 w-6 shrink-0 opacity-70" />
+                                        <span>{{ $stats['participants_unique'] }}/{{ $stats['participants_total'] }}</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    @unless ($tagStats->isEmpty())
-                        <div class="ui-activity-show-info-panel mt-4 rounded-2xl p-4 sm:p-5">
-                            <x-ui.tag-category-stats
-                                :stats="$tagStats"
-                                :heading="__('ui.tag_stats.heading')"
-                                variant="rich"
-                                surface="activity-series-tag-stats"
-                            />
-                        </div>
-                    @endunless
+                        @unless ($tagStats->isEmpty())
+                            <div class="ui-activity-show-info-panel mt-4 rounded-2xl p-4 sm:p-5">
+                                <x-ui.tag-category-stats
+                                    :stats="$tagStats"
+                                    :heading="__('ui.tag_stats.heading')"
+                                    variant="rich"
+                                    surface="activity-series-tag-stats"
+                                />
+                            </div>
+                        @endunless
+                    @endif
                 </x-tab>
 
                 <x-tab name="discussion" :label="$discussionTabLabel" class="!p-0" data-ui="activity-series-tab-discussion" icon="o-chat-bubble-left-right">

@@ -164,6 +164,10 @@ class EventSeriesTest extends TestCase
             ->assertSeeHtml('data-ui="event-series-edition-stats"')
             ->assertSeeHtml('data-ui="event-card-open-preview"')
             ->assertSeeHtml('data-ui="event-series-show-follow"')
+            ->assertViewHas('stats', null)
+            ->assertDontSee(__('ui.event_series.stats_editions'), false)
+            ->set('tab', 'stats')
+            ->assertViewHas('stats', fn ($stats): bool => is_array($stats))
             ->assertSee(__('ui.event_series.stats_editions'), false)
             ->assertSee(__('ui.event_series.stats_activities'), false)
             ->assertSee(__('ui.event_series.stats_participants'), false)
@@ -634,15 +638,16 @@ class EventSeriesTest extends TestCase
         ]);
 
         Livewire::test(ShowEventSeries::class, ['eventSeries' => $series])
-            ->assertViewHas('stats', function (array $stats): bool {
-                return $stats['participants_unique'] === 2
-                    && $stats['participants_total'] === 2;
-            })
             ->assertViewHas('eventStatsById', function (array $eventStatsById) use ($event): bool {
                 $edition = $eventStatsById[(int) $event->id] ?? null;
 
                 return is_array($edition)
                     && $edition['confirmed_participants'] === 2;
+            })
+            ->set('tab', 'stats')
+            ->assertViewHas('stats', function (array $stats): bool {
+                return $stats['participants_unique'] === 2
+                    && $stats['participants_total'] === 2;
             });
     }
 

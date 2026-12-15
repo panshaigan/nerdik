@@ -60,6 +60,7 @@ final class SeriesTagStatsTest extends TestCase
 
         Livewire::actingAs($owner)
             ->test(ShowEventSeries::class, ['eventSeries' => $series])
+            ->set('tab', 'stats')
             ->assertViewHas('tagStats', function (TagCategoryStats $stats): bool {
                 return ($stats->forCategory(TagCategory::KEY_GAME)[0]['label'] ?? null) === 'Event Series Game'
                     && ($stats->forCategory(TagCategory::KEY_GAME)[0]['count'] ?? null) === 1;
@@ -86,6 +87,7 @@ final class SeriesTagStatsTest extends TestCase
 
         Livewire::actingAs($owner)
             ->test(ShowActivitySeries::class, ['activitySeries' => $series])
+            ->set('tab', 'stats')
             ->assertViewHas('tagStats', function (TagCategoryStats $stats): bool {
                 return ($stats->forCategory(TagCategory::KEY_GAME)[0]['label'] ?? null) === 'Activity Series Game';
             });

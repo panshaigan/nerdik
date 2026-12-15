@@ -13,6 +13,7 @@ use App\Models\EventSeries;
 use App\Models\User;
 use App\Services\ActivityPeopleStats;
 use App\Services\EventShowReadCache;
+use App\Services\Tags\TagCategoryStats;
 use App\Services\Tags\TagCategoryStatsService;
 use App\Services\UserInterestService;
 use App\Support\Browse\BrowseSearchUrl;
@@ -22,8 +23,10 @@ use App\Support\Discussions\DiscussionTabLabel;
 use App\Support\Sharing\ShareLinks;
 use App\Support\Ui\EventListingImageResolver;
 use App\Traits\AuthorizesOwnership;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
@@ -114,7 +117,7 @@ class ShowEventSeries extends Component
 
     public function toggleActivityInterest(int $activityId, UserInterestService $interests): void
     {
-        $activity = $this->previewActivityQuery($activityId)->firstOrFail();
+        $activity = $this->seriesEditionActivityQuery($activityId)->firstOrFail();
         $user = Auth::user();
         abort_unless($user !== null, 403);
 
@@ -256,106 +259,147 @@ class ShowEventSeries extends Component
         abort_unless($series->isVisibleTo(auth()->user()), 404);
         $series->load('links');
 
-        /** @var Collection<int, Event> $allEvents */
-        $allEvents = $this->seriesEventsQuery()
-            ->with(Event::listingCardEagerLoad())
-            ->orderBy('starts_at')
-            ->orderBy('id')
-            ->get();
+        $user = Auth::user();
+        $needsEvents = $this->seriesTabMounted('events');
+        $needsActivities = $this->seriesTabMounted('activities');
+        $needsHosts = $this->seriesTabMounted('hosts');
+        $needsStats = $this->seriesTabMounted('stats');
 
-        $eventsListQuery = $this->seriesEventsQuery()
-            ->with(Event::listingCardEagerLoad())
-            ->orderBy('starts_at')
-            ->orderBy('id');
-        if (! $this->showPast) {
-            $eventsListQuery->notEnded();
-        }
-        $events = $eventsListQuery->paginate(
-            $this->seriesListingsPerPage(),
-            pageName: $this->seriesEventsPageName(),
-        );
-
-        $allActivities = $this->seriesEditionActivities($allEvents);
-
-        $activitiesListQuery = $this->seriesEditionActivitiesQuery($allEvents)
-            ->with(Activity::listingCardEagerLoad())
-            ->withCount([
-                'participants as participants_count' => fn ($q) => $q->where('is_absent', false),
-                'waitlist',
-                'interestedUsers',
-            ]);
-        $this->applySeriesActivitySort($activitiesListQuery);
-        if (! $this->showPast) {
-            $activitiesListQuery->notEnded();
-        }
-        $activities = $activitiesListQuery->paginate(
-            $this->seriesListingsPerPage(),
-            pageName: $this->seriesActivitiesPageName(),
-        );
-        $hosts = $this->uniqueActivityHosts($allActivities);
-        $stats = $this->seriesStats($allEvents, $allActivities, $activityPeopleStats);
-        $tagStats = $tagCategoryStats->forEventSeries(
-            $series,
-            (int) config('tag-stats.per_category.series', 5),
-        );
-
-        $seriesEventIds = $allEvents->pluck('id')->all();
-        $hasPastActivitiesOnEditions = $seriesEventIds !== []
-            && Activity::query()
-                ->whereHas('slot', fn (Builder $q) => $q->whereIn('event_id', $seriesEventIds))
-                ->ended()
-                ->exists();
-        $hasPast = $this->seriesEventsQuery()->ended()->exists() || $hasPastActivitiesOnEditions;
-
+        $events = $this->emptySeriesPaginator($this->seriesEventsPageName());
         $eventStatsById = [];
         $eventCoverPicturesById = [];
         $eventTileMetaById = [];
-        foreach ($events as $event) {
-            $eventId = (int) $event->id;
-            [$confirmedActivities, $confirmedParticipants, $availablePlaces] = $eventShowReadCache->programmeStats($eventId);
-            $eventStatsById[$eventId] = [
-                'confirmed_activities' => $confirmedActivities,
-                'confirmed_participants' => $confirmedParticipants,
-                'available_places_label' => $availablePlaces === null ? '∞' : (string) $availablePlaces,
-                'interested_people_count' => $eventShowReadCache->eventInterestedCount($eventId),
-            ];
-            $coverPicture = $eventListingImageResolver->resolve($event);
-            if ($coverPicture->hasDisplayableImage()) {
-                $eventCoverPicturesById[$eventId] = $coverPicture;
+        $interestedEventIds = [];
+
+        if ($needsEvents) {
+            $events = $this->seriesEventsQuery()
+                ->with($this->seriesEditionEagerLoad())
+                ->withCount('interestedUsers')
+                ->orderBy('starts_at')
+                ->orderBy('id');
+            if (! $this->showPast) {
+                $events->notEnded();
             }
-            $eventTileMetaById[$eventId] = [
-                'time_summary' => format_date_range_compact($event->starts_at, $event->ends_at),
-                'location_summary' => $event->compactPlaceSummary(),
-                'location_places' => BrowseSearchUrl::eventPlaceLinks($event),
-                'details_url' => route('events.show', $event),
-                'edit_url' => url_with_return(route('events.edit', $event), route('event-series.show', $series)),
-                'can_edit' => auth()->user()?->canModifyEntity($event) ?? false,
-            ];
+            $events = $events->paginate(
+                $this->seriesListingsPerPage(),
+                pageName: $this->seriesEventsPageName(),
+            );
+
+            $pageEventIds = collect($events->items())
+                ->map(static fn (Event $event): int => (int) $event->id)
+                ->all();
+            $programmeStatsById = $eventShowReadCache->programmeStatsForEventIds($pageEventIds);
+
+            foreach ($events as $event) {
+                $eventId = (int) $event->id;
+                [$confirmedActivities, $confirmedParticipants, $availablePlaces] = $programmeStatsById[$eventId]
+                    ?? [0, 0, null];
+                $eventStatsById[$eventId] = [
+                    'confirmed_activities' => $confirmedActivities,
+                    'confirmed_participants' => $confirmedParticipants,
+                    'available_places_label' => $availablePlaces === null ? '∞' : (string) $availablePlaces,
+                    'interested_people_count' => (int) ($event->interested_users_count ?? 0),
+                ];
+                $coverPicture = $eventListingImageResolver->resolve($event);
+                if ($coverPicture->hasDisplayableImage()) {
+                    $eventCoverPicturesById[$eventId] = $coverPicture;
+                }
+                $eventTileMetaById[$eventId] = [
+                    'time_summary' => format_date_range_compact($event->starts_at, $event->ends_at),
+                    'location_summary' => $event->compactPlaceSummary(),
+                    'location_places' => BrowseSearchUrl::eventPlaceLinks($event),
+                    'details_url' => route('events.show', $event),
+                    'edit_url' => url_with_return(route('events.edit', $event), route('event-series.show', $series)),
+                    'can_edit' => $user?->canModifyEntity($event) ?? false,
+                ];
+            }
+
+            if ($user !== null && $pageEventIds !== []) {
+                $interestedEventIds = $user->interestedEvents()
+                    ->whereIn('events.id', $pageEventIds)
+                    ->pluck('events.id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->all();
+            }
         }
 
-        $user = Auth::user();
-        $interestedEventIds = $user !== null
-            ? $user->interestedEvents()
-                ->whereIn('events.id', $allEvents->pluck('id'))
-                ->pluck('events.id')
-                ->map(fn ($id) => (int) $id)
-                ->all()
-            : [];
-        $interestedActivityIds = $user !== null
-            ? $user->interestedActivities()
-                ->whereIn('activities.id', $allActivities->pluck('id'))
-                ->pluck('activities.id')
-                ->map(fn ($id) => (int) $id)
-                ->all()
-            : [];
+        $activities = $this->emptySeriesPaginator($this->seriesActivitiesPageName());
+        $interestedActivityIds = [];
+
+        if ($needsActivities) {
+            $activitiesListQuery = $this->seriesEditionActivitiesQuery()
+                ->with(Activity::listingCardEagerLoad())
+                ->withCount([
+                    'participants as participants_count' => fn ($q) => $q->where('is_absent', false),
+                    'waitlist',
+                    'interestedUsers',
+                ]);
+            $this->applySeriesActivitySort($activitiesListQuery);
+            if (! $this->showPast) {
+                $activitiesListQuery->notEnded();
+            }
+            $activities = $activitiesListQuery->paginate(
+                $this->seriesListingsPerPage(),
+                pageName: $this->seriesActivitiesPageName(),
+            );
+
+            $pageActivityIds = collect($activities->items())
+                ->map(static fn (Activity $activity): int => (int) $activity->id)
+                ->all();
+            if ($user !== null && $pageActivityIds !== []) {
+                $interestedActivityIds = $user->interestedActivities()
+                    ->whereIn('activities.id', $pageActivityIds)
+                    ->pluck('activities.id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->all();
+            }
+        }
+
+        $hosts = $needsHosts ? $this->seriesEditionHosts() : [];
+
+        $stats = null;
+        $tagStats = TagCategoryStats::empty();
+        if ($needsStats) {
+            $stats = $this->seriesStats($activityPeopleStats);
+            $tagStats = $tagCategoryStats->forEventSeries(
+                $series,
+                (int) config('tag-stats.per_category.series', 5),
+            );
+        }
+
+        $hasPast = $this->seriesEventsQuery()->ended()->exists()
+            || $this->seriesEditionActivitiesQuery()->ended()->exists();
 
         $upcomingEvents = $series->visibleUpcomingEvents($user);
-        $upcomingEventIds = $upcomingEvents->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $upcomingEventIds = $upcomingEvents->pluck('id')->map(static fn ($id): int => (int) $id)->all();
         $hasUpcomingFollow = $upcomingEventIds !== [];
+
+        $upcomingInterestedByUser = [];
+        if ($user !== null && $upcomingEventIds !== []) {
+            $upcomingInterestedByUser = $user->interestedEvents()
+                ->whereIn('events.id', $upcomingEventIds)
+                ->pluck('events.id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+            $interestedEventIds = array_values(array_unique([
+                ...$interestedEventIds,
+                ...$upcomingInterestedByUser,
+            ]));
+        }
+
         $hasUpcomingInterest = $hasUpcomingFollow
-            && array_diff($upcomingEventIds, $interestedEventIds) === [];
-        $upcomingInterestedPeopleCount = collect($upcomingEventIds)
-            ->sum(fn (int $eventId): int => (int) ($eventStatsById[$eventId]['interested_people_count'] ?? 0));
+            && array_diff($upcomingEventIds, $upcomingInterestedByUser) === [];
+        $upcomingInterestedPeopleCount = $upcomingEventIds === []
+            ? 0
+            : array_sum($eventShowReadCache->eventInterestedCounts($upcomingEventIds));
+
+        $canManageSeries = $user !== null && $user->canModifyEntity($series);
+        $latestEvent = $canManageSeries
+            ? $this->seriesEventsQuery()
+                ->orderByDesc('starts_at')
+                ->orderByDesc('id')
+                ->first()
+            : null;
 
         return view('livewire.events.show-event-series', [
             'series' => $series,
@@ -372,13 +416,8 @@ class ShowEventSeries extends Component
             'browsingReturnUrl' => route('event-series.show', $series),
             'sharePayload' => $shareLinks->forEventSeries($series),
             'calendarPayload' => $calendarLinks->forEventSeries($series, $upcomingEvents),
-            'canManageSeries' => $user !== null && $user->canModifyEntity($series),
-            'latestEvent' => $allEvents
-                ->sortBy([
-                    ['starts_at', 'desc'],
-                    ['id', 'desc'],
-                ])
-                ->first(),
+            'canManageSeries' => $canManageSeries,
+            'latestEvent' => $latestEvent,
             'hasPast' => $hasPast,
             'hasUpcomingFollow' => $hasUpcomingFollow,
             'hasUpcomingInterest' => $hasUpcomingInterest,
@@ -386,6 +425,11 @@ class ShowEventSeries extends Component
             'includeEventPreviewModal' => true,
             'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($series)),
         ]);
+    }
+
+    private function seriesTabMounted(string $tab): bool
+    {
+        return in_array($tab, $this->mountedTabs, true);
     }
 
     /**
@@ -399,59 +443,71 @@ class ShowEventSeries extends Component
     }
 
     /**
-     * @param  Collection<int, Activity>  $activities
-     * @return list<array{user: User, label: string}>
+     * Relations needed by series edition tiles (cover + place links), not full browse cards.
+     *
+     * @return list<string|array<string, callable>>
      */
-    private function uniqueActivityHosts(Collection $activities): array
+    private function seriesEditionEagerLoad(): array
     {
-        $hosts = [];
-
-        foreach ($activities as $activity) {
-            $creator = $activity->creator;
-            if ($creator === null) {
-                continue;
-            }
-
-            $hosts[(int) $creator->id] = [
-                'user' => $creator,
-                'label' => $creator->displayName(),
-            ];
-        }
-
-        return array_values($hosts);
+        return [
+            'listingMedia',
+            'galleryMedia',
+            'media' => fn ($query) => $query->where('collection_name', 'logo'),
+            'places.country.translations',
+            'places.city.translations',
+        ];
     }
 
     /**
-     * @param  Collection<int, Event>  $events
      * @return Builder<Activity>
      */
-    private function seriesEditionActivitiesQuery(Collection $events): Builder
+    private function seriesEditionActivitiesQuery(): Builder
     {
-        $eventIds = $events->pluck('id')->all();
-        if ($eventIds === []) {
-            return Activity::query()->whereRaw('0 = 1');
+        return Activity::query()
+            ->whereHas(
+                'slot',
+                fn (Builder $q) => $q->whereIn('event_id', $this->seriesEventsQuery()->select('events.id')),
+            );
+    }
+
+    /**
+     * @return Builder<Activity>
+     */
+    private function seriesEditionActivityQuery(int $activityId): Builder
+    {
+        return $this->seriesEditionActivitiesQuery()->whereKey($activityId);
+    }
+
+    /**
+     * @return list<array{user: User, label: string}>
+     */
+    private function seriesEditionHosts(): array
+    {
+        $hostIds = $this->seriesEditionActivitiesQuery()
+            ->whereNotNull('created_by')
+            ->distinct()
+            ->orderBy('created_by')
+            ->pluck('created_by')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        if ($hostIds === []) {
+            return [];
         }
 
-        return Activity::query()
-            ->whereHas('slot', fn (Builder $q) => $q->whereIn('event_id', $eventIds));
+        return User::query()
+            ->whereIn('id', $hostIds)
+            ->with(['profile', 'organization'])
+            ->orderBy('nickname')
+            ->get()
+            ->map(static fn (User $user): array => [
+                'user' => $user,
+                'label' => $user->displayName(),
+            ])
+            ->all();
     }
 
     /**
-     * @param  Collection<int, Event>  $events
-     * @return Collection<int, Activity>
-     */
-    private function seriesEditionActivities(Collection $events): Collection
-    {
-        $query = $this->seriesEditionActivitiesQuery($events)
-            ->with(['slot', 'creator']);
-        $this->applySeriesActivitySort($query);
-
-        return $query->get();
-    }
-
-    /**
-     * @param  Collection<int, Event>  $events
-     * @param  Collection<int, Activity>  $activities
      * @return array{
      *   editions_count: int,
      *   upcoming_count: int,
@@ -462,26 +518,52 @@ class ShowEventSeries extends Component
      *   participants_unique: int
      * }
      */
-    private function seriesStats(Collection $events, Collection $activities, ActivityPeopleStats $activityPeopleStats): array
+    private function seriesStats(ActivityPeopleStats $activityPeopleStats): array
     {
+        $eventsBase = $this->seriesEventsQuery();
         $now = now();
-        $upcoming = $events->filter(fn (Event $e) => ! $e->isCancelled() && $e->starts_at !== null && $e->starts_at->gte($now))->count();
-        $past = $events->filter(fn (Event $e) => ! $e->isCancelled() && $e->ends_at !== null && $e->ends_at->lt($now))->count();
-        $cancelled = $events->filter(fn (Event $e) => $e->isCancelled())->count();
 
-        $activityIds = $activities->pluck('id')->map(fn ($id): int => (int) $id)->all();
-        $participantsTotal = $activityPeopleStats->totalIncludingHosts($activityIds, excludeAbsent: true);
-        $participantsUnique = $activityPeopleStats->uniqueIncludingHosts($activityIds, excludeAbsent: true);
+        $editionsCount = (clone $eventsBase)->count();
+        $upcomingCount = (clone $eventsBase)
+            ->whereNull('cancelled_at')
+            ->whereNotNull('starts_at')
+            ->where('starts_at', '>=', $now)
+            ->count();
+        $pastCount = (clone $eventsBase)
+            ->whereNull('cancelled_at')
+            ->ended()
+            ->count();
+        $cancelledCount = (clone $eventsBase)
+            ->whereNotNull('cancelled_at')
+            ->count();
+
+        $activitiesBase = $this->seriesEditionActivitiesQuery();
+        $activitiesCount = (clone $activitiesBase)->count();
+        $activityIds = (clone $activitiesBase)->select('activities.id');
 
         return [
-            'editions_count' => $events->count(),
-            'upcoming_count' => $upcoming,
-            'past_count' => $past,
-            'cancelled_count' => $cancelled,
-            'activities_count' => $activities->count(),
-            'participants_total' => $participantsTotal,
-            'participants_unique' => $participantsUnique,
+            'editions_count' => $editionsCount,
+            'upcoming_count' => $upcomingCount,
+            'past_count' => $pastCount,
+            'cancelled_count' => $cancelledCount,
+            'activities_count' => $activitiesCount,
+            'participants_total' => $activityPeopleStats->totalIncludingHosts($activityIds, excludeAbsent: true),
+            'participants_unique' => $activityPeopleStats->uniqueIncludingHosts($activityIds, excludeAbsent: true),
         ];
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, mixed>
+     */
+    private function emptySeriesPaginator(string $pageName): LengthAwarePaginator
+    {
+        return new ConcreteLengthAwarePaginator(
+            [],
+            0,
+            $this->seriesListingsPerPage(),
+            1,
+            ['pageName' => $pageName],
+        );
     }
 
     private function normalizeTab(?string $value): string

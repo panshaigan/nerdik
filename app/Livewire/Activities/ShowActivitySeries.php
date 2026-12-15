@@ -11,6 +11,7 @@ use App\Models\Activity;
 use App\Models\ActivitySeries;
 use App\Models\User;
 use App\Services\ActivityPeopleStats;
+use App\Services\Tags\TagCategoryStats;
 use App\Services\Tags\TagCategoryStatsService;
 use App\Services\UserInterestService;
 use App\Support\Calendar\CalendarLinks;
@@ -18,10 +19,14 @@ use App\Support\Discussions\DiscussionPostCount;
 use App\Support\Discussions\DiscussionTabLabel;
 use App\Support\Sharing\ShareLinks;
 use App\Traits\AuthorizesOwnership;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Pagination\LengthAwarePaginator as ConcreteLengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Mary\Traits\Toast;
@@ -224,63 +229,94 @@ class ShowActivitySeries extends Component
         abort_unless($series->isVisibleTo(auth()->user()), 404);
         $series->load('links');
 
-        /** @var Collection<int, Activity> $allActivities */
-        $allActivities = $this->seriesActivitiesQuery()
-            ->with(['slot', 'creator'])
-            ->get();
+        $user = Auth::user();
+        $needsActivities = $this->seriesTabMounted('activities');
+        $needsHosts = $this->seriesTabMounted('hosts');
+        $needsStats = $this->seriesTabMounted('stats');
 
-        $activitiesListQuery = $this->seriesActivitiesQuery()
-            ->with(Activity::listingCardEagerLoad())
-            ->withCount([
-                'participants as participants_count' => fn ($q) => $q->where('is_absent', false),
-                'waitlist',
-                'interestedUsers',
-            ]);
-        $this->applySeriesActivitySort($activitiesListQuery);
-        if (! $this->showPast) {
-            $activitiesListQuery->notEnded();
+        $activities = $this->emptySeriesPaginator($this->seriesActivitiesPageName());
+        $interestedActivityIds = [];
+
+        if ($needsActivities) {
+            $activitiesListQuery = $this->seriesActivitiesQuery()
+                ->with(Activity::listingCardEagerLoad())
+                ->withCount([
+                    'participants as participants_count' => fn ($q) => $q->where('is_absent', false),
+                    'waitlist',
+                    'interestedUsers',
+                ]);
+            $this->applySeriesActivitySort($activitiesListQuery);
+            if (! $this->showPast) {
+                $activitiesListQuery->notEnded();
+            }
+            $activities = $activitiesListQuery->paginate(
+                $this->seriesListingsPerPage(),
+                pageName: $this->seriesActivitiesPageName(),
+            );
+
+            $pageActivityIds = collect($activities->items())
+                ->map(static fn (Activity $activity): int => (int) $activity->id)
+                ->all();
+            if ($user !== null && $pageActivityIds !== []) {
+                $interestedActivityIds = $user->interestedActivities()
+                    ->whereIn('activities.id', $pageActivityIds)
+                    ->pluck('activities.id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->all();
+            }
         }
-        $activities = $activitiesListQuery->paginate(
-            $this->seriesListingsPerPage(),
-            pageName: $this->seriesActivitiesPageName(),
-        );
 
-        $hosts = $this->uniqueActivityHosts($allActivities);
-        $stats = $this->seriesStats($allActivities, $activityPeopleStats);
-        $tagStats = $tagCategoryStats->forActivitySeries(
-            $series,
-            (int) config('tag-stats.per_category.series', 5),
-        );
+        $hosts = $needsHosts ? $this->seriesHosts() : [];
+
+        $stats = null;
+        $tagStats = TagCategoryStats::empty();
+        if ($needsStats) {
+            $stats = $this->seriesStats($activityPeopleStats);
+            $tagStats = $tagCategoryStats->forActivitySeries(
+                $series,
+                (int) config('tag-stats.per_category.series', 5),
+            );
+        }
+
         $hasPast = $this->seriesActivitiesQuery()->ended()->exists();
 
-        $user = Auth::user();
-        $interestedActivityIds = $user !== null
-            ? $user->interestedActivities()
-                ->whereIn('activities.id', $allActivities->pluck('id'))
-                ->pluck('activities.id')
-                ->map(fn ($id) => (int) $id)
-                ->all()
-            : [];
-
         $upcomingActivities = $series->visibleUpcomingActivities($user);
-        $upcomingActivityIds = $upcomingActivities->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $upcomingActivityIds = $upcomingActivities->pluck('id')->map(static fn ($id): int => (int) $id)->all();
         $hasUpcomingFollow = $upcomingActivityIds !== [];
-        $hasUpcomingInterest = $hasUpcomingFollow
-            && array_diff($upcomingActivityIds, $interestedActivityIds) === [];
-        $upcomingInterestedPeopleCount = $upcomingActivityIds === []
-            ? 0
-            : (int) Activity::query()
-                ->whereIn('activities.id', $upcomingActivityIds)
-                ->withCount('interestedUsers')
-                ->get()
-                ->sum('interested_users_count');
 
-        $startsAtSql = Activity::scheduleStartsAtSql();
-        $latestActivity = Activity::query()
-            ->where('activity_series_id', $this->activitySeriesId)
-            ->orderByRaw("{$startsAtSql} DESC")
-            ->orderByDesc('activities.id')
-            ->first();
+        $upcomingInterestedByUser = [];
+        if ($user !== null && $upcomingActivityIds !== []) {
+            $upcomingInterestedByUser = $user->interestedActivities()
+                ->whereIn('activities.id', $upcomingActivityIds)
+                ->pluck('activities.id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+            $interestedActivityIds = array_values(array_unique([
+                ...$interestedActivityIds,
+                ...$upcomingInterestedByUser,
+            ]));
+        }
+
+        $hasUpcomingInterest = $hasUpcomingFollow
+            && array_diff($upcomingActivityIds, $upcomingInterestedByUser) === [];
+        $upcomingInterestedPeopleCount = 0;
+        if ($upcomingActivityIds !== []) {
+            $interestType = Relation::getMorphAlias(Activity::class) ?? Activity::class;
+            $upcomingInterestedPeopleCount = (int) DB::table('user_interests')
+                ->where('interest_type', $interestType)
+                ->whereIn('interest_id', $upcomingActivityIds)
+                ->count();
+        }
+
+        $canManageSeries = $user !== null && $user->canModifyEntity($series);
+        $latestActivity = null;
+        if ($canManageSeries) {
+            $startsAtSql = Activity::scheduleStartsAtSql();
+            $latestActivity = $this->seriesActivitiesQuery()
+                ->orderByRaw("{$startsAtSql} DESC")
+                ->orderByDesc('activities.id')
+                ->first();
+        }
 
         return view('livewire.activities.show-activity-series', [
             'series' => $series,
@@ -292,7 +328,7 @@ class ShowActivitySeries extends Component
             'browsingReturnUrl' => route('activity-series.show', $series),
             'sharePayload' => $shareLinks->forActivitySeries($series),
             'calendarPayload' => $calendarLinks->forActivitySeries($series, $upcomingActivities),
-            'canManageSeries' => $user !== null && $user->canModifyEntity($series),
+            'canManageSeries' => $canManageSeries,
             'latestActivity' => $latestActivity,
             'hasUpcomingFollow' => $hasUpcomingFollow,
             'hasUpcomingInterest' => $hasUpcomingInterest,
@@ -301,6 +337,11 @@ class ShowActivitySeries extends Component
             'includeEventPreviewModal' => false,
             'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($series)),
         ]);
+    }
+
+    private function seriesTabMounted(string $tab): bool
+    {
+        return in_array($tab, $this->mountedTabs, true);
     }
 
     /**
@@ -314,30 +355,35 @@ class ShowActivitySeries extends Component
     }
 
     /**
-     * @param  Collection<int, Activity>  $activities
      * @return list<array{user: User, label: string}>
      */
-    private function uniqueActivityHosts(Collection $activities): array
+    private function seriesHosts(): array
     {
-        $hosts = [];
+        $hostIds = $this->seriesActivitiesQuery()
+            ->whereNotNull('created_by')
+            ->distinct()
+            ->orderBy('created_by')
+            ->pluck('created_by')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
 
-        foreach ($activities as $activity) {
-            $creator = $activity->creator;
-            if ($creator === null) {
-                continue;
-            }
-
-            $hosts[(int) $creator->id] = [
-                'user' => $creator,
-                'label' => $creator->displayName(),
-            ];
+        if ($hostIds === []) {
+            return [];
         }
 
-        return array_values($hosts);
+        return User::query()
+            ->whereIn('id', $hostIds)
+            ->with(['profile', 'organization'])
+            ->orderBy('nickname')
+            ->get()
+            ->map(static fn (User $user): array => [
+                'user' => $user,
+                'label' => $user->displayName(),
+            ])
+            ->all();
     }
 
     /**
-     * @param  Collection<int, Activity>  $activities
      * @return array{
      *   sessions_count: int,
      *   upcoming_count: int,
@@ -347,43 +393,50 @@ class ShowActivitySeries extends Component
      *   participants_unique: int
      * }
      */
-    private function seriesStats(Collection $activities, ActivityPeopleStats $activityPeopleStats): array
+    private function seriesStats(ActivityPeopleStats $activityPeopleStats): array
     {
+        $base = $this->seriesActivitiesQuery();
+        $startsAtSql = Activity::scheduleStartsAtSql();
         $now = now();
-        $upcoming = $activities->filter(function (Activity $activity) use ($now): bool {
-            if ($activity->isCancelled()) {
-                return false;
-            }
-            $startsAt = $activity->scheduleStartsAt();
 
-            return $startsAt !== null && $startsAt->gte($now);
-        })->count();
-        $past = $activities->filter(function (Activity $activity) use ($now): bool {
-            if ($activity->isCancelled()) {
-                return false;
-            }
-            $endsAt = $activity->slot?->ends_at ?? $activity->ends_at;
-            if ($endsAt !== null) {
-                return $endsAt->lt($now);
-            }
-            $startsAt = $activity->scheduleStartsAt();
+        $sessionsCount = (clone $base)->count();
+        $upcomingCount = (clone $base)
+            ->whereNull('cancelled_at')
+            ->whereRaw("{$startsAtSql} IS NOT NULL")
+            ->whereRaw("{$startsAtSql} >= ?", [$now])
+            ->count();
+        $pastCount = (clone $base)
+            ->whereNull('cancelled_at')
+            ->ended()
+            ->count();
+        $cancelledCount = (clone $base)
+            ->whereNotNull('cancelled_at')
+            ->count();
 
-            return $startsAt !== null && $startsAt->lt($now);
-        })->count();
-        $cancelled = $activities->filter(fn (Activity $a) => $a->isCancelled())->count();
-
-        $activityIds = $activities->pluck('id')->map(fn ($id): int => (int) $id)->all();
-        $participantsTotal = $activityPeopleStats->totalIncludingHosts($activityIds, excludeAbsent: true);
-        $participantsUnique = $activityPeopleStats->uniqueIncludingHosts($activityIds, excludeAbsent: true);
+        $activityIds = (clone $base)->select('activities.id');
 
         return [
-            'sessions_count' => $activities->count(),
-            'upcoming_count' => $upcoming,
-            'past_count' => $past,
-            'cancelled_count' => $cancelled,
-            'participants_total' => $participantsTotal,
-            'participants_unique' => $participantsUnique,
+            'sessions_count' => $sessionsCount,
+            'upcoming_count' => $upcomingCount,
+            'past_count' => $pastCount,
+            'cancelled_count' => $cancelledCount,
+            'participants_total' => $activityPeopleStats->totalIncludingHosts($activityIds, excludeAbsent: true),
+            'participants_unique' => $activityPeopleStats->uniqueIncludingHosts($activityIds, excludeAbsent: true),
         ];
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, mixed>
+     */
+    private function emptySeriesPaginator(string $pageName): LengthAwarePaginator
+    {
+        return new ConcreteLengthAwarePaginator(
+            [],
+            0,
+            $this->seriesListingsPerPage(),
+            1,
+            ['pageName' => $pageName],
+        );
     }
 
     private function normalizeTab(?string $value): string

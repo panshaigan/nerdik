@@ -65,6 +65,74 @@ class EventShowReadCacheTest extends TestCase
         $this->assertCount(1, DB::getQueryLog());
     }
 
+    public function test_programme_stats_for_event_ids_reuses_cache_and_fills_misses(): void
+    {
+        config(['cache.default' => 'array']);
+
+        $user = User::factory()->create();
+        $cachedEvent = Event::factory()->public()->create(['created_by' => $user->id]);
+        $missEvent = Event::factory()->public()->create(['created_by' => $user->id]);
+
+        $cachedActivity = Activity::factory()->scheduled()->create([
+            'created_by' => $user->id,
+            'updated_by' => $user->id,
+            'max_participants' => 4,
+            'is_host_passive' => false,
+        ]);
+        $missActivity = Activity::factory()->scheduled()->create([
+            'created_by' => $user->id,
+            'updated_by' => $user->id,
+            'max_participants' => 2,
+            'is_host_passive' => false,
+        ]);
+
+        Slot::factory()->create(['event_id' => $cachedEvent->id, 'activity_id' => $cachedActivity->id]);
+        Slot::factory()->create(['event_id' => $missEvent->id, 'activity_id' => $missActivity->id]);
+
+        $cache = app(EventShowReadCache::class);
+        $warmed = $cache->programmeStats((int) $cachedEvent->id);
+
+        $batched = $cache->programmeStatsForEventIds([
+            (int) $cachedEvent->id,
+            (int) $missEvent->id,
+        ]);
+
+        $this->assertSame($warmed, $batched[(int) $cachedEvent->id]);
+        $this->assertSame(
+            $cache->programmeStats((int) $missEvent->id),
+            $batched[(int) $missEvent->id],
+        );
+    }
+
+    public function test_event_interested_counts_batch_in_one_query(): void
+    {
+        $owner = User::factory()->create();
+        $firstEvent = Event::factory()->public()->create(['created_by' => $owner->id]);
+        $secondEvent = Event::factory()->public()->create(['created_by' => $owner->id]);
+        $emptyEvent = Event::factory()->public()->create(['created_by' => $owner->id]);
+
+        User::factory()->count(2)->create()
+            ->each(fn (User $follower) => $follower->interestedEvents()->attach($firstEvent->id));
+        User::factory()->create()
+            ->interestedEvents()->attach($secondEvent->id);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $counts = app(EventShowReadCache::class)->eventInterestedCounts([
+            (int) $firstEvent->id,
+            (int) $secondEvent->id,
+            (int) $emptyEvent->id,
+        ]);
+
+        $this->assertSame([
+            (int) $firstEvent->id => 2,
+            (int) $secondEvent->id => 1,
+            (int) $emptyEvent->id => 0,
+        ], $counts);
+        $this->assertCount(1, DB::getQueryLog());
+    }
+
     public function test_programme_stats_cache_is_invalidated_when_slot_is_updated(): void
     {
         config(['cache.default' => 'array']);

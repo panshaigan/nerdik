@@ -46,10 +46,7 @@ class EventShowReadCache
      */
     public function programmeActivityCounts(array $eventIds): array
     {
-        $normalizedEventIds = array_values(array_unique(array_filter(
-            array_map('intval', $eventIds),
-            static fn (int $eventId): bool => $eventId > 0,
-        )));
+        $normalizedEventIds = $this->normalizedEventIds($eventIds);
 
         if ($normalizedEventIds === []) {
             return [];
@@ -68,6 +65,93 @@ class EventShowReadCache
         return collect($normalizedEventIds)
             ->mapWithKeys(static fn (int $eventId): array => [$eventId => $counts[$eventId] ?? 0])
             ->all();
+    }
+
+    /**
+     * Full programme stats for many event cards: prefer bulk cache reads, compute only misses.
+     *
+     * @param  list<int>  $eventIds
+     * @return array<int, array{0: int, 1: int, 2: int|null}>
+     */
+    public function programmeStatsForEventIds(array $eventIds): array
+    {
+        $normalizedEventIds = $this->normalizedEventIds($eventIds);
+        if ($normalizedEventIds === []) {
+            return [];
+        }
+
+        $keysByEventId = [];
+        foreach ($normalizedEventIds as $eventId) {
+            $keysByEventId[$eventId] = $this->statsKey($eventId);
+        }
+
+        /** @var array<string, mixed> $cachedByKey */
+        $cachedByKey = Cache::many(array_values($keysByEventId));
+
+        $result = [];
+        $missingEventIds = [];
+
+        foreach ($normalizedEventIds as $eventId) {
+            $payload = $this->cachedProgrammeStatsPayload($cachedByKey[$keysByEventId[$eventId]] ?? null);
+            if ($payload === null) {
+                $missingEventIds[] = $eventId;
+
+                continue;
+            }
+
+            $result[$eventId] = [
+                $payload['confirmedActivities'],
+                $payload['confirmedParticipants'],
+                $payload['availablePlaces'],
+            ];
+        }
+
+        foreach ($missingEventIds as $eventId) {
+            $result[$eventId] = $this->programmeStats($eventId);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Interest counts for many events in one query (listing cards; skips per-event cache).
+     *
+     * @param  list<int>  $eventIds
+     * @return array<int, int>
+     */
+    public function eventInterestedCounts(array $eventIds): array
+    {
+        $normalizedEventIds = $this->normalizedEventIds($eventIds);
+        if ($normalizedEventIds === []) {
+            return [];
+        }
+
+        $interestType = Relation::getMorphAlias(Event::class) ?? Event::class;
+
+        $counts = DB::table('user_interests')
+            ->where('interest_type', $interestType)
+            ->whereIn('interest_id', $normalizedEventIds)
+            ->groupBy('interest_id')
+            ->selectRaw('interest_id, COUNT(*) AS aggregate')
+            ->pluck('aggregate', 'interest_id')
+            ->mapWithKeys(static fn (mixed $count, mixed $eventId): array => [(int) $eventId => (int) $count])
+            ->all();
+
+        return collect($normalizedEventIds)
+            ->mapWithKeys(static fn (int $eventId): array => [$eventId => $counts[$eventId] ?? 0])
+            ->all();
+    }
+
+    /**
+     * @param  list<int|string>  $eventIds
+     * @return list<int>
+     */
+    private function normalizedEventIds(array $eventIds): array
+    {
+        return array_values(array_unique(array_filter(
+            array_map(static fn (mixed $eventId): int => (int) $eventId, $eventIds),
+            static fn (int $eventId): bool => $eventId > 0,
+        )));
     }
 
     /**

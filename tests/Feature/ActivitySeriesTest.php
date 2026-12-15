@@ -162,6 +162,10 @@ class ActivitySeriesTest extends TestCase
             ->assertSee('Weekly RPG I', false)
             ->assertSeeHtml('data-past="1"')
             ->assertSeeHtml('data-ui="activity-series-show-follow"')
+            ->assertViewHas('stats', null)
+            ->assertDontSee(__('ui.activity_series.stats_sessions'), false)
+            ->set('tab', 'stats')
+            ->assertViewHas('stats', fn ($stats): bool => is_array($stats))
             ->assertSee(__('ui.activity_series.stats_sessions'), false)
             ->assertSeeHtml('data-preserve-scroll');
     }
