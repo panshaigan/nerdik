@@ -82,13 +82,13 @@
         <div
             data-ts-field
             @class([
-                'input rounded-xl flex min-h-10 !h-auto w-full min-w-0 flex-wrap items-start gap-x-2 gap-y-1.5',
+                'input rounded-xl flex min-h-10 !h-auto w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5',
                 'input-bordered' => ! $fieldShellUsesBrandFrame,
                 $fieldShellClass => $fieldShellClass !== '',
                 'ui-browse-events-search-has-date-range' => ($browseDateRangeShellPadding ?? false) === true,
             ])
         >
-            <div data-ts-chips class="flex w-fit max-w-full min-w-0 flex-wrap content-start items-start gap-1"></div>
+            <div data-ts-chips class="flex w-fit max-w-full min-w-0 flex-wrap content-center items-center gap-1"></div>
             <x-icon name="o-magnifying-glass" class="pointer-events-none h-4 w-4 self-center opacity-40" />
             <input
                 type="text"

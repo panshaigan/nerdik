@@ -160,16 +160,48 @@ function tagSelectorNeedsImmediateBoot(root) {
     }
 }
 
+function initUninitializedTagSelectors() {
+    if (typeof window.initTagSelector !== 'function') {
+        return;
+    }
+
+    document.querySelectorAll('[data-tag-selector]').forEach((element) => {
+        window.initTagSelector(element);
+    });
+}
+
 function loadTagSelectors() {
+    // Always re-scan after the module resolves. loadOnce caches the import, but remounted
+    // Livewire roots (e.g. wire:key after include_past toggles) still need initTagSelector.
     return loadOnce('tag-selectors', true, () => import('./tags-selector').then(({ initTagSelector }) => {
         window.initTagSelector = initTagSelector;
-        document.querySelectorAll('[data-tag-selector]').forEach((element) => initTagSelector(element));
-    }));
+    })).then(() => {
+        initUninitializedTagSelectors();
+    });
 }
 
 function bootTagSelectors() {
     document.querySelectorAll('[data-tag-selector]').forEach((root) => {
-        if (! (root instanceof HTMLElement) || root.dataset.tagSelectorLoaderBound === '1') {
+        if (! (root instanceof HTMLElement)) {
+            return;
+        }
+
+        if (root.dataset.tsInitialized === '1') {
+            root.dataset.tagSelectorLoaderBound = '1';
+
+            return;
+        }
+
+        // Module already loaded (prior visit / remount): init immediately instead of
+        // relying on once-listeners that call a no-op cached loadOnce.
+        if (typeof window.initTagSelector === 'function') {
+            window.initTagSelector(root);
+            root.dataset.tagSelectorLoaderBound = '1';
+
+            return;
+        }
+
+        if (root.dataset.tagSelectorLoaderBound === '1') {
             return;
         }
 

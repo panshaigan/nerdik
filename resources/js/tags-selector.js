@@ -321,7 +321,7 @@ export function initTagSelector(root) {
         const chip = document.createElement('span');
         chip.dataset.tsBrowseTextChip = '1';
         chip.className =
-            'inline-flex max-w-full items-center gap-1 rounded-full border border-secondary/40 bg-secondary/10 px-3 py-1 mt-3 text-xs text-base-content';
+            'inline-flex max-w-full items-center gap-1 rounded-full border border-secondary/40 bg-secondary/10 px-3 py-1 text-xs text-base-content';
         chip.title = cfg.strings?.browseTextSearchHint || 'Text search';
 
         const label = document.createElement('span');
@@ -601,7 +601,7 @@ export function initTagSelector(root) {
                 const isAuto = autoSelected.has(id) && !explicitSelected.has(id);
                 const chip = document.createElement('span');
                 chip.className =
-                    'pointer-events-none inline-flex items-center gap-1 rounded-full border border-base-300 bg-base-200 px-3 py-1 mt-3 text-xs';
+                    'pointer-events-none inline-flex items-center gap-1 rounded-full border border-base-300 bg-base-200 px-3 py-1 text-xs';
                 chip.append(document.createTextNode(`${label}${cat}`));
                 if (isAuto) {
                     chip.append(document.createTextNode(' '));
@@ -872,24 +872,24 @@ export function initTagSelector(root) {
         });
     }
 
-    input.addEventListener('input', () => {
-        const value = input.value;
-        if (isBrowseSelector && norm(value)) {
-            scheduleBrowseTagSearch(value);
-        } else if (isBrowseSelector) {
-            scheduleBrowseTagSearch('');
-        }
-        buildResults(value);
-    });
-    input.addEventListener('focus', () => {
+    function openSuggestionsForCurrentInput() {
         const value = input.value;
         const trimmed = String(value || '').trim();
         if (isBrowseSelector && norm(value)) {
             if (trimmed !== browseSearchLastFetchedQuery || browseSearchResults === null) {
                 scheduleBrowseTagSearch(value);
             }
+        } else if (isBrowseSelector) {
+            scheduleBrowseTagSearch('');
         }
         buildResults(value);
+    }
+
+    input.addEventListener('input', () => {
+        openSuggestionsForCurrentInput();
+    });
+    input.addEventListener('focus', () => {
+        openSuggestionsForCurrentInput();
     });
     input.addEventListener('keydown', (e) => {
         const items = resultButtons();
@@ -909,7 +909,16 @@ export function initTagSelector(root) {
             paintActive();
             return;
         }
-        if ((e.key === 'Backspace' || e.key === 'Delete') && input.value === '') {
+        if (e.key === 'Backspace' && input.value === '') {
+            e.preventDefault();
+            const removeButtons = chips.querySelectorAll('button[data-rm]');
+            const lastRemove = removeButtons[removeButtons.length - 1];
+            if (lastRemove?.dataset?.rm) {
+                removeTag(lastRemove.dataset.rm);
+            }
+            return;
+        }
+        if (e.key === 'Delete' && input.value === '') {
             e.preventDefault();
             return;
         }
@@ -956,5 +965,10 @@ export function initTagSelector(root) {
     renderPendingNew();
     updateInputPlaceholder();
     root.dataset.tsInitialized = '1';
+
+    // Deferred module load often finishes after focusin already fired — open suggestions now.
+    if (document.activeElement === input || (fieldShell && fieldShell.contains(document.activeElement))) {
+        openSuggestionsForCurrentInput();
+    }
 }
 
