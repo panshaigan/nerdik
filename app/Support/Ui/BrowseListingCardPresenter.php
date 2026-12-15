@@ -50,6 +50,16 @@ final class BrowseListingCardPresenter
             : (int) $activity->waitlist()->count();
         $timeSourceStartsAt = $activity->slot?->starts_at ?? $activity->starts_at;
         $timeSourceEndsAt = $activity->slot?->ends_at ?? $activity->ends_at;
+        $timeSummary = '';
+        if ($timeSourceStartsAt !== null) {
+            $dateSummary = format_date_range_compact(
+                $timeSourceStartsAt,
+                $timeSourceEndsAt ?? $timeSourceStartsAt,
+            );
+            $timeSummary = $dateSummary !== ''
+                ? $dateSummary.' · '.format_time_in_user_tz($timeSourceStartsAt)
+                : format_in_user_tz($timeSourceStartsAt, 'D, M j · H:i');
+        }
         $place = $activity->slot?->place ?? $activity->place;
         $place?->loadMissing(['city.translations', 'parent']);
         $activity->loadMissing('activitySeries');
@@ -69,7 +79,7 @@ final class BrowseListingCardPresenter
             isInterested: in_array((int) $activity->id, $interestedIds, true),
             interestedPeopleCount: $interestedPeopleCount,
             interestWireMethod: 'toggleActivityInterest',
-            timeSummary: format_date_range_compact($timeSourceStartsAt, $timeSourceEndsAt),
+            timeSummary: $timeSummary,
             locationSummary: $place?->compactVenueSummary() ?? '',
             kindCornerLabel: '',
             hostUser: $activity->creator,

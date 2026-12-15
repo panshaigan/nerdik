@@ -169,6 +169,10 @@ final class BrowseListingCardPresenterTest extends TestCase
         $this->assertTrue($viewData->showParticipants);
         $this->assertSame(6, $viewData->participantsMax);
         $this->assertSame('Tavern Hall', $viewData->locationSummary);
+        $this->assertSame(
+            format_date_range_compact($startsAt, $endsAt).' · '.format_time_in_user_tz($startsAt),
+            $viewData->timeSummary,
+        );
         $this->assertSame('', $viewData->kindCornerLabel);
         $this->assertSame($user->id, $viewData->hostUser?->id);
         $this->assertNull($viewData->hostOrganization);
@@ -178,6 +182,25 @@ final class BrowseListingCardPresenterTest extends TestCase
         $this->assertFalse($viewData->isInterested);
         $this->assertFalse($viewData->showDetailsLink);
         $this->assertFalse($viewData->hasActiveEnrollmentWindow);
+    }
+
+    #[Test]
+    public function from_activity_includes_start_time_when_end_is_missing(): void
+    {
+        $startsAt = now()->addWeek()->setSecond(0);
+
+        $activity = Activity::factory()->create([
+            'hosting_mode' => Activity::HOSTING_MODE_DRAFT,
+            'starts_at' => $startsAt,
+            'ends_at' => null,
+        ]);
+
+        $viewData = $this->presenter->fromActivity($activity, []);
+
+        $this->assertSame(
+            format_date_range_compact($startsAt, $startsAt).' · '.format_time_in_user_tz($startsAt),
+            $viewData->timeSummary,
+        );
     }
 
     #[Test]
