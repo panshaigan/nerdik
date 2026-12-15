@@ -143,7 +143,7 @@ class MaintenanceScriptTest extends TestCase
         $onPos = strpos($script, 'scripts/maintenance.sh" on');
         $stopConsumersPos = strpos($script, 'stop "${DB_CONSUMERS[@]}"');
         $pullPos = strpos($script, 'pull --ignore-buildable');
-        $pgsqlReadyPos = strpos($script, '# Keep a running Postgres container');
+        $pgsqlReadyPos = strpos($script, '# Keep running Postgres/Redis containers');
         $migratePos = strpos($script, 'migrate --force');
         $startConsumersPos = strpos($script, 'up -d "${DB_CONSUMERS[@]}"');
         $offPos = strpos($script, 'scripts/maintenance.sh" off');
@@ -165,6 +165,9 @@ class MaintenanceScriptTest extends TestCase
         $this->assertStringContainsString('PULL_ONLY" != "1"', $script);
         $this->assertStringContainsString('DB_CONSUMERS=(worker scheduler reverb pulse)', $script);
         $this->assertStringContainsString('wait_for_pgsql', $script);
+        $this->assertStringContainsString('wait_for_redis', $script);
+        $this->assertStringContainsString("grep -vxE 'pgsql|redis'", $script);
+        $this->assertStringContainsString('pull caddy app redis', $script);
         $this->assertStringContainsString('up -d --no-recreate --wait --wait-timeout', $script);
         $this->assertDoesNotMatchRegularExpression('/\bwait --timeout\b/', $script);
     }

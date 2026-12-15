@@ -274,9 +274,26 @@ Optional private Composer packages: pass `COMPOSER_AUTH` or a BuildKit secret fo
 | `scheduler` | `schedule:work` (shares `storage` with `app`/`worker` for media + log housekeeping) |
 | `reverb` | `reverb:start` (requires PHP `pcntl` in the image — see [`docker/production/Dockerfile`](../docker/production/Dockerfile)) |
 | `pulse` | `pulse:check` (Servers card / host metrics when `PULSE_ENABLED=true`) |
+| `redis` | Redis 7 (compose network only; AOF on). Ready for a later cache/session/queue cutover — keep `CACHE_STORE` / `SESSION_DRIVER` / `QUEUE_CONNECTION` on `database` until then |
 | `pgsql` | PostgreSQL with Polish FTS init (or use external DB: set `DB_HOST` and remove `pgsql` service) |
 
-Persistent volumes in prod: `nerdik_storage` (mounted on `app`, `worker`, `scheduler`, `pulse`), `nerdik_pgsql_data`.
+Persistent volumes in prod: `nerdik_storage` (mounted on `app`, `worker`, `scheduler`, `pulse`), `nerdik_pgsql_data`, `nerdik_redis_data`.
+
+#### Redis (infra ready, drivers not flipped)
+
+The stack runs Redis with `REDIS_HOST=redis` and the production image includes `phpredis`. **Do not migrate** Postgres `cache` / `sessions` / `jobs` rows into Redis — those stores are ephemeral. Cut over later in this order when ready:
+
+1. `CACHE_STORE=redis` (cold cache only; optional truncate of the old `cache` table afterward)
+2. `SESSION_DRIVER=redis` (logs everyone out once — pick a quiet window)
+3. `QUEUE_CONNECTION=redis` (drain `jobs` first, then restart the worker)
+
+Until that cutover, leaving drivers on `database` is correct: Redis stays warm/idle and costs little RAM. After deploy, confirm:
+
+```bash
+docker compose -f compose.stack.yaml -f compose.prod.yaml exec -T app \
+  php -r 'exit(extension_loaded("redis") ? 0 : 1);' \
+  && docker compose -f compose.stack.yaml -f compose.prod.yaml exec -T redis redis-cli ping
+```
 
 #### PHP-FPM pool (app container)
 
@@ -443,7 +460,7 @@ make artisan media-library:clean --delete-orphaned --dry-run --force
 
 ### Docker container logs
 
-Compose sets `json-file` log rotation (`max-size: 10m`, `max-file: 5`) on app, worker, scheduler, reverb, pgsql, caddy, and mailpit. Recreate containers after pulling compose changes: `make deploy`.
+Compose sets `json-file` log rotation (`max-size: 10m`, `max-file: 5`) on app, worker, scheduler, reverb, redis, pgsql, caddy, and mailpit. Recreate containers after pulling compose changes: `make deploy`.
 
 ### Sync temp backups
 

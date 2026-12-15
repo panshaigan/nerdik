@@ -10,8 +10,8 @@
 # after a successful deploy (SKIP_MAINTENANCE=1 to bypass).
 #
 # During deploy, DB consumers (worker/scheduler/reverb/pulse) are stopped first,
-# Postgres is left running (not recreated), and consumers start only after
-# migrate succeeds — so they never race Docker DNS while `pgsql` is bouncing.
+# Postgres and Redis are left running (not recreated), and consumers start only
+# after migrate succeeds — so they never race Docker DNS while data services bounce.
 #
 # Env is taken from APP_ENV in .env (production → prod, staging → staging),
 # or pass an explicit first argument: prod|staging.
@@ -135,18 +135,27 @@ fi
 
 COMPOSE=(docker compose "${COMPOSE_FILES[@]}")
 
-wait_for_pgsql() {
-    local timeout_seconds="${DEPLOY_PGSQL_WAIT_SECONDS:-120}"
+wait_for_data_service() {
+    local service="$1"
+    local timeout_seconds="${2:-120}"
 
-    echo "Waiting for pgsql to be healthy (timeout ${timeout_seconds}s)..."
+    echo "Waiting for ${service} to be healthy (timeout ${timeout_seconds}s)..."
 
     # Compose `wait` blocks until containers stop; health readiness uses up --wait.
-    if "${COMPOSE[@]}" up -d --no-recreate --wait --wait-timeout "${timeout_seconds}" pgsql; then
+    if "${COMPOSE[@]}" up -d --no-recreate --wait --wait-timeout "${timeout_seconds}" "${service}"; then
         return 0
     fi
 
-    echo "pgsql did not become healthy within ${timeout_seconds}s." >&2
+    echo "${service} did not become healthy within ${timeout_seconds}s." >&2
     exit 1
+}
+
+wait_for_pgsql() {
+    wait_for_data_service pgsql "${DEPLOY_PGSQL_WAIT_SECONDS:-120}"
+}
+
+wait_for_redis() {
+    wait_for_data_service redis "${DEPLOY_REDIS_WAIT_SECONDS:-60}"
 }
 
 # Block public traffic before pull/build so visitors never hit a half-updated stack.
@@ -168,9 +177,9 @@ else
     if "${COMPOSE[@]}" pull --ignore-buildable 2>/dev/null; then
         :
     elif [[ "$DEPLOY_ENV" == "prod" ]]; then
-        "${COMPOSE[@]}" pull caddy app
+        "${COMPOSE[@]}" pull caddy app redis
     else
-        "${COMPOSE[@]}" pull app
+        "${COMPOSE[@]}" pull app redis
     fi
 
     "${COMPOSE[@]}" build pgsql
@@ -181,15 +190,16 @@ if [[ "$PULL_ONLY" == "1" ]]; then
     exit 0
 fi
 
-# Keep a running Postgres container; only create/start it if missing/stopped.
-# Force-recreate pgsql separately during a maintenance window when the image
-# itself must change (docker/pgsql).
+# Keep running Postgres/Redis containers; only create/start if missing/stopped.
+# Force-recreate those separately during a maintenance window when their images
+# themselves must change.
 wait_for_pgsql
+wait_for_redis
 
-# Recreate app-facing services without bouncing Postgres DNS.
-mapfile -t STACK_SERVICES < <("${COMPOSE[@]}" config --services | grep -vx 'pgsql' || true)
+# Recreate app-facing services without bouncing Postgres/Redis DNS.
+mapfile -t STACK_SERVICES < <("${COMPOSE[@]}" config --services | grep -vxE 'pgsql|redis' || true)
 if [[ ${#STACK_SERVICES[@]} -eq 0 ]]; then
-    echo "No non-pgsql services found in compose config." >&2
+    echo "No app-facing services found in compose config." >&2
     exit 1
 fi
 
@@ -209,6 +219,7 @@ done
 
 "${COMPOSE[@]}" up -d --no-deps "${APP_LAYER[@]}"
 wait_for_pgsql
+wait_for_redis
 
 "${COMPOSE[@]}" exec -T app php artisan migrate --force
 "${COMPOSE[@]}" exec -T app php artisan optimize
@@ -227,6 +238,10 @@ fi
 
 if ! "${COMPOSE[@]}" exec -T app php -r 'exit(function_exists("imageavif") ? 0 : 1);'; then
     echo "WARN: GD AVIF support missing — AVIF conversions are skipped until the image is rebuilt." >&2
+fi
+
+if ! "${COMPOSE[@]}" exec -T app php -r 'exit(extension_loaded("redis") ? 0 : 1);'; then
+    echo "WARN: phpredis extension missing — keep CACHE/SESSION/QUEUE on database until the image is rebuilt." >&2
 fi
 
 printf 'NERDIK_IMAGE=%s\n' "${NERDIK_IMAGE}" > .nerdik-image

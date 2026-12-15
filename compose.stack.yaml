@@ -19,6 +19,8 @@ services:
     depends_on:
       pgsql:
         condition: service_healthy
+      redis:
+        condition: service_healthy
 
   worker:
     image: ${NERDIK_IMAGE:?Set NERDIK_IMAGE in .env}
@@ -42,6 +44,8 @@ services:
     depends_on:
       pgsql:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       app:
         condition: service_started
 
@@ -61,6 +65,8 @@ services:
       - nerdik
     depends_on:
       pgsql:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       app:
         condition: service_started
@@ -84,6 +90,8 @@ services:
     depends_on:
       pgsql:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       app:
         condition: service_started
 
@@ -104,8 +112,35 @@ services:
     depends_on:
       pgsql:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       app:
         condition: service_started
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    # AOF so a later session/queue cutover keeps keys across redis restarts.
+    # Not published to the host — only reachable on the compose network.
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --save
+      - ""
+    volumes:
+      - redis_data:/data
+    networks:
+      - nerdik
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - ping
+      retries: 5
+      interval: 5s
+      timeout: 5s
 
   pgsql:
     build:

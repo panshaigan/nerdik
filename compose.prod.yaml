@@ -49,6 +49,9 @@ volumes:
   pgsql_data:
     name: nerdik_pgsql_data
     driver: local
+  redis_data:
+    name: nerdik_redis_data
+    driver: local
   caddy_data:
     name: nerdik_caddy_data
     driver: local

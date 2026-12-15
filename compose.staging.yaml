@@ -9,6 +9,8 @@ services:
     depends_on:
       pgsql:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       mailpit:
         condition: service_started
 
@@ -26,6 +28,8 @@ services:
           memory: 512M
     depends_on:
       pgsql:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       app:
         condition: service_started
@@ -69,4 +73,7 @@ volumes:
     driver: local
   pgsql_data:
     name: nerdik_staging_pgsql_data
+    driver: local
+  redis_data:
+    name: nerdik_staging_redis_data
     driver: local

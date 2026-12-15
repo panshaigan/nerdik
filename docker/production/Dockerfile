@@ -76,6 +76,7 @@ FROM php:8.5.13-fpm-bookworm AS runtime
 
 RUN php -r 'exit(version_compare(PHP_VERSION, "8.5.13", ">=") ? 0 : 1);' \
     && apt-get update && apt-get install -y --no-install-recommends \
+        $PHPIZE_DEPS \
         gosu \
         nginx \
         supervisor \
@@ -98,8 +99,11 @@ RUN php -r 'exit(version_compare(PHP_VERSION, "8.5.13", ">=") ? 0 : 1);' \
         pcntl \
         pdo_pgsql \
         zip \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
+    && apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false $PHPIZE_DEPS \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* /tmp/pear
 
 COPY docker/production/conf.d/ /usr/local/etc/php/conf.d/
 # zz- prefix: override stock www.conf pool sizing after image defaults.
