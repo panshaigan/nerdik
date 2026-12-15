@@ -26,9 +26,9 @@ final class TagCategoryStatsService
         TagCategory::KEY_GAME,
         TagCategory::KEY_GENRE,
         self::STATS_KEY_SUBGENRE,
-        TagCategory::KEY_TOPIC,
         TagCategory::KEY_SETTING,
         TagCategory::KEY_MECHANIC,
+        TagCategory::KEY_TOPIC,
     ];
 
     /**
@@ -39,9 +39,9 @@ final class TagCategoryStatsService
     private const QUERY_CATEGORY_KEYS = [
         TagCategory::KEY_GAME,
         TagCategory::KEY_GENRE,
-        TagCategory::KEY_TOPIC,
         TagCategory::KEY_SETTING,
         TagCategory::KEY_MECHANIC,
+        TagCategory::KEY_TOPIC,
     ];
 
     public function forActivityIds(array $activityIds, int $perCategory, ?string $locale = null): TagCategoryStats

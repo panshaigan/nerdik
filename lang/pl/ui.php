@@ -468,9 +468,9 @@ return [
             'game' => 'Gry',
             'genre' => 'Gatunki',
             'subgenre' => 'Podgatunki',
-            'topic' => 'Tematy',
             'setting' => 'Uniwersa',
             'mechanic' => 'Mechaniki',
+            'topic' => 'Tematy',
         ],
     ],
     'auth' => [
