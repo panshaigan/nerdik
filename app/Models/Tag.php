@@ -153,6 +153,36 @@ class Tag extends Model implements HasMedia
         return '#'.$this->getKey();
     }
 
+    public function translationLabel(string $locale): string
+    {
+        $this->loadMissing('translations');
+
+        return trim((string) ($this->translations->firstWhere('locale', $locale)?->label ?? ''));
+    }
+
+    public function syncTranslationLabel(string $locale, ?string $label): void
+    {
+        $locale = trim($locale);
+        $label = trim((string) $label);
+
+        if ($locale === '') {
+            return;
+        }
+
+        if ($label === '') {
+            $this->translations()->where('locale', $locale)->delete();
+            $this->unsetRelation('translations');
+
+            return;
+        }
+
+        $this->translations()->updateOrCreate(
+            ['locale' => $locale],
+            ['label' => $label],
+        );
+        $this->unsetRelation('translations');
+    }
+
     protected static function booted(): void
     {
         static::forceDeleting(function (Tag $tag): void {

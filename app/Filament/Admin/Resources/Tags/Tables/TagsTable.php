@@ -7,15 +7,19 @@ use App\Filament\Tables\Columns\IdColumn;
 use App\Filament\Tables\Filters\BelongsToFilter;
 use App\Filament\Tables\Filters\CommonFilters;
 use App\Models\Tag;
+use App\Models\TagCategory;
 use App\Models\TagTranslation;
+use App\Support\Filament\FilamentRecordLabel;
 use App\Support\Filament\FilamentSearch;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -34,15 +38,38 @@ class TagsTable
         ])
             ->columns([
                 IdColumn::make(),
-                TextColumn::make('label_en')
+                TextInputColumn::make('label_en')
                     ->label('English')
-                    ->state(fn (Tag $record): string => $record->displayLabel('en'))
+                    ->state(fn (Tag $record): string => $record->translationLabel('en'))
+                    ->updateStateUsing(function (Tag $record, mixed $state): string {
+                        $record->syncTranslationLabel('en', is_string($state) ? $state : null);
+
+                        return $record->translationLabel('en');
+                    })
+                    ->rules(['nullable', 'string', 'max:255'])
                     ->searchable(query: fn (Builder $query, string $search): Builder => FilamentSearch::whereTagHasTranslationLabel($query, $search, 'en')),
-                TextColumn::make('label_pl')
+                TextInputColumn::make('label_pl')
                     ->label('Polish')
-                    ->state(fn (Tag $record): string => $record->displayLabel('pl'))
+                    ->state(fn (Tag $record): string => $record->translationLabel('pl'))
+                    ->updateStateUsing(function (Tag $record, mixed $state): string {
+                        $record->syncTranslationLabel('pl', is_string($state) ? $state : null);
+
+                        return $record->translationLabel('pl');
+                    })
+                    ->rules(['nullable', 'string', 'max:255'])
                     ->searchable(query: fn (Builder $query, string $search): Builder => FilamentSearch::whereTagHasTranslationLabel($query, $search, 'pl')),
-                BelongsToColumn::record('tagCategory', label: 'Category', searchable: true),
+                SelectColumn::make('tag_category_id')
+                    ->label('Category')
+                    ->options(fn (): array => TagCategory::query()
+                        ->with('translations')
+                        ->orderBy('key')
+                        ->get()
+                        ->mapWithKeys(fn (TagCategory $category): array => [
+                            $category->getKey() => FilamentRecordLabel::for($category),
+                        ])
+                        ->all())
+                    ->searchable(query: fn (Builder $query, string $search): Builder => FilamentSearch::whereHasRelationship($query, 'tagCategory', $search))
+                    ->sortable(query: BelongsToColumn::relationshipSortQuery(['tagCategory.key'])),
                 SpatieMediaLibraryImageColumn::make('images')
                     ->collection('images')
                     ->limit(3)
