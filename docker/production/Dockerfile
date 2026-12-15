@@ -102,6 +102,8 @@ RUN php -r 'exit(version_compare(PHP_VERSION, "8.5.13", ">=") ? 0 : 1);' \
     && rm -rf /var/lib/apt/lists/*
 
 COPY docker/production/conf.d/ /usr/local/etc/php/conf.d/
+# zz- prefix: override stock www.conf pool sizing after image defaults.
+COPY docker/production/php-fpm/zz-nerdik.conf /usr/local/etc/php-fpm.d/zz-nerdik.conf
 
 WORKDIR /var/www/html
 

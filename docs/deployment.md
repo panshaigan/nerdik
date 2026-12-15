@@ -278,6 +278,27 @@ Optional private Composer packages: pass `COMPOSER_AUTH` or a BuildKit secret fo
 
 Persistent volumes in prod: `nerdik_storage` (mounted on `app`, `worker`, `scheduler`, `pulse`), `nerdik_pgsql_data`.
 
+#### PHP-FPM pool (app container)
+
+The production image overrides the stock FPM `www` pool via [`docker/production/php-fpm/zz-nerdik.conf`](../docker/production/php-fpm/zz-nerdik.conf) (copied into `/usr/local/etc/php-fpm.d/`). Sized for the current **4 vCore / 8 GB** VPS with Postgres on the same host and staging usually down:
+
+| Setting | Value | Why |
+|---------|-------|-----|
+| `pm` | `dynamic` | Scale workers with traffic |
+| `pm.max_children` | `20` | ~2–3 GB FPM RSS headroom; stock image default is 5 |
+| `pm.start_servers` / spare | `4` / `2`–`8` | Warm pool without over-committing idle RAM |
+| `pm.max_requests` | `500` | Recycle workers to limit slow leaks |
+| `request_terminate_timeout` | `120s` | Kill stuck FastCGI workers |
+
+Takes effect only after a **new app image** is built and deployed (not a config-cache-only restart). To confirm on the VPS after deploy:
+
+```bash
+docker compose -f compose.stack.yaml -f compose.prod.yaml exec -T app \
+  sh -c 'php-fpm -tt 2>&1 | grep -E "pm\.(max_children|start_servers|max_requests)"'
+```
+
+Raise `pm.max_children` only after checking free RAM and FPM process RSS under peak load (Pulse Servers / `docker stats`).
+
 ### Updates
 
 The server needs a clone of your git remote (not only a copied folder). After pushing a release tag (`v*`) and waiting for CI + Docker workflows to publish the image:
