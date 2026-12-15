@@ -351,9 +351,7 @@ class Dashboard extends Component
      */
     private function buildSortedUpcomingRows(int $userId): Collection
     {
-        $service = app(UpcomingFeedQueryService::class);
-
-        return $service->dedupeAndSort($service->buildUnifiedUpcomingRows($userId));
+        return app(UpcomingFeedQueryService::class)->sortedUpcomingRowsForUser($userId);
     }
 
     /**

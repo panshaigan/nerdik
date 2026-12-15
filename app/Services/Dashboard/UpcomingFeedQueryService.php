@@ -127,6 +127,19 @@ class UpcomingFeedQueryService
     }
 
     /**
+     * Build, dedupe, and drop parent events already covered by a hosted or participating activity.
+     *
+     * @return Collection<int, array{kind: string, id: int, sort_at: mixed}>
+     */
+    public function sortedUpcomingRowsForUser(int $userId): Collection
+    {
+        return $this->omitEventsCoveredByHostedOrParticipatingActivities(
+            $this->dedupeAndSort($this->buildUnifiedUpcomingRows($userId)),
+            $userId
+        );
+    }
+
+    /**
      * @param  Collection<int, array{kind: string, id: int, sort_at: mixed}>  $rows
      * @return Collection<int, array{kind: string, id: int, sort_at: mixed}>
      */
@@ -151,6 +164,66 @@ class UpcomingFeedQueryService
 
         return collect(array_values($deduped))
             ->sortBy(fn (array $row) => $row['sort_at'])
+            ->values();
+    }
+
+    /**
+     * If the feed already lists an activity the user hosts or participates in on event E,
+     * omit the separate event:E row (organizer/follow alone is not enough to keep it).
+     *
+     * @param  Collection<int, array{kind: string, id: int, sort_at: mixed}>  $rows
+     * @return Collection<int, array{kind: string, id: int, sort_at: mixed}>
+     */
+    public function omitEventsCoveredByHostedOrParticipatingActivities(Collection $rows, int $userId): Collection
+    {
+        $activityIds = $rows
+            ->where('kind', 'activity')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($activityIds === []) {
+            return $rows;
+        }
+
+        $hostedActivityIds = Activity::query()
+            ->whereIn('id', $activityIds)
+            ->where('created_by', $userId)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $participatingActivityIds = DB::table('activity_user')
+            ->where('user_id', $userId)
+            ->where('is_absent', false)
+            ->whereIn('activity_id', $activityIds)
+            ->pluck('activity_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $coveringActivityIds = array_values(array_unique([...$hostedActivityIds, ...$participatingActivityIds]));
+        if ($coveringActivityIds === []) {
+            return $rows;
+        }
+
+        $coveredEventIds = DB::table('slots')
+            ->whereIn('activity_id', $coveringActivityIds)
+            ->whereNotNull('event_id')
+            ->pluck('event_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->all();
+
+        if ($coveredEventIds === []) {
+            return $rows;
+        }
+
+        $coveredLookup = array_flip($coveredEventIds);
+
+        return $rows
+            ->reject(fn (array $row): bool => $row['kind'] === 'event' && isset($coveredLookup[(int) $row['id']]))
             ->values();
     }
 

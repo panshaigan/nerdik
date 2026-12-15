@@ -112,9 +112,7 @@ class ScheduledNotificationCollector
      */
     private function collectDashboardFeedItems(User $user, CarbonImmutable $referenceNow): Collection
     {
-        $rows = $this->upcomingFeedQueryService->dedupeAndSort(
-            $this->upcomingFeedQueryService->buildUnifiedUpcomingRows((int) $user->id)
-        );
+        $rows = $this->upcomingFeedQueryService->sortedUpcomingRowsForUser((int) $user->id);
 
         $timezone = $this->timezoneForUser($user);
 

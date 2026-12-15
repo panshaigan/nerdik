@@ -661,6 +661,134 @@ class ScheduledNotificationCollectorTest extends TestCase
         $this->assertCollectEmpty($user, $referenceNow);
     }
 
+    public function test_dashboard_feed_omits_parent_event_when_participating_in_slotted_activity_tomorrow(): void
+    {
+        $referenceNow = CarbonImmutable::parse('2026-06-01 09:00:00');
+        $this->travelTo($referenceNow->toDateTimeString());
+
+        $user = User::factory()->create();
+        $user->profile()->update([
+            'timezone' => 'UTC',
+            'notification_preferences' => $this->onlyScheduledDashboardFeedPreferences(),
+        ]);
+        $host = User::factory()->create();
+
+        $event = Event::factory()->create([
+            'created_by' => $user->id,
+            'name' => 'Parent Con',
+            'starts_at' => now()->addDay()->setTime(10, 0),
+            'ends_at' => now()->addDay()->setTime(22, 0),
+        ]);
+        $activity = Activity::factory()->create([
+            'created_by' => $host->id,
+            'name' => 'Roster Table',
+            'starts_at' => now()->addDay()->setTime(14, 0),
+            'ends_at' => now()->addDay()->setTime(16, 0),
+        ]);
+        Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $activity->id,
+            'starts_at' => now()->addDay()->setTime(14, 0),
+            'ends_at' => now()->addDay()->setTime(16, 0),
+            'created_by' => $user->id,
+        ]);
+        DB::table('activity_user')->insert([
+            'activity_id' => $activity->id,
+            'user_id' => $user->id,
+            'is_absent' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $lines = collect($this->collectItems($user, $referenceNow))->firstWhere('category', 'dashboard_feed')['lines'] ?? [];
+        $joined = implode("\n", is_array($lines) ? $lines : []);
+        $this->assertTrue(str_contains($joined, 'Roster Table'));
+        $this->assertFalse(str_contains($joined, 'Parent Con'));
+    }
+
+    public function test_dashboard_feed_omits_parent_event_when_hosting_slotted_activity_tomorrow(): void
+    {
+        $referenceNow = CarbonImmutable::parse('2026-06-01 09:00:00');
+        $this->travelTo($referenceNow->toDateTimeString());
+
+        $host = User::factory()->create();
+        $host->profile()->update([
+            'timezone' => 'UTC',
+            'notification_preferences' => $this->onlyScheduledDashboardFeedPreferences(),
+        ]);
+
+        $event = Event::factory()->create([
+            'created_by' => $host->id,
+            'name' => 'Hosted Parent Con',
+            'starts_at' => now()->addDay()->setTime(10, 0),
+            'ends_at' => now()->addDay()->setTime(22, 0),
+        ]);
+        $activity = Activity::factory()->create([
+            'created_by' => $host->id,
+            'name' => 'Hosted Table',
+            'starts_at' => now()->addDay()->setTime(14, 0),
+            'ends_at' => now()->addDay()->setTime(16, 0),
+        ]);
+        Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $activity->id,
+            'starts_at' => now()->addDay()->setTime(14, 0),
+            'ends_at' => now()->addDay()->setTime(16, 0),
+            'created_by' => $host->id,
+        ]);
+
+        // Hosted activity is excluded from dashboard_feed lines; parent event must not fill the gap.
+        $this->assertCollectEmpty($host, $referenceNow);
+    }
+
+    public function test_dashboard_feed_omits_followed_event_when_participating_in_slotted_activity_tomorrow(): void
+    {
+        $referenceNow = CarbonImmutable::parse('2026-06-01 09:00:00');
+        $this->travelTo($referenceNow->toDateTimeString());
+
+        $user = User::factory()->create();
+        $user->profile()->update([
+            'timezone' => 'UTC',
+            'notification_preferences' => $this->onlyScheduledDashboardFeedPreferences(),
+        ]);
+        $organizer = User::factory()->create();
+        $host = User::factory()->create();
+
+        $event = Event::factory()->create([
+            'created_by' => $organizer->id,
+            'name' => 'Followed Con',
+            'starts_at' => now()->addDay()->setTime(10, 0),
+            'ends_at' => now()->addDay()->setTime(22, 0),
+        ]);
+        $user->interestedEvents()->attach($event->id);
+
+        $activity = Activity::factory()->create([
+            'created_by' => $host->id,
+            'name' => 'Followed Roster Table',
+            'starts_at' => now()->addDay()->setTime(14, 0),
+            'ends_at' => now()->addDay()->setTime(16, 0),
+        ]);
+        Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $activity->id,
+            'starts_at' => now()->addDay()->setTime(14, 0),
+            'ends_at' => now()->addDay()->setTime(16, 0),
+            'created_by' => $organizer->id,
+        ]);
+        DB::table('activity_user')->insert([
+            'activity_id' => $activity->id,
+            'user_id' => $user->id,
+            'is_absent' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $lines = collect($this->collectItems($user, $referenceNow))->firstWhere('category', 'dashboard_feed')['lines'] ?? [];
+        $joined = implode("\n", is_array($lines) ? $lines : []);
+        $this->assertTrue(str_contains($joined, 'Followed Roster Table'));
+        $this->assertFalse(str_contains($joined, 'Followed Con'));
+    }
+
     public function test_host_upcoming_mark_absences_tomorrow_is_included(): void
     {
         $referenceNow = CarbonImmutable::parse('2026-06-01 09:00:00');
