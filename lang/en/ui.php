@@ -888,6 +888,7 @@ return [
         'activity_series' => 'Activity series',
         'activity_series_label' => 'Series: :name',
         'no_events_or_activities' => 'No matching events or activities found.',
+        'search_past_events' => 'Check the past ones',
         'participants_count' => 'Participants',
         'waitlist_count' => 'Waitlist',
         'discussion_messages_count' => 'Discussion messages',

@@ -160,8 +160,20 @@
                             />
                         </div>
                     @empty
-                        <div class="col-span-full rounded-xl border border-base-300 bg-base-100 p-6 text-center opacity-80">
-                            {{ __('ui.browse.no_events_or_activities') }}
+                        <div class="col-span-full rounded-xl border border-base-300 bg-base-100 p-6 text-center opacity-80" data-ui="browse-events-empty">
+                            <p>{{ __('ui.browse.no_events_or_activities') }}</p>
+                            @unless ($include_past_events)
+                                <p class="mt-3">
+                                    <button
+                                        type="button"
+                                        wire:click="$set('include_past_events', true)"
+                                        class="link link-primary"
+                                        data-ui="browse-empty-include-past"
+                                    >
+                                        {{ __('ui.browse.search_past_events') }}
+                                    </button>
+                                </p>
+                            @endunless
                             @auth
                                 @if (auth()->user()?->canCreateEvents())
                                     <div class="mt-3">

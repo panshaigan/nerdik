@@ -888,6 +888,7 @@ return [
         'activity_series' => 'Cykl aktywności',
         'activity_series_label' => 'Cykl: :name',
         'no_events_or_activities' => 'Brak pasujących wydarzeń lub aktywności.',
+        'search_past_events' => 'Sprawdź minione',
         'participants_count' => 'Uczestnicy',
         'waitlist_count' => 'Lista oczekujących',
         'discussion_messages_count' => 'Wiadomości w dyskusji',
