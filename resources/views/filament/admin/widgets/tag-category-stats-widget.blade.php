@@ -5,6 +5,8 @@
     $categoryIcons = [
         'game' => Heroicon::OutlinedPuzzlePiece,
         'genre' => Heroicon::OutlinedBookOpen,
+        'subgenre' => Heroicon::OutlinedBookmark,
+        'topic' => Heroicon::OutlinedChatBubbleLeftRight,
         'setting' => Heroicon::OutlinedGlobeAlt,
         'mechanic' => Heroicon::OutlinedCog6Tooth,
     ];

@@ -16,12 +16,30 @@ use Illuminate\Support\Facades\DB;
 
 final class TagCategoryStatsService
 {
-    public const CACHE_VERSION = 'v1';
+    public const CACHE_VERSION = 'v2';
+
+    /** Synthetic stats bucket for genre tags that relate to a parent genre. */
+    public const STATS_KEY_SUBGENRE = 'subgenre';
 
     /** @var list<string> */
     public const CATEGORY_KEYS = [
         TagCategory::KEY_GAME,
         TagCategory::KEY_GENRE,
+        self::STATS_KEY_SUBGENRE,
+        TagCategory::KEY_TOPIC,
+        TagCategory::KEY_SETTING,
+        TagCategory::KEY_MECHANIC,
+    ];
+
+    /**
+     * Real `tag_categories` keys included in the aggregate query.
+     *
+     * @var list<string>
+     */
+    private const QUERY_CATEGORY_KEYS = [
+        TagCategory::KEY_GAME,
+        TagCategory::KEY_GENRE,
+        TagCategory::KEY_TOPIC,
         TagCategory::KEY_SETTING,
         TagCategory::KEY_MECHANIC,
     ];
@@ -200,6 +218,8 @@ final class TagCategoryStatsService
         $rows = $query->get()->all();
 
         $idToKey = array_flip($categoryIds);
+        $subgenreTagIds = $this->subgenreTagIdSet($categoryIds[TagCategory::KEY_GENRE] ?? null);
+
         $buckets = [];
         foreach (self::CATEGORY_KEYS as $key) {
             $buckets[$key] = [];
@@ -210,6 +230,13 @@ final class TagCategoryStatsService
             $key = $idToKey[$categoryId] ?? null;
             if ($key === null) {
                 continue;
+            }
+
+            if ($key === TagCategory::KEY_GENRE) {
+                $tagId = (int) $row->tag_id;
+                $key = isset($subgenreTagIds[$tagId])
+                    ? self::STATS_KEY_SUBGENRE
+                    : TagCategory::KEY_GENRE;
             }
 
             if (count($buckets[$key]) >= $perCategory) {
@@ -259,7 +286,7 @@ final class TagCategoryStatsService
     private function categoryIdsByKey(): array
     {
         $map = [];
-        foreach (self::CATEGORY_KEYS as $key) {
+        foreach (self::QUERY_CATEGORY_KEYS as $key) {
             $id = TagCategory::idByKey($key);
             if ($id !== null) {
                 $map[$key] = $id;
@@ -267,6 +294,41 @@ final class TagCategoryStatsService
         }
 
         return $map;
+    }
+
+    /**
+     * Genre-category tag IDs that list another genre tag as related parent.
+     *
+     * @return array<int, true>
+     */
+    private function subgenreTagIdSet(?int $genreCategoryId): array
+    {
+        if ($genreCategoryId === null) {
+            return [];
+        }
+
+        $ids = DB::table('tag_relations')
+            ->join('tags as child', function ($join) use ($genreCategoryId): void {
+                $join->on('child.id', '=', 'tag_relations.tag_id')
+                    ->where('child.tag_category_id', $genreCategoryId)
+                    ->whereNull('child.deleted_at');
+            })
+            ->join('tags as parent', function ($join) use ($genreCategoryId): void {
+                $join->on('parent.id', '=', 'tag_relations.related_tag_id')
+                    ->where('parent.tag_category_id', $genreCategoryId)
+                    ->whereNull('parent.deleted_at');
+            })
+            ->distinct()
+            ->pluck('tag_relations.tag_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        $set = [];
+        foreach ($ids as $id) {
+            $set[$id] = true;
+        }
+
+        return $set;
     }
 
     /**

@@ -467,6 +467,8 @@ return [
         'categories' => [
             'game' => 'Games',
             'genre' => 'Genres',
+            'subgenre' => 'Subgenres',
+            'topic' => 'Topics',
             'setting' => 'Settings',
             'mechanic' => 'Mechanics',
         ],

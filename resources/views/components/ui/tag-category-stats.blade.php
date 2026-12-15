@@ -14,6 +14,8 @@
     $categoryIcons = [
         'game' => 'o-puzzle-piece',
         'genre' => 'o-book-open',
+        'subgenre' => 'o-bookmark',
+        'topic' => 'o-chat-bubble-left-right',
         'setting' => 'o-globe-alt',
         'mechanic' => 'o-cog-6-tooth',
     ];

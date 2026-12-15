@@ -12,6 +12,7 @@ use App\Models\EventSeries;
 use App\Models\Slot;
 use App\Models\Tag;
 use App\Models\TagCategory;
+use App\Models\TagRelation;
 use App\Models\TagTranslation;
 use App\Models\User;
 use App\Services\Tags\TagCategoryStatsService;
@@ -51,7 +52,7 @@ final class TagCategoryStatsServiceTest extends TestCase
         $rareGame = $this->makeTag($this->gameCategory, 'Rare Game');
         $thirdGame = $this->makeTag($this->gameCategory, 'Third Game');
         $genre = $this->makeTag($this->genreCategory, 'Horror');
-        $topic = $this->makeTag($this->topicCategory, 'Should Ignore');
+        $topic = $this->makeTag($this->topicCategory, 'Mystery Plot');
 
         foreach (range(1, 3) as $_) {
             $this->attachToPastSelfHosted($host, [$popularGame, $genre, $topic]);
@@ -74,8 +75,56 @@ final class TagCategoryStatsServiceTest extends TestCase
         $this->assertSame('Horror', $genres[0]['label']);
         $this->assertSame(3, $genres[0]['count']);
 
-        $this->assertSame([], $stats->forCategory(TagCategory::KEY_TOPIC));
+        $topics = $stats->forCategory(TagCategory::KEY_TOPIC);
+        $this->assertCount(1, $topics);
+        $this->assertSame('Mystery Plot', $topics[0]['label']);
+        $this->assertSame(3, $topics[0]['count']);
+
+        $this->assertSame([], $stats->forCategory(TagCategoryStatsService::STATS_KEY_SUBGENRE));
         $this->assertSame([], $stats->forCategory(TagCategory::KEY_SETTING));
+    }
+
+    #[Test]
+    public function it_splits_top_level_genres_from_subgenres_with_independent_limits(): void
+    {
+        $host = User::factory()->create();
+        $fantasy = $this->makeTag($this->genreCategory, 'Fantasy');
+        $horror = $this->makeTag($this->genreCategory, 'Horror');
+        $darkFantasy = $this->makeTag($this->genreCategory, 'Dark Fantasy');
+        $highFantasy = $this->makeTag($this->genreCategory, 'High Fantasy');
+        $urbanFantasy = $this->makeTag($this->genreCategory, 'Urban Fantasy');
+
+        TagRelation::query()->create([
+            'tag_id' => $darkFantasy->id,
+            'related_tag_id' => $fantasy->id,
+        ]);
+        TagRelation::query()->create([
+            'tag_id' => $highFantasy->id,
+            'related_tag_id' => $fantasy->id,
+        ]);
+        TagRelation::query()->create([
+            'tag_id' => $urbanFantasy->id,
+            'related_tag_id' => $fantasy->id,
+        ]);
+
+        foreach (range(1, 3) as $_) {
+            $this->attachToPastSelfHosted($host, [$fantasy, $darkFantasy]);
+        }
+        $this->attachToPastSelfHosted($host, [$horror, $highFantasy]);
+        $this->attachToPastSelfHosted($host, [$urbanFantasy]);
+
+        $limit = 1;
+        $stats = app(TagCategoryStatsService::class)->forPlatform($limit, 'en');
+
+        $genres = $stats->forCategory(TagCategory::KEY_GENRE);
+        $this->assertCount($limit, $genres);
+        $this->assertSame('Fantasy', $genres[0]['label']);
+        $this->assertSame(3, $genres[0]['count']);
+
+        $subgenres = $stats->forCategory(TagCategoryStatsService::STATS_KEY_SUBGENRE);
+        $this->assertCount($limit, $subgenres);
+        $this->assertSame('Dark Fantasy', $subgenres[0]['label']);
+        $this->assertSame(3, $subgenres[0]['count']);
     }
 
     #[Test]
