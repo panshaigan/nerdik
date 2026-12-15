@@ -82,30 +82,22 @@ class Dashboard extends Component
         if (! in_array($monthKey, $this->openMonthKeys, true)) {
             $this->openMonthKeys[] = $monthKey;
         }
-        if (! in_array($monthKey, $this->loadedMonthKeys, true)) {
-            $this->loadedMonthKeys[] = $monthKey;
-        }
-    }
 
-    /**
-     * Sync open state when cards are already hydrated — no re-render (Alpine opens instantly).
-     */
-    #[Renderless]
-    public function markMonthGroupOpen(string $monthKey): void
-    {
-        $monthKey = trim($monthKey);
-        if ($monthKey === '') {
+        $needsHydrate = ! in_array($monthKey, $this->loadedMonthKeys, true)
+            && $monthKey !== $this->autoOpenedMonthKey;
+
+        if ($needsHydrate) {
+            $this->loadedMonthKeys[] = $monthKey;
+
             return;
         }
 
-        $this->closedMonthKeys = array_values(array_diff($this->closedMonthKeys, [$monthKey]));
-        if (! in_array($monthKey, $this->openMonthKeys, true)) {
-            $this->openMonthKeys[] = $monthKey;
-        }
+        // DaisyUI already opened the panel; cards are present — skip a full re-render.
+        $this->skipRender();
     }
 
     /**
-     * Sync closed state without re-render — Alpine collapses instantly.
+     * Sync closed state without re-render — DaisyUI collapses instantly.
      */
     #[Renderless]
     public function closeMonthGroup(string $monthKey): void

@@ -61,51 +61,28 @@
                                 $groupLoaded = (bool) ($group['loaded'] ?? false);
                                 $groupOpen = (bool) ($group['open'] ?? false);
                                 $groupItemCount = (int) ($group['item_count'] ?? $groupItems->count());
-                                $groupDataUi = $groupStartsAt
-                                    ? 'dashboard-feed-group-'.$groupStartsAt->getTimestamp()
-                                    : 'dashboard-feed-group-no-time';
                             @endphp
                             <li class="list-none" wire:key="dashboard-month-{{ $groupKey !== '' ? $groupKey : 'unknown' }}">
                                 @if ($groupItemCount > 0)
-                                    {{-- Alpine owns open/close visuals (instant). Livewire only hydrates unloaded months. --}}
-                                    <div
-                                        x-data="{ open: {{ $groupOpen ? 'true' : 'false' }} }"
-                                        @class([
-                                            'collapse collapse-arrow border-[length:var(--border)] border-base-content/10',
-                                            'ui-timeline-collapse ui-dashboard-feed-collapse',
-                                        ])
-                                        data-ui="{{ $groupDataUi }}"
+                                    {{-- Exact Mary collapse markup (same as auto-opened month). DaisyUI checkbox toggles instantly;
+                                         change handler only syncs/hydrates via Livewire. --}}
+                                    <x-collapse
+                                        class="ui-timeline-collapse ui-dashboard-feed-collapse"
+                                        :data-ui="$groupStartsAt ? 'dashboard-feed-group-'.$groupStartsAt->getTimestamp() : 'dashboard-feed-group-no-time'"
+                                        separator
+                                        :open="$groupOpen"
+                                        x-on:change="
+                                            if ($event.target.checked) {
+                                                $wire.openMonthGroup({{ \Illuminate\Support\Js::from($groupKey) }});
+                                            } else {
+                                                $wire.closeMonthGroup({{ \Illuminate\Support\Js::from($groupKey) }});
+                                            }
+                                        "
                                     >
-                                        <input
-                                            type="checkbox"
-                                            class="pointer-events-none"
-                                            x-bind:checked="open"
-                                            tabindex="-1"
-                                            aria-hidden="true"
-                                        />
-                                        <button
-                                            type="button"
-                                            class="collapse-title relative z-[2] font-semibold !text-start"
-                                            x-on:click="
-                                                if (open) {
-                                                    open = false;
-                                                    $wire.closeMonthGroup(@js($groupKey));
-                                                } else {
-                                                    open = true;
-                                                    @if ($groupLoaded)
-                                                        $wire.markMonthGroupOpen(@js($groupKey));
-                                                    @else
-                                                        $wire.openMonthGroup(@js($groupKey));
-                                                    @endif
-                                                }
-                                            "
-                                            data-ui="dashboard-feed-group-heading-{{ $groupKey !== '' ? $groupKey : 'unknown' }}"
-                                            x-bind:aria-expanded="open ? 'true' : 'false'"
-                                        >
-                                            <span class="mb-2 block text-start text-xs font-semibold uppercase tracking-wide text-base-content/55">{{ $group['label'] }}</span>
-                                        </button>
-                                        <div class="collapse-content ui-dashboard-feed-collapse-content">
-                                            <hr class="mb-3 border-t-[length:var(--border)] border-base-content/10" />
+                                        <x-slot:heading data-ui="dashboard-feed-group-heading-{{ $groupKey !== '' ? $groupKey : 'unknown' }}">
+                                            <span class="mb-2 text-xs font-semibold uppercase tracking-wide text-base-content/55">{{ $group['label'] }}</span>
+                                        </x-slot:heading>
+                                        <x-slot:content class="ui-dashboard-feed-collapse-content">
                                             @if ($groupLoaded)
                                                 <div class="ui-dashboard-feed-listings grid grid-cols-1 gap-8 md:grid-cols-3">
                                                     @foreach ($groupItems as $row)
@@ -120,14 +97,13 @@
                                             @else
                                                 <div
                                                     class="flex min-h-[6rem] items-center justify-center py-6"
-                                                    x-show="open"
                                                     data-ui="dashboard-feed-group-placeholder-{{ $groupKey !== '' ? $groupKey : 'unknown' }}"
                                                 >
                                                     <span class="loading loading-spinner loading-md text-primary" aria-hidden="true"></span>
                                                 </div>
                                             @endif
-                                        </div>
-                                    </div>
+                                        </x-slot:content>
+                                    </x-collapse>
                                 @endif
                             </li>
                         @endforeach

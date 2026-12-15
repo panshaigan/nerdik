@@ -246,6 +246,8 @@ class DashboardTimelineFeedTest extends TestCase
             ->assertSee('Lazy Open Month Event')
             ->assertDontSee('Lazy Closed Month Event')
             ->assertSeeHtml('data-ui="dashboard-feed-group-heading-'.$closedKey.'"')
+            ->assertSeeHtml('$wire.openMonthGroup('.\Illuminate\Support\Js::from($closedKey)->toHtml().')')
+            ->assertDontSeeHtml('@js(')
             ->call('openMonthGroup', $closedKey)
             ->assertSee('Lazy Closed Month Event')
             ->assertSet('openMonthKeys', [$closedKey])
@@ -253,7 +255,7 @@ class DashboardTimelineFeedTest extends TestCase
             ->assertSet('openMonthKeys', [])
             ->assertSet('closedMonthKeys', [$closedKey])
             ->assertSet('loadedMonthKeys', [$closedKey])
-            ->call('markMonthGroupOpen', $closedKey)
+            ->call('openMonthGroup', $closedKey)
             ->assertSet('openMonthKeys', [$closedKey])
             ->assertSet('closedMonthKeys', []);
     }
