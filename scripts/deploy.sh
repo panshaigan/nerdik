@@ -241,7 +241,7 @@ if ! "${COMPOSE[@]}" exec -T app php -r 'exit(function_exists("imageavif") ? 0 :
 fi
 
 if ! "${COMPOSE[@]}" exec -T app php -r 'exit(extension_loaded("redis") ? 0 : 1);'; then
-    echo "WARN: phpredis extension missing — keep CACHE/SESSION/QUEUE on database until the image is rebuilt." >&2
+    echo "WARN: phpredis extension missing — CACHE_STORE=redis will fail until the image is rebuilt with pecl redis." >&2
 fi
 
 printf 'NERDIK_IMAGE=%s\n' "${NERDIK_IMAGE}" > .nerdik-image

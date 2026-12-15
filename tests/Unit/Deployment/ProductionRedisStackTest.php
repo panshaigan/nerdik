@@ -52,13 +52,13 @@ final class ProductionRedisStackTest extends TestCase
         $this->assertStringContainsString('docker-php-ext-enable redis', $dockerfile);
     }
 
-    public function test_env_templates_point_at_compose_redis_but_keep_database_drivers(): void
+    public function test_env_templates_use_redis_cache_and_keep_database_session_queue(): void
     {
         foreach (['.env.production.example', '.env.staging.example', '.env.example'] as $path) {
             $env = $this->readRepoFile($path);
 
             $this->assertMatchesRegularExpression('/^REDIS_HOST=redis$/m', $env, $path);
-            $this->assertMatchesRegularExpression('/^CACHE_STORE=database$/m', $env, $path);
+            $this->assertMatchesRegularExpression('/^CACHE_STORE=redis$/m', $env, $path);
             $this->assertMatchesRegularExpression('/^SESSION_DRIVER=database$/m', $env, $path);
             $this->assertMatchesRegularExpression('/^QUEUE_CONNECTION=database$/m', $env, $path);
         }
