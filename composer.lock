@@ -3999,16 +3999,16 @@
         },
         {
             "name": "laravel/pulse",
-            "version": "v1.11.0",
+            "version": "v1.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/pulse.git",
-                "reference": "e84f5b3aeac2785670c22defd6aa56a02f194bcf"
+                "reference": "8f3a162e48cfd0785d73a5d82e2570f6118666d0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/pulse/zipball/e84f5b3aeac2785670c22defd6aa56a02f194bcf",
-                "reference": "e84f5b3aeac2785670c22defd6aa56a02f194bcf",
+                "url": "https://api.github.com/repos/laravel/pulse/zipball/8f3a162e48cfd0785d73a5d82e2570f6118666d0",
+                "reference": "8f3a162e48cfd0785d73a5d82e2570f6118666d0",
                 "shasum": ""
             },
             "require": {
@@ -4084,8 +4084,8 @@
                 "issues": "https://github.com/laravel/pulse/issues",
                 "source": "https://github.com/laravel/pulse"
             },
-            "time": "2026-11-11T14:20:00+00:00",
-            "published-time": "2026-11-17T15:18:32+00:00"
+            "time": "2026-12-07T15:52:40+00:00",
+            "published-time": "2026-12-08T16:32:16+00:00"
         },
         {
             "name": "laravel/reverb",
