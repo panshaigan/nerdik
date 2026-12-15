@@ -52,7 +52,7 @@ final class ProductionRedisStackTest extends TestCase
         $this->assertStringContainsString('docker-php-ext-enable redis', $dockerfile);
     }
 
-    public function test_env_templates_use_redis_cache_and_sessions_keep_database_queue(): void
+    public function test_env_templates_use_redis_for_cache_sessions_and_queue(): void
     {
         foreach (['.env.production.example', '.env.staging.example', '.env.example'] as $path) {
             $env = $this->readRepoFile($path);
@@ -60,8 +60,21 @@ final class ProductionRedisStackTest extends TestCase
             $this->assertMatchesRegularExpression('/^REDIS_HOST=redis$/m', $env, $path);
             $this->assertMatchesRegularExpression('/^CACHE_STORE=redis$/m', $env, $path);
             $this->assertMatchesRegularExpression('/^SESSION_DRIVER=redis$/m', $env, $path);
-            $this->assertMatchesRegularExpression('/^QUEUE_CONNECTION=database$/m', $env, $path);
+            $this->assertMatchesRegularExpression('/^QUEUE_CONNECTION=redis$/m', $env, $path);
         }
+    }
+
+    public function test_workers_listen_on_redis_queue_connection(): void
+    {
+        $stack = $this->readRepoFile('compose.stack.yaml');
+        $sail = $this->readRepoFile('compose.yaml');
+
+        $this->assertMatchesRegularExpression(
+            '/queue:work\s*\n\s*- redis\s*\n\s*- --queue=default/m',
+            $stack,
+        );
+        $this->assertStringContainsString('queue:work redis --queue=default', $sail);
+        $this->assertStringContainsString('QUEUE_CONNECTION: redis', $sail);
     }
 
     private function readRepoFile(string $relativePath): string

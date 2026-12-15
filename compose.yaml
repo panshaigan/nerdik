@@ -30,7 +30,7 @@ services:
     worker:
         image: sail-8.5/app
         working_dir: /var/www/html
-        command: php artisan queue:work database --queue=default --sleep=1 --tries=3 --max-time=3600 --no-interaction
+        command: php artisan queue:work redis --queue=default --sleep=1 --tries=3 --max-time=3600 --no-interaction
         restart: unless-stopped
         volumes:
             - .:/var/www/html
@@ -40,7 +40,7 @@ services:
         environment:
             WWWUSER: '${WWWUSER}'
             LARAVEL_SAIL: 1
-            QUEUE_CONNECTION: database
+            QUEUE_CONNECTION: redis
         networks:
             - sail
 

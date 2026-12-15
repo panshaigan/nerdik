@@ -247,7 +247,7 @@ Documented in part in [deployment.md](deployment.md); remainder for later phases
 
 ### Performance / scale (later)
 
-- [ ] Reverb scaling (today: `database` queue/cache)
+- [ ] Reverb scaling (cache/session/queue already on Redis; revisit multi-node Reverb when needed)
 - [ ] CDN for static assets and public media
 - [ ] Horizontal app servers only after Reverb scaling (`REVERB_SCALING_*` + Redis)
 
