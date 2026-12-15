@@ -264,13 +264,77 @@ class BrowseTagSuggestionsTest extends TestCase
         $this->assertSame(route('activities.show', $activity), (string) $activityRow['url']);
     }
 
-    private function attachTagToBrowseVisibleActivity(Tag $tag, int $popularityScore): void
+    public function test_search_browse_tags_excludes_past_only_tags_by_default(): void
+    {
+        $gameCategory = TagCategory::factory()->create(['key' => TagCategory::KEY_GAME]);
+        $pastTag = Tag::factory()->create(['tag_category_id' => $gameCategory->id]);
+        TagTranslation::factory()->create([
+            'tag_id' => $pastTag->id,
+            'locale' => 'en',
+            'label' => 'PastOnlyVampire',
+            'slug' => 'past-only-vampire',
+        ]);
+        $this->attachTagToBrowseVisibleActivity($pastTag, 50, past: true);
+
+        $component = Livewire::withoutLazyLoading()->test(BrowseEvents::class);
+        $results = $component->instance()->searchBrowseTags('PastOnly');
+
+        $ids = array_map(static fn (array $row) => (int) $row['id'], $results);
+        $this->assertNotContains((int) $pastTag->id, $ids);
+    }
+
+    public function test_search_browse_tags_includes_past_only_tags_when_past_is_enabled(): void
+    {
+        $gameCategory = TagCategory::factory()->create(['key' => TagCategory::KEY_GAME]);
+        $pastTag = Tag::factory()->create(['tag_category_id' => $gameCategory->id]);
+        TagTranslation::factory()->create([
+            'tag_id' => $pastTag->id,
+            'locale' => 'en',
+            'label' => 'PastOnlyVampire',
+            'slug' => 'past-only-vampire',
+        ]);
+        $this->attachTagToBrowseVisibleActivity($pastTag, 50, past: true);
+
+        $component = Livewire::withoutLazyLoading()
+            ->test(BrowseEvents::class, ['include_past_events' => true]);
+        $results = $component->instance()->searchBrowseTags('PastOnly');
+
+        $ids = array_map(static fn (array $row) => (int) $row['id'], $results);
+        $this->assertContains((int) $pastTag->id, $ids);
+    }
+
+    public function test_browse_preload_includes_past_only_tags_when_past_is_enabled(): void
+    {
+        $gameCategory = TagCategory::factory()->create(['key' => TagCategory::KEY_GAME]);
+        $pastTag = Tag::factory()->create(['tag_category_id' => $gameCategory->id]);
+        $this->attachTagToBrowseVisibleActivity($pastTag, 80, past: true);
+
+        /** @var Collection<int, Tag> $withoutPast */
+        $withoutPast = Livewire::withoutLazyLoading()
+            ->test(BrowseEvents::class)
+            ->viewData('tags');
+
+        /** @var Collection<int, Tag> $withPast */
+        $withPast = Livewire::withoutLazyLoading()
+            ->test(BrowseEvents::class, ['include_past_events' => true])
+            ->viewData('tags');
+
+        $this->assertFalse($withoutPast->contains(fn (Tag $tag) => (int) $tag->id === (int) $pastTag->id));
+        $this->assertTrue($withPast->contains(fn (Tag $tag) => (int) $tag->id === (int) $pastTag->id));
+    }
+
+    private function attachTagToBrowseVisibleActivity(Tag $tag, int $popularityScore, bool $past = false): void
     {
         $owner = User::factory()->create();
+        $startsAt = $past ? now()->subDays(10) : now()->addDays(3);
+        $endsAt = $past ? now()->subDays(9) : now()->addDays(4);
+        $slotStartsAt = $past ? now()->subDays(10) : now()->addDay();
+        $slotEndsAt = $past ? now()->subDays(9) : now()->addDays(2);
+
         $event = Event::factory()->public()->create([
             'created_by' => $owner->id,
-            'starts_at' => now()->addDays(3),
-            'ends_at' => now()->addDays(4),
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
         ]);
 
         $activity = Activity::factory()->scheduled()->create([
@@ -281,8 +345,8 @@ class BrowseTagSuggestionsTest extends TestCase
         Slot::factory()->create([
             'event_id' => $event->id,
             'activity_id' => $activity->id,
-            'starts_at' => now()->addDay(),
-            'ends_at' => now()->addDays(2),
+            'starts_at' => $slotStartsAt,
+            'ends_at' => $slotEndsAt,
         ]);
 
         $activity->tags()->attach($tag->id);

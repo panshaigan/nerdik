@@ -725,7 +725,7 @@ class BrowseEvents extends Component
             'browsingReturnUrl' => $browsingReturnUrl,
             'mapFeaturesUrl' => route('search.map-features'),
             'mapFocusCoords' => $this->mapFocusCoordinates(),
-            'tags' => Tag::query()->forBrowseSelector($this->tag_ids),
+            'tags' => Tag::query()->forBrowseSelector($this->tag_ids, $this->include_past_events),
             'browsePlaceOptions' => $filterOptionsLoaded ? BrowseFilterOptions::placeOptions() : [],
             'browseOrganizationOptions' => $filterOptionsLoaded ? BrowseFilterOptions::organizationOptions() : [],
             'browseActivityTypeOptions' => $filterOptionsLoaded ? BrowseFilterOptions::activityTypeOptions() : [],

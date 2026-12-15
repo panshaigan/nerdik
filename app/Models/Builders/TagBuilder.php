@@ -255,6 +255,7 @@ class TagBuilder extends Builder
         int $perCategory,
         array $excludeCategoryKeys = [],
         array $categoryOrder = [],
+        bool $includePast = false,
     ): Collection {
         if ($perCategory < 1) {
             return collect();
@@ -281,16 +282,17 @@ class TagBuilder extends Builder
             $perCategory,
             $excludeCategoryKeys,
             $categoryIds,
+            $includePast,
         ], JSON_THROW_ON_ERROR));
 
         /** @var list<int> $orderedIds */
-        $orderedIds = Cache::remember($cacheKey, 600, function () use ($perCategory, $categoryIds): array {
+        $orderedIds = Cache::remember($cacheKey, 600, function () use ($perCategory, $categoryIds, $includePast): array {
             $rankedTags = $this->getModel()->newQuery()
                 ->select('tags.*')
                 ->selectRaw(
                     'ROW_NUMBER() OVER (PARTITION BY tags.tag_category_id ORDER BY tags.popularity_score DESC, tags.id ASC) AS browse_category_rank'
                 )
-                ->usedOnBrowseVisibleActivities(true)
+                ->usedOnBrowseVisibleActivities(! $includePast)
                 ->where('popularity_score', '>', 0)
                 ->whereIn('tag_category_id', $categoryIds);
 
@@ -434,7 +436,7 @@ class TagBuilder extends Builder
      * @param  list<int|string>  $selectedIds
      * @return Collection<int, Tag>
      */
-    public function forBrowseSelector(array $selectedIds): Collection
+    public function forBrowseSelector(array $selectedIds, bool $includePast = false): Collection
     {
         $normalized = array_values(array_unique(array_filter(
             array_map(static fn ($id) => (int) $id, $selectedIds),
@@ -444,7 +446,11 @@ class TagBuilder extends Builder
         $perCategory = (int) config('browse.tag_suggestions.preload_per_category', 7);
         $excludeKeys = config('browse.tag_suggestions.exclude_category_keys_from_preload', []);
 
-        $popular = $this->getModel()->newQuery()->forBrowsePreloadSuggestions($perCategory, $excludeKeys);
+        $popular = $this->getModel()->newQuery()->forBrowsePreloadSuggestions(
+            $perCategory,
+            $excludeKeys,
+            includePast: $includePast,
+        );
 
         $missing = array_values(array_diff($normalized, $popular->pluck('id')->map(fn ($id) => (int) $id)->all()));
         if ($missing === []) {
