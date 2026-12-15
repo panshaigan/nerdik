@@ -274,30 +274,30 @@ Optional private Composer packages: pass `COMPOSER_AUTH` or a BuildKit secret fo
 | `scheduler` | `schedule:work` (shares `storage` with `app`/`worker` for media + log housekeeping) |
 | `reverb` | `reverb:start` (requires PHP `pcntl` in the image — see [`docker/production/Dockerfile`](../docker/production/Dockerfile)) |
 | `pulse` | `pulse:check` (Servers card / host metrics when `PULSE_ENABLED=true`) |
-| `redis` | Redis 7 (compose network only; AOF on). **`CACHE_STORE=redis`**; sessions and queue still use Postgres until a later cutover |
+| `redis` | Redis 7 (compose network only; AOF on). **`CACHE_STORE=redis`** and **`SESSION_DRIVER=redis`**; queue still uses Postgres until a later cutover |
 | `pgsql` | PostgreSQL with Polish FTS init (or use external DB: set `DB_HOST` and remove `pgsql` service) |
 
 Persistent volumes in prod: `nerdik_storage` (mounted on `app`, `worker`, `scheduler`, `pulse`), `nerdik_pgsql_data`, `nerdik_redis_data`.
 
-#### Redis (cache cut over; sessions/queue still database)
+#### Redis (cache + sessions; queue still database)
 
-The stack runs Redis with `REDIS_HOST=redis`, the production image includes `phpredis`, and **`CACHE_STORE=redis`**. App read caches and cache locks (e.g. `EventShowReadCache`, scheduler `onOneServer`) go through Redis. **Do not migrate** old Postgres `cache` rows — they are ephemeral; a cold Redis cache is fine. Optionally truncate the unused `cache` table later for housekeeping.
+The stack runs Redis with `REDIS_HOST=redis` and `phpredis` in the app image:
 
-Still on Postgres until you choose otherwise:
+| Driver | Value | Redis DB (default) | Notes |
+|--------|-------|--------------------|--------|
+| `CACHE_STORE` | `redis` | 1 (`REDIS_CACHE_DB`) | Read caches + locks; cold start is fine |
+| `SESSION_DRIVER` | `redis` | 0 (`REDIS_DB`) | **Invalidates old session cookies** — users sign in again once |
+| `QUEUE_CONNECTION` | `database` | — | Flip later after draining `jobs` |
 
-1. ~~`CACHE_STORE=redis`~~ — done
-2. `SESSION_DRIVER=redis` (logs everyone out once — pick a quiet window)
-3. `QUEUE_CONNECTION=redis` (drain `jobs` first, then restart the worker)
+**Do not migrate** old Postgres `cache` / `sessions` rows into Redis. After sessions move off Postgres, `housekeeping:prune-sessions` no-ops (it only prunes the database driver). Optionally truncate unused `cache` / `sessions` tables later for housekeeping.
 
 Requires a deploy that loads the new `.env` into containers (`make deploy` / recreate). Confirm:
 
 ```bash
 docker compose -f compose.stack.yaml -f compose.prod.yaml exec -T redis redis-cli ping
 docker compose -f compose.stack.yaml -f compose.prod.yaml exec -T app \
-  php -r 'exit(extension_loaded("redis") ? 0 : 1);'
-docker compose -f compose.stack.yaml -f compose.prod.yaml exec -T app \
-  php artisan tinker --execute 'echo config("cache.default");'
-# expect: redis
+  php artisan tinker --execute 'echo config("cache.default")." ".config("session.driver");'
+# expect: redis redis
 ```
 
 #### PHP-FPM pool (app container)
