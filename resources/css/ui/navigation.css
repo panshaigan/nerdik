@@ -35,13 +35,13 @@
     }
 
     /*
-     * DaisyUI .menu uses column + flex-wrap; max-height makes items flow into extra
-     * columns and clip horizontally. Keep one column and scroll vertically instead.
+     * DaisyUI .menu uses column + flex-wrap; max-height flows items into extra
+     * columns. Let the menu size to those columns (host uses w-max) instead of
+     * clipping with overflow-x / a fixed panel width.
      */
     .ui-app-navigation [data-ui='nav-account-menu-scroll'].menu {
-        flex-wrap: nowrap;
-        width: 100%;
-        min-width: 0;
+        width: max-content;
+        max-width: 100%;
     }
 
     .ui-app-navigation .ui-nav-link {

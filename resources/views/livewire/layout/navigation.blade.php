@@ -195,9 +195,9 @@ new class extends Component
                             <div
                                 tabindex="0"
                                 @class([
-                                    'dropdown-content z-[100] mt-3 overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-lg light:border-neutral',
-                                    'w-72' => auth()->user()->is_admin,
-                                    'w-56' => ! auth()->user()->is_admin,
+                                    'dropdown-content z-[100] mt-3 w-max rounded-box border border-base-300 bg-base-100 shadow-lg light:border-neutral',
+                                    'min-w-72 max-w-[min(36rem,calc(100vw-2rem))]' => auth()->user()->is_admin,
+                                    'min-w-56 max-w-[min(20rem,calc(100vw-2rem))]' => ! auth()->user()->is_admin,
                                 ])
                                 data-ui="nav-account-menu"
                             >
@@ -213,7 +213,7 @@ new class extends Component
                                     </a>
                                 </div>
                                 <ul
-                                    class="menu max-h-[50vh] overflow-y-auto overflow-x-hidden p-2"
+                                    class="menu max-h-[50vh] overflow-y-auto p-2"
                                     data-ui="nav-account-menu-scroll"
                                 >
                                     @include('livewire.layout.partials.nav-account-menu-items', ['variant' => 'dropdown'])
