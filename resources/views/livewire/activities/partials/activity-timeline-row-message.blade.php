@@ -3,7 +3,7 @@
     use App\Enums\ActivityTimelineSource;
 @endphp
 
-<span class="inline-flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-base-content">
+<span class="inline-flex flex-wrap items-center gap-x-1 gap-y-1">
     @switch($event->type)
         @case(ActivityTimelineEventType::Joined)
             @if ($event->source === ActivityTimelineSource::GroupPrefill && $event->actor)

@@ -1,32 +1,31 @@
-<div data-ui="activity-show-log">
+<div class="sm:px-2" data-ui="activity-show-log">
     @forelse ($events as $event)
         @php
             $row = $rows[$event->id];
         @endphp
         <div
             @class([
-                'flex flex-col gap-2 px-3 py-3 transition-colors sm:flex-row sm:items-start sm:justify-between sm:gap-4',
-                'bg-base-200/35' => $loop->odd,
-                'hover:bg-base-200/70' => true,
-                'rounded-lg' => true,
+                'border-b border-base-300 last:border-b-0',
+                'transition-colors hover:bg-base-200/50' => true,
             ])
             wire:key="activity-timeline-{{ $event->id }}"
             data-ui="activity-show-log-row"
         >
-            <div class="min-w-0 flex-1">
-                @include('livewire.activities.partials.activity-timeline-row-message', [
-                    'event' => $event,
-                    'row' => $row,
-                    'activityId' => $activityId,
-                ])
+            <div class="px-2 py-0 sm:px-4">
+                <x-ui.activity-timeline-item
+                    :icon="$row->icon"
+                    :subtitle="$row->timeAgo"
+                    :first="$loop->first"
+                    :last="$loop->last"
+                    :pending="false"
+                >
+                    @include('livewire.activities.partials.activity-timeline-row-message', [
+                        'event' => $event,
+                        'row' => $row,
+                        'activityId' => $activityId,
+                    ])
+                </x-ui.activity-timeline-item>
             </div>
-            <time
-                class="shrink-0 text-xs text-base-content/60 sm:text-end"
-                datetime="{{ $event->created_at?->toIso8601String() }}"
-                title="{{ $event->created_at ? format_in_user_tz($event->created_at) : '' }}"
-            >
-                {{ $row->timeAgo }}
-            </time>
         </div>
     @empty
         <p class="py-8 text-center text-sm text-base-content/70">
@@ -35,7 +34,7 @@
     @endforelse
 
     @if ($events->hasPages())
-        <div class="mt-4 border-t border-base-300 pt-4">
+        <div class="mt-4 border-t border-base-300 p-4">
             {{ $events->links() }}
         </div>
     @endif

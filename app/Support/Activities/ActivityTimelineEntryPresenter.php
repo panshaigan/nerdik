@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Activities;
 
 use App\Enums\ActivityTimelineEventType;
+use App\Enums\ActivityTimelineSource;
 use App\Enums\LotteryDrawTrigger;
 use App\Enums\ParticipationMode;
 use App\Models\ActivityTimelineEvent;
@@ -19,6 +20,7 @@ final class ActivityTimelineEntryPresenter
         $payload = $event->payload ?? [];
 
         return new ActivityTimelineRowData(
+            icon: $this->iconFor($event),
             timeAgo: $createdAt instanceof CarbonInterface
                 ? $createdAt->diffForHumans()
                 : '',
@@ -104,6 +106,33 @@ final class ActivityTimelineEntryPresenter
             LotteryDrawTrigger::Final => __('ui.activities.timeline.lottery_trigger_final'),
             LotteryDrawTrigger::EnrollmentWindowEnd => __('ui.activities.timeline.lottery_trigger_window'),
             default => __('ui.activities.timeline.lottery_trigger_unknown'),
+        };
+    }
+
+    private function iconFor(ActivityTimelineEvent $event): string
+    {
+        return match ($event->type) {
+            ActivityTimelineEventType::Joined => 'o-user-plus',
+            ActivityTimelineEventType::Left => 'o-user-minus',
+            ActivityTimelineEventType::WaitlistJoined,
+            ActivityTimelineEventType::WaitlistLeft,
+            ActivityTimelineEventType::WaitlistApproved,
+            ActivityTimelineEventType::MovedToWaitlist => 'o-queue-list',
+            ActivityTimelineEventType::WaitlistPromoted => $event->source === ActivityTimelineSource::Lottery
+                ? 'o-sparkles'
+                : 'o-arrow-trending-up',
+            ActivityTimelineEventType::HostRemoved => 'o-user-minus',
+            ActivityTimelineEventType::MarkedAbsent,
+            ActivityTimelineEventType::UnmarkedAbsent => 'o-eye-slash',
+            ActivityTimelineEventType::LateSet,
+            ActivityTimelineEventType::LateCleared => 'o-clock',
+            ActivityTimelineEventType::Cancelled => 'o-no-symbol',
+            ActivityTimelineEventType::Reopened => 'o-arrow-path',
+            ActivityTimelineEventType::LotteryDrawn => 'o-sparkles',
+            ActivityTimelineEventType::ParticipationModeChanged,
+            ActivityTimelineEventType::CapacityChanged,
+            ActivityTimelineEventType::DurationChanged,
+            ActivityTimelineEventType::ScheduleChanged => 'o-cog-6-tooth',
         };
     }
 }

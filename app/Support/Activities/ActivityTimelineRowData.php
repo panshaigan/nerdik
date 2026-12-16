@@ -7,6 +7,7 @@ namespace App\Support\Activities;
 final class ActivityTimelineRowData
 {
     public function __construct(
+        public readonly string $icon,
         public readonly string $timeAgo,
         public readonly ?string $participationModeTo = null,
         public readonly ?string $capacitySummary = null,
