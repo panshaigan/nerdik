@@ -28,7 +28,9 @@ Schedule::command('pulse:restart')
 Schedule::job(new SendScheduledPeriodicDigestJob)->hourly()->withoutOverlapping();
 Schedule::job(new SendDiscussionDigestJob)->hourly()->withoutOverlapping();
 Schedule::job(new ExpireUserRequestsJob)->hourly()->withoutOverlapping();
-Schedule::job(new ResolveActivityLotteriesJob)->everyMinute()->withoutOverlapping();
+Schedule::job(new ResolveActivityLotteriesJob)
+    ->cron('1-59/15 * * * *')
+    ->withoutOverlapping();
 Schedule::job(new RecalculateAllTagPopularityJob)->everySixHours()->withoutOverlapping();
 
 Schedule::command('monitoring:heartbeat', ['scheduler'])
