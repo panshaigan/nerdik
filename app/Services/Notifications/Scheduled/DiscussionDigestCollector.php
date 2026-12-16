@@ -24,6 +24,9 @@ final class DiscussionDigestCollector
         'none' => 2,
     ];
 
+    /** @var array<string, array{posts: Collection<int, DiscussionPost>, late: Collection<int, Collection<int, DiscussionMention>>}> */
+    private array $windowCache = [];
+
     public function __construct(
         private readonly DiscussionDigestAudience $audience,
         private readonly DiscussionAccessService $access,
@@ -43,13 +46,130 @@ final class DiscussionDigestCollector
      */
     public function collectForUser(User $user, CarbonImmutable $windowStartLocal, CarbonImmutable $windowEndLocal): array
     {
+        $linesByUserId = $this->collectForUsers([$user], $windowStartLocal, $windowEndLocal);
+
+        return $linesByUserId[(int) $user->id] ?? [];
+    }
+
+    /**
+     * Load window posts once, then build digest lines for each user in memory.
+     *
+     * @param  iterable<int, User>  $users
+     * @return array<int, list<array{
+     *     post_id: int,
+     *     discussion_id: int,
+     *     subject_label: string,
+     *     actor_display: string,
+     *     excerpt: string,
+     *     url: string,
+     *     emphasis: 'mention'|'reply'|'none',
+     *     posted_at: string,
+     * }>>
+     */
+    public function collectForUsers(iterable $users, CarbonImmutable $windowStartLocal, CarbonImmutable $windowEndLocal): array
+    {
+        $usersById = collect($users)->keyBy(fn (User $user): int => (int) $user->id);
+        if ($usersById->isEmpty()) {
+            return [];
+        }
+
         $windowStartUtc = $windowStartLocal->utc();
         $windowEndUtc = $windowEndLocal->utc();
+        $payload = $this->windowPayload($windowStartUtc, $windowEndUtc);
+        $newPosts = $payload['posts'];
+        $lateMentionsByUserId = $payload['late'];
 
-        /** @var Collection<int, array<string, mixed>> $byPostId */
-        $byPostId = collect();
+        $linesByUserId = [];
+        foreach ($usersById as $userId => $user) {
+            $byPostId = collect();
 
-        $newPosts = DiscussionPost::query()
+            foreach ($newPosts as $post) {
+                $this->considerPostForUser($byPostId, $post, $user, $windowStartUtc, isNewInWindow: true);
+            }
+
+            foreach ($lateMentionsByUserId->get($userId, collect()) as $mention) {
+                $post = $mention->post;
+                if (! $post instanceof DiscussionPost) {
+                    continue;
+                }
+
+                $this->considerPostForUser($byPostId, $post, $user, $windowStartUtc, isNewInWindow: false, forceMention: true);
+            }
+
+            $linesByUserId[$userId] = $this->sortLines($byPostId->values()->all());
+        }
+
+        return $linesByUserId;
+    }
+
+    /**
+     * User ids who might receive a line from this window (standing, mentions, replies).
+     *
+     * @return list<int>
+     */
+    public function candidateUserIds(CarbonImmutable $windowStartLocal, CarbonImmutable $windowEndLocal): array
+    {
+        $windowStartUtc = $windowStartLocal->utc();
+        $windowEndUtc = $windowEndLocal->utc();
+        $payload = $this->windowPayload($windowStartUtc, $windowEndUtc);
+        $newPosts = $payload['posts'];
+        $lateMentionsByUserId = $payload['late'];
+
+        $ids = [];
+        foreach ($lateMentionsByUserId->keys() as $userId) {
+            $ids[(int) $userId] = true;
+        }
+
+        foreach ($newPosts as $post) {
+            $subject = $post->discussion?->discussable;
+            if ($subject instanceof Model) {
+                foreach ($this->audience->standingUserIds($subject) as $standingId) {
+                    $ids[(int) $standingId] = true;
+                }
+            }
+
+            if ($post->replyTo !== null) {
+                $ids[(int) $post->replyTo->user_id] = true;
+            }
+
+            foreach ($post->mentions as $mention) {
+                if ($mention->kind === DiscussionMentionKind::User && $mention->user_id !== null) {
+                    $ids[(int) $mention->user_id] = true;
+                }
+            }
+        }
+
+        return array_keys($ids);
+    }
+
+    /**
+     * @return array{posts: Collection<int, DiscussionPost>, late: Collection<int, Collection<int, DiscussionMention>>}
+     */
+    private function windowPayload(CarbonImmutable $windowStartUtc, CarbonImmutable $windowEndUtc): array
+    {
+        $key = $windowStartUtc->toIso8601String().'|'.$windowEndUtc->toIso8601String();
+        if (isset($this->windowCache[$key])) {
+            return $this->windowCache[$key];
+        }
+
+        $posts = $this->postsInWindow($windowStartUtc, $windowEndUtc);
+        $this->warmStandingAudience($posts);
+
+        $payload = [
+            'posts' => $posts,
+            'late' => $this->lateMentionsByUserId($windowStartUtc, $windowEndUtc),
+        ];
+        $this->windowCache[$key] = $payload;
+
+        return $payload;
+    }
+
+    /**
+     * @return Collection<int, DiscussionPost>
+     */
+    private function postsInWindow(CarbonImmutable $windowStartUtc, CarbonImmutable $windowEndUtc): Collection
+    {
+        return DiscussionPost::query()
             ->where('created_at', '>', $windowStartUtc)
             ->where('created_at', '<=', $windowEndUtc)
             ->with([
@@ -60,14 +180,17 @@ final class DiscussionDigestCollector
             ])
             ->orderBy('id')
             ->get();
+    }
 
-        foreach ($newPosts as $post) {
-            $this->considerPostForUser($byPostId, $post, $user, $windowStartUtc, isNewInWindow: true);
-        }
-
-        $newMentions = DiscussionMention::query()
+    /**
+     * Mentions created in-window on posts that themselves predate the window.
+     *
+     * @return Collection<int, Collection<int, DiscussionMention>>
+     */
+    private function lateMentionsByUserId(CarbonImmutable $windowStartUtc, CarbonImmutable $windowEndUtc): Collection
+    {
+        return DiscussionMention::query()
             ->where('kind', DiscussionMentionKind::User)
-            ->where('user_id', $user->id)
             ->where('created_at', '>', $windowStartUtc)
             ->where('created_at', '<=', $windowEndUtc)
             ->with([
@@ -76,20 +199,38 @@ final class DiscussionDigestCollector
                 'post.replyTo',
                 'post.discussion.discussable',
             ])
-            ->get();
+            ->get()
+            ->filter(function (DiscussionMention $mention) use ($windowStartUtc): bool {
+                $post = $mention->post;
+                if (! $post instanceof DiscussionPost) {
+                    return false;
+                }
 
-        foreach ($newMentions as $mention) {
-            $post = $mention->post;
-            if (! $post instanceof DiscussionPost) {
+                return $post->created_at !== null && $post->created_at->lte($windowStartUtc);
+            })
+            ->groupBy(fn (DiscussionMention $mention): int => (int) $mention->user_id);
+    }
+
+    /**
+     * @param  Collection<int, DiscussionPost>  $posts
+     */
+    private function warmStandingAudience(Collection $posts): void
+    {
+        $seen = [];
+        foreach ($posts as $post) {
+            $subject = $post->discussion?->discussable;
+            if (! $subject instanceof Model) {
                 continue;
             }
 
-            if ($post->created_at !== null && $post->created_at->lte($windowStartUtc)) {
-                $this->considerPostForUser($byPostId, $post, $user, $windowStartUtc, isNewInWindow: false, forceMention: true);
+            $key = $subject::class.':'.(string) $subject->getKey();
+            if (isset($seen[$key])) {
+                continue;
             }
-        }
 
-        return $this->sortLines($byPostId->values()->all());
+            $seen[$key] = true;
+            $this->audience->standingUserIds($subject);
+        }
     }
 
     /**

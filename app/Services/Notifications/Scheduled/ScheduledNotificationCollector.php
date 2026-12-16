@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Dashboard\UpcomingFeedQueryService;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class ScheduledNotificationCollector
@@ -73,7 +74,16 @@ class ScheduledNotificationCollector
     {
         $timezone = $this->timezoneForUser($user);
 
+        $lookaheadHours = max(0, (int) config('scheduled_notifications.lookahead_hours', 24));
+        $lookaheadUntil = $referenceNow->addHours($lookaheadHours);
+
         return $user->interestedEvents()
+            ->whereHas(
+                'enrollmentWindows',
+                fn ($query) => $query
+                    ->where('starts_at', '>=', $referenceNow)
+                    ->where('starts_at', '<=', $lookaheadUntil)
+            )
             ->with(['enrollmentWindows' => fn ($query) => $query->orderBy('starts_at')])
             ->get()
             ->map(function (Event $event) use ($referenceNow, $timezone): ?array {
@@ -217,14 +227,19 @@ class ScheduledNotificationCollector
     {
         $runwayDays = max(0, (int) config('scheduled_notifications.organizer_low_participation_runway_days', 7));
 
+        $timezone = $this->timezoneForUser($user);
+        $runwayEnd = $referenceNow->setTimezone($timezone)->startOfDay()->addDays($runwayDays)->endOfDay()->utc();
+
         return Activity::query()
             ->whereNotNull('min_participants')
             ->whereNull('cancelled_at')
-            ->whereHas('slot.event', function ($query) use ($user): void {
+            ->whereHas('slot.event', function ($query) use ($user, $referenceNow, $runwayEnd): void {
                 $query
                     ->where('created_by', $user->id)
                     ->whereNull('cancelled_at')
-                    ->whereNotNull('starts_at');
+                    ->whereNotNull('starts_at')
+                    ->where('starts_at', '>', $referenceNow)
+                    ->where('starts_at', '<=', $runwayEnd);
             })
             ->with(['slot.event'])
             ->withCount(['participants as active_participants_count' => fn ($query) => $query->where('is_absent', false)])
@@ -337,10 +352,15 @@ class ScheduledNotificationCollector
      */
     private function collectHostUpcomingMarkAbsencesReminders(User $user, CarbonImmutable $referenceNow): Collection
     {
-        return Activity::query()
+        [$tomorrowStart, $tomorrowEnd] = $this->localDayUtcRange($referenceNow, $user, 1);
+
+        $query = Activity::query()
             ->where('created_by', $user->id)
             ->whereNull('cancelled_at')
-            ->whereHas('participants', fn ($query) => $query->where('is_absent', false))
+            ->whereHas('participants', fn ($query) => $query->where('is_absent', false));
+        $this->constrainCoalescedStartBetween($query, $tomorrowStart, $tomorrowEnd);
+
+        return $query
             ->with('slot')
             ->get()
             ->map(function (Activity $activity) use ($user, $referenceNow): ?array {
@@ -369,10 +389,15 @@ class ScheduledNotificationCollector
      */
     private function collectHostMarkAbsencesReminders(User $user, CarbonImmutable $referenceNow): Collection
     {
-        return Activity::query()
+        [$yesterdayStart, $yesterdayEnd] = $this->localDayUtcRange($referenceNow, $user, -1);
+
+        $query = Activity::query()
             ->where('created_by', $user->id)
             ->whereNull('cancelled_at')
-            ->whereHas('participants', fn ($query) => $query->where('is_absent', false))
+            ->whereHas('participants', fn ($query) => $query->where('is_absent', false));
+        $this->constrainLikelyEndedBetween($query, $yesterdayStart, $yesterdayEnd);
+
+        return $query
             ->with('slot')
             ->withCount(['participants as unmarked_participants_count' => fn ($query) => $query->where('is_absent', false)])
             ->get()
@@ -415,13 +440,16 @@ class ScheduledNotificationCollector
             ->map(fn (mixed $id): int => (int) $id)
             ->all();
 
+        [$yesterdayStart, $yesterdayEnd] = $this->localDayUtcRange($referenceNow, $user, -1);
+
         return Activity::query()
             ->where('created_by', $user->id)
             ->whereNull('cancelled_at')
-            ->whereHas('slot.event', function ($query): void {
+            ->whereHas('slot.event', function ($query) use ($yesterdayStart, $yesterdayEnd): void {
                 $query
                     ->whereNull('cancelled_at')
                     ->whereNotNull('event_series_id');
+                $this->constrainEventEndedBetween($query, $yesterdayStart, $yesterdayEnd);
             })
             ->with(['slot.event'])
             ->get()
@@ -478,6 +506,8 @@ class ScheduledNotificationCollector
             ->map(fn (mixed $id): int => (int) $id)
             ->all();
 
+        [$yesterdayStart, $yesterdayEnd] = $this->localDayUtcRange($referenceNow, $user, -1);
+
         return Activity::query()
             ->whereNull('cancelled_at')
             ->whereHas('participants', function ($query) use ($user): void {
@@ -485,10 +515,11 @@ class ScheduledNotificationCollector
                     ->where('user_id', $user->id)
                     ->where('is_absent', false);
             })
-            ->whereHas('slot.event', function ($query): void {
+            ->whereHas('slot.event', function ($query) use ($yesterdayStart, $yesterdayEnd): void {
                 $query
                     ->whereNull('cancelled_at')
                     ->whereNotNull('event_series_id');
+                $this->constrainEventEndedBetween($query, $yesterdayStart, $yesterdayEnd);
             })
             ->with(['slot.event'])
             ->get()
@@ -690,6 +721,97 @@ class ScheduledNotificationCollector
         $localYesterday = $referenceNow->setTimezone($timezone)->subDay()->toDateString();
 
         return $target->setTimezone($timezone)->toDateString() === $localYesterday;
+    }
+
+    /**
+     * Inclusive start / exclusive end of a local calendar day, in UTC.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     */
+    private function localDayUtcRange(CarbonImmutable $referenceNow, User $user, int $dayOffset): array
+    {
+        $start = $referenceNow
+            ->setTimezone($this->timezoneForUser($user))
+            ->startOfDay()
+            ->addDays($dayOffset)
+            ->utc();
+
+        return [$start, $start->addDay()];
+    }
+
+    /**
+     * @param  Builder<Activity>  $query
+     */
+    private function constrainCoalescedStartBetween(
+        Builder $query,
+        CarbonImmutable $startInclusive,
+        CarbonImmutable $endExclusive,
+    ): void {
+        $query->where(function (Builder $outer) use ($startInclusive, $endExclusive): void {
+            $outer->whereHas('slot', function ($slot) use ($startInclusive, $endExclusive): void {
+                $slot->where('starts_at', '>=', $startInclusive)
+                    ->where('starts_at', '<', $endExclusive);
+            })->orWhere(function (Builder $activityStart) use ($startInclusive, $endExclusive): void {
+                $activityStart
+                    ->where(function (Builder $missingSlotStart): void {
+                        $missingSlotStart
+                            ->whereDoesntHave('slot')
+                            ->orWhereHas('slot', fn ($slot) => $slot->whereNull('starts_at'));
+                    })
+                    ->where('starts_at', '>=', $startInclusive)
+                    ->where('starts_at', '<', $endExclusive);
+            });
+        });
+    }
+
+    /**
+     * @param  Builder<Activity>  $query
+     */
+    private function constrainLikelyEndedBetween(
+        Builder $query,
+        CarbonImmutable $startInclusive,
+        CarbonImmutable $endExclusive,
+    ): void {
+        $query->where(function (Builder $outer) use ($startInclusive, $endExclusive): void {
+            $outer->whereHas('slot', function ($slot) use ($startInclusive, $endExclusive): void {
+                $this->constrainEndedBetween($slot, $startInclusive, $endExclusive);
+            })->orWhere(function (Builder $activityTime) use ($startInclusive, $endExclusive): void {
+                $this->constrainEndedBetween($activityTime, $startInclusive, $endExclusive);
+            });
+        });
+    }
+
+    /**
+     * @param  Builder<Event>  $query
+     */
+    private function constrainEventEndedBetween(
+        Builder $query,
+        CarbonImmutable $startInclusive,
+        CarbonImmutable $endExclusive,
+    ): void {
+        $this->constrainEndedBetween($query, $startInclusive, $endExclusive);
+    }
+
+    /**
+     * @param  Builder<Activity>|Builder<Event>  $query
+     */
+    private function constrainEndedBetween(
+        Builder $query,
+        CarbonImmutable $startInclusive,
+        CarbonImmutable $endExclusive,
+    ): void {
+        $query->where(function (Builder $time) use ($startInclusive, $endExclusive): void {
+            $time->where(function (Builder $ended) use ($startInclusive, $endExclusive): void {
+                $ended->whereNotNull('ends_at')
+                    ->where('ends_at', '>=', $startInclusive)
+                    ->where('ends_at', '<', $endExclusive);
+            })->orWhere(function (Builder $started) use ($startInclusive, $endExclusive): void {
+                $started->whereNull('ends_at')
+                    ->whereNotNull('starts_at')
+                    ->where('starts_at', '>=', $startInclusive)
+                    ->where('starts_at', '<', $endExclusive);
+            });
+        });
     }
 
     private function timezoneForUser(User $user): DateTimeZone

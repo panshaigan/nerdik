@@ -12,6 +12,7 @@ use Carbon\CarbonImmutable;
 use DateTimeZone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Traits\Localizable;
 
 class ScheduledPeriodicDigestSender
@@ -24,11 +25,14 @@ class ScheduledPeriodicDigestSender
 
     public function sendDueDigests(): int
     {
+        $startedAt = microtime(true);
         $sendTime = (string) config('scheduled_notifications.daily_send_time', '09:00');
         $now = CarbonImmutable::now('UTC');
         $matchingTimezones = $this->timezonesMatchingSendTime($now, $sendTime);
 
         if ($matchingTimezones === []) {
+            $this->logCompleted(0, $startedAt);
+
             return 0;
         }
 
@@ -40,7 +44,7 @@ class ScheduledPeriodicDigestSender
             fn (string $timezone): bool => $timezone !== $fallback
         ));
 
-        User::query()
+        $users = User::query()
             ->select(['users.id', 'users.email', 'users.locale'])
             ->with('profile:id,user_id,timezone,notification_preferences')
             ->where(function (Builder $query) use ($namedMatches, $includesFallback, $fallback): void {
@@ -66,63 +70,136 @@ class ScheduledPeriodicDigestSender
                 }
             })
             ->orderBy('users.id')
-            ->cursor()
-            ->each(function (User $user) use ($now, $sendTime, &$sent): void {
-                if (! $this->userLocalTimeMatches($user, $now, $sendTime)) {
-                    return;
-                }
+            ->get();
 
-                if (! $this->userWantsAnyScheduledDigest($user)) {
-                    return;
-                }
+        /** @var array<string, array{dispatchDate: string, users: list<User>}> $buckets */
+        $buckets = [];
 
-                $dispatchDate = $now->setTimezone($this->timezoneForUser((string) ($user->profile?->timezone ?? '')))->toDateString();
-                $items = $this->withLocale($user->preferredLocale(), function () use ($user, $now): array {
-                    return collect($this->collector->collectForUser($user, $now))
-                        ->filter(fn (array $item): bool => $user->retainsScheduledDigestItem($item))
-                        ->values()
-                        ->all();
-                });
+        foreach ($users as $user) {
+            if (! $this->userLocalTimeMatches($user, $now, $sendTime)) {
+                continue;
+            }
 
-                if ($items === []) {
-                    return;
-                }
+            if (! $this->userWantsAnyScheduledDigest($user)) {
+                continue;
+            }
 
-                $alreadySentKeys = DB::table('scheduled_notification_dispatches')
-                    ->where('user_id', $user->id)
-                    ->whereDate('dispatch_date', $dispatchDate)
-                    ->whereIn('dedupe_key', collect($items)->pluck('dedupe_key')->all())
-                    ->pluck('dedupe_key')
-                    ->all();
+            $dispatchDate = $now->setTimezone($this->timezoneForUser((string) ($user->profile?->timezone ?? '')))->toDateString();
+            $buckets[$dispatchDate] ??= [
+                'dispatchDate' => $dispatchDate,
+                'users' => [],
+            ];
+            $buckets[$dispatchDate]['users'][] = $user;
+        }
 
-                $newItems = collect($items)
-                    ->reject(fn (array $item): bool => in_array($item['dedupe_key'], $alreadySentKeys, true))
-                    ->values()
-                    ->all();
+        foreach ($buckets as $bucket) {
+            $sent += $this->sendBucket($bucket['users'], $bucket['dispatchDate'], $now);
+        }
 
-                if ($newItems === []) {
-                    return;
-                }
-
-                $user->notify(new ScheduledPeriodicDigestNotification($newItems, $dispatchDate));
-
-                DB::table('scheduled_notification_dispatches')->insert(
-                    collect($newItems)
-                        ->map(fn (array $item): array => [
-                            'user_id' => $user->id,
-                            'dispatch_date' => $dispatchDate,
-                            'dedupe_key' => $item['dedupe_key'],
-                            'sent_at' => $now,
-                            'created_at' => $now,
-                            'updated_at' => $now,
-                        ])
-                        ->all()
-                );
-
-                $sent++;
-            });
+        $this->logCompleted($sent, $startedAt);
 
         return $sent;
+    }
+
+    /**
+     * @param  list<User>  $users
+     */
+    private function sendBucket(array $users, string $dispatchDate, CarbonImmutable $now): int
+    {
+        $pending = [];
+
+        foreach ($users as $user) {
+            $items = $this->withLocale($user->preferredLocale(), function () use ($user, $now): array {
+                return collect($this->collector->collectForUser($user, $now))
+                    ->filter(fn (array $item): bool => $user->retainsScheduledDigestItem($item))
+                    ->values()
+                    ->all();
+            });
+
+            if ($items === []) {
+                continue;
+            }
+
+            $pending[] = [
+                'user' => $user,
+                'items' => $items,
+            ];
+        }
+
+        if ($pending === []) {
+            return 0;
+        }
+
+        $alreadySent = $this->alreadySentKeysForUsers(
+            array_map(fn (array $row): int => (int) $row['user']->id, $pending),
+            $dispatchDate,
+            collect($pending)->flatMap(fn (array $row) => collect($row['items'])->pluck('dedupe_key'))->unique()->values()->all(),
+        );
+
+        $sent = 0;
+
+        foreach ($pending as $row) {
+            /** @var User $user */
+            $user = $row['user'];
+            $userAlready = $alreadySent[(int) $user->id] ?? [];
+
+            $newItems = collect($row['items'])
+                ->reject(fn (array $item): bool => isset($userAlready[$item['dedupe_key']]))
+                ->values()
+                ->all();
+
+            if ($newItems === []) {
+                continue;
+            }
+
+            $user->notify(new ScheduledPeriodicDigestNotification($newItems, $dispatchDate));
+
+            DB::table('scheduled_notification_dispatches')->insert(
+                collect($newItems)
+                    ->map(fn (array $item): array => [
+                        'user_id' => $user->id,
+                        'dispatch_date' => $dispatchDate,
+                        'dedupe_key' => $item['dedupe_key'],
+                        'sent_at' => $now,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ])
+                    ->all()
+            );
+
+            $sent++;
+        }
+
+        return $sent;
+    }
+
+    /**
+     * @param  list<int>  $userIds
+     * @param  list<string>  $dedupeKeys
+     * @return array<int, array<string, true>>
+     */
+    private function alreadySentKeysForUsers(array $userIds, string $dispatchDate, array $dedupeKeys): array
+    {
+        if ($userIds === [] || $dedupeKeys === []) {
+            return [];
+        }
+
+        $map = [];
+        foreach (array_chunk($userIds, 500) as $userChunk) {
+            foreach (array_chunk($dedupeKeys, 500) as $keyChunk) {
+                $rows = DB::table('scheduled_notification_dispatches')
+                    ->whereIn('user_id', $userChunk)
+                    ->whereDate('dispatch_date', $dispatchDate)
+                    ->whereIn('dedupe_key', $keyChunk)
+                    ->get(['user_id', 'dedupe_key']);
+
+                foreach ($rows as $row) {
+                    $map[(int) $row->user_id][(string) $row->dedupe_key] = true;
+                }
+            }
+        }
+
+        return $map;
     }
 
     /**
@@ -198,5 +275,13 @@ class ScheduledPeriodicDigestSender
     private function fallbackTimezoneName(): string
     {
         return (string) config('scheduled_notifications.timezone_fallback', config('app.timezone', 'UTC'));
+    }
+
+    private function logCompleted(int $sent, float $startedAt): void
+    {
+        Log::info('Scheduled periodic digest send completed', [
+            'sent' => $sent,
+            'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+        ]);
     }
 }

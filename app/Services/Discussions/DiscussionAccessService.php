@@ -15,6 +15,9 @@ use Illuminate\Database\Eloquent\Model;
 
 final class DiscussionAccessService
 {
+    /** @var array<string, bool> */
+    private array $canReadDiscussionCache = [];
+
     public function __construct(
         private readonly DiscussionContextRegistry $contextRegistry,
     ) {}
@@ -33,6 +36,19 @@ final class DiscussionAccessService
     }
 
     public function canReadDiscussion(Discussion $discussion, ?User $user): bool
+    {
+        $cacheKey = (string) $discussion->getKey().':'.(string) ($user?->getKey() ?? 'guest');
+        if (array_key_exists($cacheKey, $this->canReadDiscussionCache)) {
+            return $this->canReadDiscussionCache[$cacheKey];
+        }
+
+        $allowed = $this->computeCanReadDiscussion($discussion, $user);
+        $this->canReadDiscussionCache[$cacheKey] = $allowed;
+
+        return $allowed;
+    }
+
+    private function computeCanReadDiscussion(Discussion $discussion, ?User $user): bool
     {
         $subject = $discussion->discussable;
         if (! $subject instanceof Model) {

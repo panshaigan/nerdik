@@ -16,12 +16,31 @@ use Illuminate\Support\Facades\DB;
 
 final class DiscussionDigestAudience
 {
+    /** @var array<string, Collection<int, int>> */
+    private array $standingUserIdsCache = [];
+
     /**
      * Standing digest recipients for a discussion subject (excludes reply/mention-only outsiders).
      *
      * @return Collection<int, int>
      */
     public function standingUserIds(Model $subject): Collection
+    {
+        $cacheKey = $subject::class.':'.(string) $subject->getKey();
+        if (isset($this->standingUserIdsCache[$cacheKey])) {
+            return $this->standingUserIdsCache[$cacheKey];
+        }
+
+        $ids = $this->computeStandingUserIds($subject);
+        $this->standingUserIdsCache[$cacheKey] = $ids;
+
+        return $ids;
+    }
+
+    /**
+     * @return Collection<int, int>
+     */
+    private function computeStandingUserIds(Model $subject): Collection
     {
         if ($subject instanceof Activity) {
             return $this->activityStandingUserIds($subject);

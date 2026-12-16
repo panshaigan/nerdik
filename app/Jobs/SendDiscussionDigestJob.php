@@ -12,6 +12,11 @@ class SendDiscussionDigestJob implements ShouldQueue
 {
     use Queueable;
 
+    /**
+     * Stay under the default queue retry_after (90s) with headroom for larger cohorts.
+     */
+    public int $timeout = 75;
+
     public function handle(DiscussionDigestSender $sender): void
     {
         $sender->sendDueDigests();
