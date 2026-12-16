@@ -4,6 +4,7 @@ namespace Tests\Feature\Livewire;
 
 use App\Enums\ParticipationMode;
 use App\Livewire\Activities\ShowActivity;
+use App\Livewire\Activities\ShowActivityParticipationTab;
 use App\Models\Activity;
 use App\Models\ActivityUser;
 use App\Models\ActivityWaitlistEntry;
@@ -33,7 +34,7 @@ class ShowActivityActionsTest extends TestCase
         ]);
 
         Livewire::actingAs($host)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('confirmMoveParticipantToWaitlist', $participant->id)
             ->assertSet('confirmModalOpen', true)
             ->call('runConfirmedAction')
@@ -60,7 +61,7 @@ class ShowActivityActionsTest extends TestCase
         ]);
 
         Livewire::actingAs($member)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('join');
 
         $this->assertTrue(
@@ -84,7 +85,6 @@ class ShowActivityActionsTest extends TestCase
         $loginHref = login_url($returnPath);
 
         Livewire::test(ShowActivity::class, ['activity' => $activity])
-            ->assertViewHas('canPromptGuestJoin', true)
             ->assertDontSeeHtml('data-ui="activity-show-guest-join"')
             ->set('tab', 'participation')
             ->assertSeeHtml('data-ui="activity-show-guest-join"')
@@ -110,7 +110,6 @@ class ShowActivityActionsTest extends TestCase
         ]);
 
         Livewire::test(ShowActivity::class, ['activity' => $activity])
-            ->assertViewHas('canPromptGuestJoin', true)
             ->set('tab', 'participation')
             ->assertSeeHtml('data-ui="activity-show-guest-join-waitlist"')
             ->assertDontSeeHtml('data-ui="activity-show-guest-join"')
@@ -133,7 +132,7 @@ class ShowActivityActionsTest extends TestCase
         ]);
 
         $component = Livewire::actingAs($host)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('confirmRemoveParticipant', $participant->id)
             ->assertSet('confirmModalOpen', true);
 

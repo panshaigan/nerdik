@@ -25,14 +25,15 @@ class ShowEventTabPanelsStayMountedTest extends TestCase
             ->assertSet('mountedTabs', ['plan', 'map']);
     }
 
-    public function test_shell_includes_hidden_tab_switch_loading_overlay_markup(): void
+    public function test_unmounted_tabs_include_centered_loading_placeholders(): void
     {
         $event = Event::factory()->public()->create();
 
         $html = Livewire::test(ShowEvent::class, ['event' => $event])->html();
 
-        $this->assertStringContainsString('data-ui="event-show-tab-loading"', $html);
-        $this->assertStringContainsString('wire:target="tab"', $html);
+        $this->assertStringContainsString('data-ui="event-show-tab-map-loading"', $html);
+        $this->assertStringContainsString('data-ui="event-show-tab-discussion-loading"', $html);
+        $this->assertStringNotContainsString('data-ui="event-show-tab-plan-loading"', $html);
         $this->assertStringContainsString('data-preserve-scroll', $html);
     }
 

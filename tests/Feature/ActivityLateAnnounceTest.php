@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Activities\ShowActivity;
+use App\Livewire\Activities\ShowActivityParticipationTab;
 use App\Models\Activity;
 use App\Models\ActivityUser;
 use App\Models\Event;
@@ -305,7 +306,10 @@ class ActivityLateAnnounceTest extends TestCase
         $this->assertStringContainsString('data-ui="activity-show-host-late"', $html);
         $this->assertSame(1, substr_count($html, 'data-ui="activity-show-host-late"'));
 
-        $component->call('setParticipantLate', $host->id, 20)->assertSuccessful();
+        Livewire::actingAs($admin)
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
+            ->call('setParticipantLate', $host->id, 20)
+            ->assertSuccessful();
 
         $this->assertFalse(
             ActivityUser::query()
@@ -354,7 +358,10 @@ class ActivityLateAnnounceTest extends TestCase
         $this->assertStringContainsString('data-ui="activity-show-host-late"', $html);
         $this->assertSame(1, substr_count($html, 'data-ui="activity-show-host-late"'));
 
-        $component->call('setParticipantLate', $host->id, 20)->assertSuccessful();
+        Livewire::actingAs($organizer)
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
+            ->call('setParticipantLate', $host->id, 20)
+            ->assertSuccessful();
 
         $this->assertFalse(
             ActivityUser::query()

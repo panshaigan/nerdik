@@ -234,12 +234,6 @@
                 toolbar-wrapper-class="flex shrink-0 items-center gap-1 px-2 sm:px-3"
                 data-ui="activity-show-tabs"
             >
-                <x-slot:panelOverlay>
-                    @include('livewire.partials.show-hero-tab-loading-overlay', [
-                        'dataUi' => 'activity-show-tab-loading',
-                    ])
-                </x-slot:panelOverlay>
-
                 <x-slot:toolbar>
                     <div class="flex shrink-0 items-center gap-1" data-ui="activity-show-tabs-toolbar">
                         @if ($sharePayload)
@@ -347,33 +341,25 @@
                             'schedulePlaceSummary' => $schedule->schedulePlaceSummary,
                             'scheduleDateSummary' => $schedule->scheduleDateSummary,
                         ])
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'activity-show-tab-info-loading',
+                        ])
                     @endif
                 </x-tab>
 
                 <x-tab name="participation" :label="$participationSlotsLabel" class="p-6 pt-4 sm:p-8 sm:pt-5" data-ui="activity-show-tab-participation" icon="o-users">
                     @if ($participationMounted)
-                        <div wire:key="activity-show-participation-{{ $activity->id }}-{{ $participationBroadcastRefreshTick }}">
-                            @include('livewire.activities.partials.show-participation-tab', [
-                                'activity' => $activity,
-                                'isParticipant' => $isParticipant,
-                                'onWaitlist' => $onWaitlist,
-                                'canJoin' => $canJoin,
-                                'canPromptGuestJoin' => $canPromptGuestJoin,
-                                'isFull' => $isFull,
-                                'canManageActivity' => $canManageActivity,
-                                'canMarkParticipantsAbsent' => $canMarkParticipantsAbsent,
-                                'canSetOthersLate' => $canSetOthersLate ?? false,
-                                'hostLateMinutes' => $hostLateMinutes ?? null,
-                                'stateBlockedMessage' => $stateBlockedMessage,
-                                'signupBlockedMessage' => $signupBlockedMessage,
-                                'activeWindowRemainingForActivity' => $activeWindowRemainingForActivity,
-                                'activeWindowPerActivityMax' => $activeWindowPerActivityMax,
-                                'activeWindowUserRemaining' => $activeWindowUserRemaining,
-                                'isLotteryPending' => $isLotteryPending,
-                                'isLotteryResolved' => $isLotteryResolved,
-                                'lotteryDrawNotices' => $lotteryDrawNotices ?? [],
-                            ])
-                        </div>
+                        <livewire:activities.show-activity-participation-tab
+                            :activity-id="$activity->id"
+                            :active-tab="$tab"
+                            :participation-broadcast-refresh-tick="$participationBroadcastRefreshTick"
+                            wire:key="activity-participation-{{ $activity->id }}-{{ $participationBroadcastRefreshTick }}"
+                        />
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'activity-show-tab-participation-loading',
+                        ])
                     @endif
                 </x-tab>
 
@@ -385,6 +371,10 @@
                             :focus-post-id="$post"
                             wire:key="activity-discussion-{{ $activity->id }}"
                         />
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'activity-show-tab-discussion-loading',
+                        ])
                     @endif
                 </x-tab>
             </x-ui.tabs-with-toolbar>
@@ -464,10 +454,6 @@
         </x-modal>
     @endif
 
-    @if (filled(rich_text_excerpt($activity->participants_only_description)))
-        @include('livewire.activities.partials.participants-info-modal', ['activity' => $activity])
-    @endif
-
     @if ($canManageEntityLinks ?? false)
         <livewire:entity-links.manage-entity-links
             :linkable="$activity"
@@ -478,7 +464,4 @@
             :key="'activity-entity-links-shell-'.$activity->id"
         />
     @endif
-
-    @include('livewire.partials.familiarity-prompt-modal')
-    @include('livewire.partials.external-form-prompt-modal')
 </div>

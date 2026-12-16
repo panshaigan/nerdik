@@ -60,14 +60,15 @@ class ShowActivityTabSwitchTest extends TestCase
             ->assertSet('tab', 'info');
     }
 
-    public function test_shell_includes_hidden_tab_switch_loading_overlay_markup(): void
+    public function test_unmounted_tabs_include_centered_loading_placeholders(): void
     {
         $activity = Activity::factory()->selfHosted()->create();
 
         $html = Livewire::test(ShowActivity::class, ['activity' => $activity])->html();
 
-        $this->assertStringContainsString('data-ui="activity-show-tab-loading"', $html);
-        $this->assertStringContainsString('wire:target="tab"', $html);
+        $this->assertStringContainsString('data-ui="activity-show-tab-participation-loading"', $html);
+        $this->assertStringContainsString('data-ui="activity-show-tab-discussion-loading"', $html);
+        $this->assertStringNotContainsString('data-ui="activity-show-tab-info-loading"', $html);
         $this->assertStringContainsString('data-preserve-scroll', $html);
     }
 }

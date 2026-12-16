@@ -4,14 +4,9 @@ namespace App\Livewire\Activities;
 
 use App\Domain\ActivityBadges\ActivityBadgeGroupBuilder;
 use App\Domain\ActivityBadges\ActivityBadgeGroupConfig;
-use App\Livewire\Concerns\WithExternalFormPrompt;
-use App\Livewire\Concerns\WithFamiliarityPrompt;
-use App\Livewire\Concerns\WithParticipantsInfoJoinModal;
 use App\Livewire\Concerns\WithUiConfirmModal;
 use App\Livewire\EntityLinks\ManageEntityLinks;
 use App\Models\Activity;
-use App\Models\ActivityUser;
-use App\Models\ActivityWaitlistEntry;
 use App\Models\User;
 use App\Services\ActivityHostingModeService;
 use App\Services\ActivityParticipationService;
@@ -34,9 +29,6 @@ use Mary\Traits\Toast;
 class ShowActivity extends Component
 {
     use Toast;
-    use WithExternalFormPrompt;
-    use WithFamiliarityPrompt;
-    use WithParticipantsInfoJoinModal;
     use WithUiConfirmModal;
 
     #[Locked]
@@ -105,6 +97,15 @@ class ShowActivity extends Component
         // Both panels stay in the DOM (Alpine x-show). Remorphing the shell on every
         // tab change causes a visible scroll jump; sync query string without re-render.
         $this->skipRender();
+    }
+
+    #[On('activity-show-focus-info-tab')]
+    public function focusInfoTabForParticipantsModal(): void
+    {
+        $this->tab = 'info';
+        if (! in_array('info', $this->mountedTabs, true)) {
+            $this->mountedTabs[] = 'info';
+        }
     }
 
     #[On('activity-participation-updated')]
@@ -191,30 +192,9 @@ class ShowActivity extends Component
         )->to(ManageEntityLinks::class);
     }
 
-    public function confirmMoveParticipantToWaitlist(int $participantId): void
-    {
-        $this->openConfirm(
-            'move_participant_to_waitlist',
-            __('ui.activities.move_to_waitlist'),
-            __('ui.activities.move_to_waitlist_confirm'),
-            $participantId,
-        );
-    }
-
-    public function confirmRemoveParticipant(int $participantId): void
-    {
-        $this->openConfirm(
-            'remove_participant',
-            __('ui.activities.remove_participant'),
-            __('ui.activities.remove_participant_confirm'),
-            $participantId,
-        );
-    }
-
-    public function runConfirmedAction(ActivityHostingModeService $hostingModes, ActivityParticipationService $participation): void
+    public function runConfirmedAction(ActivityHostingModeService $hostingModes): void
     {
         $action = $this->pendingAction;
-        $participantId = $this->pendingParticipantId;
         $this->closeConfirm();
 
         if ($action === null) {
@@ -225,8 +205,6 @@ class ShowActivity extends Component
             'delete_activity' => $this->deleteActivity(),
             'cancel_activity' => $this->cancel($hostingModes),
             'reopen_activity' => $this->reopen($hostingModes),
-            'move_participant_to_waitlist' => $participantId !== null ? $this->moveParticipantToWaitlist($participantId, $participation) : null,
-            'remove_participant' => $participantId !== null ? $this->removeParticipant($participantId, $participation) : null,
             default => null,
         };
     }
@@ -312,133 +290,6 @@ class ShowActivity extends Component
         $this->warning(__('ui.interests.removed_activity'));
     }
 
-    public function join(ActivityParticipationService $participation): void
-    {
-        $activity = $this->visibleActivity();
-        $user = auth()->user();
-        abort_unless($user !== null, 403);
-
-        $this->beginFamiliarityOrRun($activity, 'join', function (?array $snapshot) use ($participation, $activity, $user): void {
-            $participation->join($activity, $user, $snapshot);
-            $this->toastFromSessionStatus();
-            $activity->refresh();
-            $this->afterEnrollmentOpenExternalFormIfNeeded($activity, wasDirectJoin: true);
-        });
-    }
-
-    public function leave(ActivityParticipationService $participation): void
-    {
-        $activity = $this->visibleActivity();
-        $user = auth()->user();
-        abort_unless($user !== null, 403);
-        $participation->leave($activity, $user);
-        $this->toastFromSessionStatus();
-    }
-
-    public function joinWaitlist(ActivityParticipationService $participation): void
-    {
-        $activity = $this->visibleActivity();
-        $user = auth()->user();
-        abort_unless($user !== null, 403);
-
-        $this->beginFamiliarityOrRun($activity, 'join_waitlist', function (?array $snapshot) use ($participation, $activity, $user): void {
-            $participation->joinWaitlist($activity, $user, $snapshot);
-            $this->toastFromSessionStatus();
-            $activity->refresh();
-            $this->afterEnrollmentOpenExternalFormIfNeeded($activity, wasDirectJoin: false);
-        });
-    }
-
-    /**
-     * @param  array<string, mixed>|null  $familiaritySnapshot
-     */
-    protected function afterFamiliarityCollected(
-        string $pendingAction,
-        Activity $activity,
-        ?array $familiaritySnapshot,
-        ActivityParticipationService $participation,
-        ?int $inviteRequestId = null,
-    ): void {
-        $user = auth()->user();
-        abort_unless($user !== null, 403);
-
-        match ($pendingAction) {
-            'join' => $participation->join($activity, $user, $familiaritySnapshot),
-            'join_waitlist' => $participation->joinWaitlist($activity, $user, $familiaritySnapshot),
-            default => null,
-        };
-
-        $this->toastFromSessionStatus();
-        $activity->refresh();
-
-        if ($pendingAction === 'join') {
-            $this->afterEnrollmentOpenExternalFormIfNeeded($activity, wasDirectJoin: true);
-        }
-
-        if ($pendingAction === 'join_waitlist') {
-            $this->afterEnrollmentOpenExternalFormIfNeeded($activity, wasDirectJoin: false);
-        }
-    }
-
-    public function leaveWaitlist(ActivityParticipationService $participation): void
-    {
-        $activity = $this->visibleActivity();
-        $user = auth()->user();
-        abort_unless($user !== null, 403);
-        $participation->leaveWaitlist($activity, $user);
-        $this->toastFromSessionStatus();
-    }
-
-    public function approveWaitlist(int $entryId, ActivityParticipationService $participation): void
-    {
-        $activity = $this->visibleActivity();
-        $entry = ActivityWaitlistEntry::query()->whereKey($entryId)->firstOrFail();
-        $user = auth()->user();
-        abort_unless($user !== null, 403);
-        $participation->approveWaitlistEntry($activity, $entry, $user);
-        $this->toastFromSessionStatus();
-    }
-
-    public function markParticipantAbsent(int $participantId, ActivityParticipationService $participation): void
-    {
-        $participant = ActivityUser::query()->whereKey($participantId)->firstOrFail();
-        $this->assertParticipantBelongsToActivity($participant);
-        $user = auth()->user();
-        abort_unless($user !== null, 403);
-        $participation->markParticipantAbsent($participant, $user);
-        $this->toastFromSessionStatus();
-    }
-
-    public function unmarkParticipantAbsent(int $participantId, ActivityParticipationService $participation): void
-    {
-        $participant = ActivityUser::query()->whereKey($participantId)->firstOrFail();
-        $this->assertParticipantBelongsToActivity($participant);
-        $user = auth()->user();
-        abort_unless($user !== null, 403);
-        $participation->unmarkAbsent($participant, $user);
-        $this->toastFromSessionStatus();
-    }
-
-    public function removeParticipant(int $participantId, ActivityParticipationService $participation): void
-    {
-        $participant = ActivityUser::query()->whereKey($participantId)->firstOrFail();
-        $this->assertParticipantBelongsToActivity($participant);
-        $user = auth()->user();
-        abort_unless($user !== null, 403);
-        $participation->removeParticipant($participant, $user);
-        $this->toastFromSessionStatus();
-    }
-
-    public function moveParticipantToWaitlist(int $participantId, ActivityParticipationService $participation): void
-    {
-        $participant = ActivityUser::query()->whereKey($participantId)->firstOrFail();
-        $this->assertParticipantBelongsToActivity($participant);
-        $user = auth()->user();
-        abort_unless($user !== null, 403);
-        $participation->moveParticipantToWaitlist($participant, $user);
-        $this->toastFromSessionStatus();
-    }
-
     public function announceLate(?int $minutes, ActivityParticipationService $participation): void
     {
         $activity = $this->visibleActivity();
@@ -446,15 +297,10 @@ class ShowActivity extends Component
         abort_unless($user !== null, 403);
         $participation->setParticipantLateMinutes($activity, $user, (int) $user->id, $minutes);
         $this->toastFromSessionStatus();
-    }
 
-    public function setParticipantLate(int $userId, ?int $minutes, ActivityParticipationService $participation): void
-    {
-        $activity = $this->visibleActivity();
-        $user = auth()->user();
-        abort_unless($user !== null, 403);
-        $participation->setParticipantLateMinutes($activity, $user, $userId, $minutes);
-        $this->toastFromSessionStatus();
+        if ($this->tabIsMounted('participation')) {
+            $this->participationBroadcastRefreshTick++;
+        }
     }
 
     public function render(
@@ -484,20 +330,13 @@ class ShowActivity extends Component
             'slot.event.enrollmentWindows',
         ]);
 
-        if ($participationMounted) {
-            $activity->load([
-                'participants.user.organization',
-                'waitlist.user.organization',
-            ]);
-        } else {
-            $activity->loadCount(['participants', 'waitlist']);
-        }
+        $activity->loadCount(['participants', 'waitlist', 'interestedUsers']);
 
         $previousInSeries = $activity->previousInSeries();
         $nextInSeries = $activity->nextInSeries();
 
-        $vm = $participationView->forShow($activity, auth()->user());
-        $interestedPeopleCount = (int) $activity->interestedUsers()->count();
+        $vm = $participationView->forShowShell($activity, auth()->user());
+        $interestedPeopleCount = (int) $activity->interested_users_count;
 
         $badgeItems = $badgeGroupBuilder->build($activity, ActivityBadgeGroupConfig::activityHero());
         $schedule = $schedulePresenter->build($activity);
@@ -522,27 +361,13 @@ class ShowActivity extends Component
             'canHardDeleteActivity' => $activity->allowsHardDeletion(),
             'badgeItems' => $badgeItems,
             'isParticipant' => $vm->isParticipant,
-            'onWaitlist' => $vm->onWaitlist,
-            'canJoin' => $vm->canJoin,
-            'canPromptGuestJoin' => $vm->canPromptGuestJoin,
-            'isFull' => $vm->isFull,
             'hasInterest' => $vm->hasInterest,
             'interestedPeopleCount' => $interestedPeopleCount,
             'canManageActivity' => $vm->canManageActivity,
             'canManageEntityLinks' => $vm->canMarkParticipantsAbsent,
-            'canMarkParticipantsAbsent' => $vm->canMarkParticipantsAbsent,
             'canAnnounceLate' => $vm->canAnnounceLate,
-            'canSetOthersLate' => $vm->canSetOthersLate,
             'viewerLateMinutes' => $vm->viewerLateMinutes,
             'hostLateMinutes' => $vm->hostLateMinutes,
-            'signupBlockedMessage' => $vm->signupBlockedMessage,
-            'stateBlockedMessage' => $vm->stateBlockedMessage,
-            'activeWindowPerActivityMax' => $vm->activeWindowPerActivityMax,
-            'activeWindowRemainingForActivity' => $vm->activeWindowRemainingForActivity,
-            'activeWindowUserRemaining' => $vm->activeWindowUserRemaining,
-            'isLotteryPending' => $vm->isLotteryPending,
-            'isLotteryResolved' => $vm->isLotteryResolved,
-            'lotteryDrawNotices' => $vm->lotteryDrawNotices,
             'suggestedBringRows' => $suggestedBringRows,
             'canRequestActivityStartChange' => $canRequestActivityStartChange,
             'startChangeProjectedDuration' => $startChangeProjectedDuration,
@@ -553,12 +378,9 @@ class ShowActivity extends Component
             'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($activity)),
             'infoMounted' => $infoMounted,
             'participationMounted' => $participationMounted,
-            'participantsFilled' => $participationMounted
-                ? $activity->participants->count()
-                : (int) $activity->participants_count,
-            'waitlistCount' => $participationMounted
-                ? $activity->waitlist->count()
-                : (int) $activity->waitlist_count,
+            'participantsFilled' => (int) $activity->participants_count,
+            'waitlistCount' => (int) $activity->waitlist_count,
+            'participationBroadcastRefreshTick' => $this->participationBroadcastRefreshTick,
         ]);
     }
 
@@ -617,11 +439,6 @@ class ShowActivity extends Component
     private function normalizeTab(?string $value): string
     {
         return in_array($value, ['info', 'participation', 'discussion'], true) ? $value : 'info';
-    }
-
-    private function assertParticipantBelongsToActivity(ActivityUser $participant): void
-    {
-        abort_unless((int) $participant->activity_id === $this->activityId, 404);
     }
 
     private function toastFromSessionStatus(): void

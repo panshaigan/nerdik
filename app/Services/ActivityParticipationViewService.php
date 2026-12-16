@@ -15,6 +15,55 @@ class ActivityParticipationViewService
     ) {}
 
     /**
+     * Lightweight flags for the activity show shell (header, About tab, interest control).
+     * Skips signup-gate validation and enrollment-window quota queries.
+     */
+    public function forShowShell(Activity $activity, ?User $user): ActivityParticipationViewData
+    {
+        $isParticipant = $user !== null && $this->viewerIsOnRoster($activity, $user, 'participants');
+        $onWaitlist = $user !== null && $this->viewerIsOnRoster($activity, $user, 'waitlist');
+
+        $canManageActivity = $user?->canModifyEntity($activity) ?? false;
+        $canMarkParticipantsAbsent = $user?->canManageActivityParticipation($activity) ?? false;
+        $isHost = $user !== null
+            && (int) ($activity->created_by ?? 0) === (int) $user->id;
+
+        $hasInterest = $user !== null
+            && $user->interestedActivities()->where('activities.id', $activity->id)->exists();
+
+        $lateWindowOpen = $activity->isLateAnnounceWindowOpen();
+        $canAnnounceLate = $user !== null
+            && $lateWindowOpen
+            && ($isParticipant || $isHost);
+        $canSetOthersLate = $canMarkParticipantsAbsent && $lateWindowOpen;
+
+        [$viewerLateMinutes, $hostLateMinutes] = $this->resolveLateMinutes($activity, $user, $isHost);
+
+        return new ActivityParticipationViewData(
+            isParticipant: $isParticipant,
+            onWaitlist: $onWaitlist,
+            canJoin: false,
+            isFull: false,
+            hasInterest: $hasInterest,
+            canManageActivity: $canManageActivity,
+            canMarkParticipantsAbsent: $canMarkParticipantsAbsent,
+            signupBlockedMessage: null,
+            stateBlockedMessage: null,
+            activeWindowPerActivityMax: null,
+            activeWindowRemainingForActivity: null,
+            activeWindowUserRemaining: null,
+            isLotteryPending: $activity->isLotteryPending(),
+            isLotteryResolved: $activity->isLotteryResolved(),
+            lotteryDrawNotices: [],
+            canPromptGuestJoin: false,
+            canAnnounceLate: $canAnnounceLate,
+            canSetOthersLate: $canSetOthersLate,
+            viewerLateMinutes: $viewerLateMinutes,
+            hostLateMinutes: $hostLateMinutes,
+        );
+    }
+
+    /**
      * Derived enrollment/join state for the activity show page (Livewire/API).
      */
     public function forShow(Activity $activity, ?User $user): ActivityParticipationViewData
@@ -95,30 +144,7 @@ class ActivityParticipationViewService
             && ($isParticipant || $isHost);
         $canSetOthersLate = $canMarkParticipantsAbsent && $lateWindowOpen;
 
-        $viewerLateMinutes = null;
-        $hostLateMinutes = null;
-        if ($user !== null || $activity->created_by !== null) {
-            $lateUserIds = array_values(array_filter([
-                $user?->id,
-                $activity->created_by,
-            ]));
-            $lateRows = $activity->relationLoaded('participants')
-                ? $activity->participants->whereIn('user_id', $lateUserIds)
-                : $activity->participants()
-                    ->whereIn('user_id', $lateUserIds)
-                    ->get(['user_id', 'late_minutes']);
-
-            if ($user !== null) {
-                $viewerLateMinutes = $lateRows->firstWhere('user_id', $user->id)?->late_minutes;
-                if ($viewerLateMinutes === null && $isHost) {
-                    $viewerLateMinutes = $activity->host_late_minutes;
-                }
-            }
-            if ($activity->created_by !== null) {
-                $hostLateMinutes = $lateRows->firstWhere('user_id', (int) $activity->created_by)?->late_minutes
-                    ?? $activity->host_late_minutes;
-            }
-        }
+        [$viewerLateMinutes, $hostLateMinutes] = $this->resolveLateMinutes($activity, $user, $isHost);
 
         return new ActivityParticipationViewData(
             isParticipant: $isParticipant,
@@ -142,6 +168,44 @@ class ActivityParticipationViewService
             viewerLateMinutes: $viewerLateMinutes !== null ? (int) $viewerLateMinutes : null,
             hostLateMinutes: $hostLateMinutes !== null ? (int) $hostLateMinutes : null,
         );
+    }
+
+    /**
+     * @return array{0: ?int, 1: ?int}
+     */
+    private function resolveLateMinutes(Activity $activity, ?User $user, bool $isHost): array
+    {
+        $viewerLateMinutes = null;
+        $hostLateMinutes = null;
+        if ($user === null && $activity->created_by === null) {
+            return [null, null];
+        }
+
+        $lateUserIds = array_values(array_filter([
+            $user?->id,
+            $activity->created_by,
+        ]));
+        $lateRows = $activity->relationLoaded('participants')
+            ? $activity->participants->whereIn('user_id', $lateUserIds)
+            : $activity->participants()
+                ->whereIn('user_id', $lateUserIds)
+                ->get(['user_id', 'late_minutes']);
+
+        if ($user !== null) {
+            $viewerLateMinutes = $lateRows->firstWhere('user_id', $user->id)?->late_minutes;
+            if ($viewerLateMinutes === null && $isHost) {
+                $viewerLateMinutes = $activity->host_late_minutes;
+            }
+        }
+        if ($activity->created_by !== null) {
+            $hostLateMinutes = $lateRows->firstWhere('user_id', (int) $activity->created_by)?->late_minutes
+                ?? $activity->host_late_minutes;
+        }
+
+        return [
+            $viewerLateMinutes !== null ? (int) $viewerLateMinutes : null,
+            $hostLateMinutes !== null ? (int) $hostLateMinutes : null,
+        ];
     }
 
     /**

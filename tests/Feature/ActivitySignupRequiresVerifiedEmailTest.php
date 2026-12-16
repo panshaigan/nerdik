@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\ParticipationMode;
-use App\Livewire\Activities\ShowActivity;
+use App\Livewire\Activities\ShowActivityParticipationTab;
 use App\Models\Activity;
 use App\Models\ActivityUser;
 use App\Models\ActivityWaitlistEntry;
@@ -57,7 +57,7 @@ class ActivitySignupRequiresVerifiedEmailTest extends TestCase
         $activity = $this->openSelfHostedActivity($host);
 
         Livewire::actingAs($joiner)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('join');
 
         $this->assertFalse(
@@ -72,7 +72,7 @@ class ActivitySignupRequiresVerifiedEmailTest extends TestCase
         $activity = $this->openSelfHostedActivity($host);
 
         Livewire::actingAs($joiner)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('join');
 
         $this->assertTrue(

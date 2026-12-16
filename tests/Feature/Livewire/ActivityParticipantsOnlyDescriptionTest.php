@@ -7,6 +7,7 @@ namespace Tests\Feature\Livewire;
 use App\Enums\ParticipationMode;
 use App\Livewire\Activities\ManageActivityForm;
 use App\Livewire\Activities\ShowActivity;
+use App\Livewire\Activities\ShowActivityParticipationTab;
 use App\Livewire\Browse\ListingActivityPreviewModal;
 use App\Models\Activity;
 use App\Models\ActivityType;
@@ -95,15 +96,16 @@ final class ActivityParticipantsOnlyDescriptionTest extends TestCase
         ]);
 
         Livewire::actingAs($member)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->assertSet('participantsInfoModalOpen', false)
             ->call('join')
-            ->assertSet('participantsInfoModalOpen', true)
-            ->assertSet('tab', 'info');
+            ->assertSet('participantsInfoModalOpen', true);
 
         Livewire::actingAs($member)
             ->test(ShowActivity::class, ['activity' => $activity])
-            ->assertSet('participantsInfoModalOpen', false);
+            ->set('tab', 'participation')
+            ->dispatch('activity-show-focus-info-tab')
+            ->assertSet('tab', 'info');
     }
 
     #[Test]
@@ -141,7 +143,7 @@ final class ActivityParticipantsOnlyDescriptionTest extends TestCase
         ]);
 
         Livewire::actingAs($member)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('join')
             ->assertSet('participantsInfoModalOpen', false);
     }
@@ -179,7 +181,7 @@ final class ActivityParticipantsOnlyDescriptionTest extends TestCase
         ]);
 
         Livewire::actingAs($host)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->assertSet('participantsInfoModalOpen', false);
     }
 }

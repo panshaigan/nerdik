@@ -9,6 +9,7 @@ use App\Enums\ParticipationMode;
 use App\Enums\UserRequestStatus;
 use App\Livewire\Activities\ManageActivityForm;
 use App\Livewire\Activities\ShowActivity;
+use App\Livewire\Activities\ShowActivityParticipationTab;
 use App\Livewire\Notifications\RespondToUserRequest;
 use App\Models\Activity;
 use App\Models\ActivityType;
@@ -61,7 +62,7 @@ class ActivityFamiliarityTest extends TestCase
         [$host, $member, $activity] = $this->openSelfHostedActivity(collectFamiliarity: false);
 
         Livewire::actingAs($member)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('join')
             ->assertSet('familiarityModalOpen', false);
 
@@ -88,7 +89,7 @@ class ActivityFamiliarityTest extends TestCase
         );
 
         Livewire::actingAs($member)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('join')
             ->assertSet('familiarityModalOpen', true)
             ->set('familiarityAnswers', [
@@ -129,7 +130,7 @@ class ActivityFamiliarityTest extends TestCase
         [$host, $member, $activity] = $this->openSelfHostedActivityWithGameTag();
 
         Livewire::actingAs($member)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('join')
             ->assertSet('familiarityModalOpen', true)
             ->call('skipFamiliarityPrompt')
@@ -168,7 +169,7 @@ class ActivityFamiliarityTest extends TestCase
         );
 
         Livewire::actingAs($member)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('joinWaitlist')
             ->assertSet('familiarityModalOpen', true)
             ->set('familiarityAnswers', [
@@ -216,7 +217,7 @@ class ActivityFamiliarityTest extends TestCase
         );
 
         Livewire::actingAs($member)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('join')
             ->assertSet('familiarityModalOpen', true)
             ->assertSet('familiarityAnswers.'.$typeKey, FamiliarityLevel::Experienced->value);

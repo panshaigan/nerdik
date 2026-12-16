@@ -6,7 +6,7 @@ namespace Tests\Feature;
 
 use App\Enums\ParticipationMode;
 use App\Livewire\Activities\ManageActivityForm;
-use App\Livewire\Activities\ShowActivity;
+use App\Livewire\Activities\ShowActivityParticipationTab;
 use App\Livewire\Browse\ListingActivityPreviewModal;
 use App\Models\Activity;
 use App\Models\ActivityUser;
@@ -90,7 +90,7 @@ final class ActivityExternalFormTest extends TestCase
         [$host, $member, $activity] = $this->openActivityWithForm();
 
         Livewire::actingAs($member)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('join')
             ->assertSet('externalFormModalOpen', true)
             ->assertSet('participantsInfoModalOpen', false);
@@ -104,7 +104,7 @@ final class ActivityExternalFormTest extends TestCase
         $this->assertNull($participant->external_form_acknowledged_at);
 
         Livewire::actingAs($member)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('reopenExternalFormSheet')
             ->assertSet('externalFormModalOpen', true)
             ->call('acknowledgeExternalFormSubmitted')
@@ -119,7 +119,7 @@ final class ActivityExternalFormTest extends TestCase
         [, $member, $activity] = $this->openActivityWithForm();
 
         Livewire::actingAs($member)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('join')
             ->call('closeExternalFormSheetWithoutAcknowledgement')
             ->assertSet('externalFormModalOpen', false);
@@ -150,7 +150,7 @@ final class ActivityExternalFormTest extends TestCase
         ]);
 
         Livewire::actingAs($member)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('joinWaitlist')
             ->assertSet('externalFormModalOpen', true);
 
@@ -169,7 +169,7 @@ final class ActivityExternalFormTest extends TestCase
         [, $member, $activity] = $this->openActivityWithForm(participantsOnly: '<p>Secret player briefing</p>');
 
         Livewire::actingAs($member)
-            ->test(ShowActivity::class, ['activity' => $activity])
+            ->test(ShowActivityParticipationTab::class, ['activityId' => $activity->id])
             ->call('join')
             ->assertSet('externalFormModalOpen', true)
             ->assertSet('participantsInfoModalOpen', false)

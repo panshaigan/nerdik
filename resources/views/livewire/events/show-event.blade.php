@@ -191,12 +191,6 @@
             toolbar-wrapper-class="flex shrink-0 items-center gap-1 px-2 sm:px-3"
             data-ui="event-show-tabs"
         >
-            <x-slot:panelOverlay>
-                @include('livewire.partials.show-hero-tab-loading-overlay', [
-                    'dataUi' => 'event-show-tab-loading',
-                ])
-            </x-slot:panelOverlay>
-
             <x-slot:toolbar>
                 <div class="flex shrink-0 items-center gap-1" data-ui="event-show-tabs-toolbar">
                     @if ($sharePayload)
@@ -326,6 +320,10 @@
                         :shell-interested-activity-ids="$interestedActivityIds"
                         wire:key="event-plan-{{ $eventId }}"
                     />
+                @else
+                    @include('livewire.partials.series-tab-loading-placeholder', [
+                        'dataUi' => 'event-show-tab-plan-loading',
+                    ])
                 @endif
             </x-tab>
 
@@ -337,6 +335,10 @@
                         :active-tab="$tab"
                         wire:key="event-map-{{ $eventId }}"
                     />
+                @else
+                    @include('livewire.partials.series-tab-loading-placeholder', [
+                        'dataUi' => 'event-show-tab-map-loading',
+                    ])
                 @endif
             </x-tab>
 
@@ -355,6 +357,10 @@
                             :active-tab="$tab"
                             wire:key="event-player-proposals-{{ $eventId }}"
                         />
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'event-show-tab-player-proposals-loading',
+                        ])
                     @endif
                 </x-tab>
             @endif
@@ -376,6 +382,10 @@
                             :active-tab="$tab"
                             wire:key="event-proposals-{{ $eventId }}"
                         />
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'event-show-tab-proposals-loading',
+                        ])
                     @endif
                 </x-tab>
             @endif
@@ -388,6 +398,10 @@
                         :focus-post-id="$post"
                         wire:key="event-discussion-{{ $eventId }}"
                     />
+                @else
+                    @include('livewire.partials.series-tab-loading-placeholder', [
+                        'dataUi' => 'event-show-tab-discussion-loading',
+                    ])
                 @endif
             </x-tab>
 

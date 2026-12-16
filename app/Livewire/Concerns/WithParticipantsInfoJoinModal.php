@@ -24,10 +24,18 @@ trait WithParticipantsInfoJoinModal
     {
         if (property_exists($this, 'tab')) {
             $this->tab = 'info';
+
+            return;
         }
 
         if (property_exists($this, 'activityPreviewTab')) {
             $this->activityPreviewTab = 'info';
+
+            return;
+        }
+
+        if (property_exists($this, 'activityId')) {
+            $this->dispatch('activity-show-focus-info-tab');
         }
     }
 }
