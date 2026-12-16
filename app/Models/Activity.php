@@ -210,6 +210,11 @@ class Activity extends Model implements HasMedia
         return $this->hasMany(ActivityLotteryDraw::class);
     }
 
+    public function timelineEvents(): HasMany
+    {
+        return $this->hasMany(ActivityTimelineEvent::class)->orderByDesc('created_at');
+    }
+
     public function tags(): MorphToMany
     {
         return $this->morphToMany(Tag::class, 'taggable', 'taggables');

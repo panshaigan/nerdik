@@ -172,7 +172,7 @@ class ActivityParticipationService
             return redirect()->back()->with('status', $this->firstValidationMessage($e));
         }
 
-        $this->signupService->hostApproveWaitlistEntry($activity, $entry);
+        $this->signupService->hostApproveWaitlistEntry($activity, $entry, $user);
 
         return redirect()->back()->with('status', __('ui.activities.waitlist_entry_approved'));
     }
@@ -187,7 +187,7 @@ class ActivityParticipationService
             __('ui.activities.only_host_or_organizer_can_mark_absent'),
         );
 
-        $this->roster->markParticipantAbsent($participant);
+        $this->roster->markParticipantAbsent($participant, $user);
 
         return redirect()->back()->with('status', __('Participant marked absent.'));
     }
@@ -206,7 +206,7 @@ class ActivityParticipationService
             return redirect()->back()->with('status', __('ui.activities.participant_not_absent'));
         }
 
-        $this->roster->clearParticipantAbsent($participant);
+        $this->roster->clearParticipantAbsent($participant, $user);
 
         return redirect()->back()->with('status', __('ui.activities.participant_unmarked_absent'));
     }
@@ -229,7 +229,7 @@ class ActivityParticipationService
             return redirect()->back()->with('status', __('ui.activities.user_already_on_waitlist'));
         }
 
-        $this->roster->moveParticipantToWaitlist($participant);
+        $this->roster->moveParticipantToWaitlist($participant, $user);
 
         return redirect()->back()->with('status', __('ui.activities.participant_moved_to_waitlist'));
     }
@@ -248,7 +248,7 @@ class ActivityParticipationService
             return redirect()->back()->with('status', __('ui.activities.cannot_remove_host_from_participants'));
         }
 
-        $this->roster->removeParticipant($participant);
+        $this->roster->removeParticipant($participant, $user);
 
         return redirect()->back()->with('status', __('ui.activities.participant_removed'));
     }
@@ -295,7 +295,7 @@ class ActivityParticipationService
             );
         }
 
-        $this->roster->setLateMinutes($activity, $targetUserId, $lateMinutes);
+        $this->roster->setLateMinutes($activity, $targetUserId, $lateMinutes, $actor);
 
         if ($lateMinutes === null) {
             return redirect()->back()->with('status', __('ui.activities.late_cleared'));

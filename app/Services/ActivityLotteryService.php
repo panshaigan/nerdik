@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\ActivityTimelineEventType;
+use App\Enums\ActivityTimelineSource;
 use App\Enums\LotteryDrawTrigger;
 use App\Enums\ParticipationMode;
 use App\Models\Activity;
@@ -21,6 +23,7 @@ class ActivityLotteryService
 {
     public function __construct(
         private readonly EventActivitySignupService $signupService,
+        private readonly ActivityTimelineService $timeline,
     ) {}
 
     /**
@@ -172,6 +175,15 @@ class ActivityLotteryService
             'enrollment_window_id' => $schedule->enrollmentWindowId(),
             'drawn_at' => now(),
         ]);
+
+        $this->timeline->record(
+            $activity,
+            ActivityTimelineEventType::LotteryDrawn,
+            ActivityTimelineSource::Lottery,
+            null,
+            null,
+            ['trigger' => $schedule->trigger->value],
+        );
     }
 
     public function promoteRandomEligibleEntry(Activity $activity): ?User
@@ -407,6 +419,16 @@ class ActivityLotteryService
         $fresh = $activity->fresh();
         if ($fresh !== null && $targetUser instanceof User) {
             app(InterestedPlacesThresholdNotifier::class)->afterParticipantJoined($fresh, $targetUser);
+        }
+
+        if ($targetUser instanceof User) {
+            $this->timeline->record(
+                $activity,
+                ActivityTimelineEventType::WaitlistPromoted,
+                ActivityTimelineSource::Lottery,
+                null,
+                $targetUser,
+            );
         }
     }
 

@@ -115,7 +115,7 @@ class ShowActivity extends Component
             return;
         }
 
-        if ($this->tab !== 'participation') {
+        if ($this->tab !== 'participation' && $this->tab !== 'log') {
             return;
         }
 
@@ -316,6 +316,7 @@ class ShowActivity extends Component
         $activity = $this->visibleActivity();
         $infoMounted = $this->tabIsMounted('info');
         $participationMounted = $this->tabIsMounted('participation');
+        $logMounted = $this->tabIsMounted('log');
 
         $activity->load([
             'creator',
@@ -336,6 +337,15 @@ class ShowActivity extends Component
         $nextInSeries = $activity->nextInSeries();
 
         $vm = $participationView->forShowShell($activity, auth()->user());
+        $canViewActivityLog = $vm->canMarkParticipantsAbsent;
+
+        if ($this->tab === 'log' && ! $canViewActivityLog) {
+            $this->tab = 'info';
+            if (! in_array('info', $this->mountedTabs, true)) {
+                $this->mountedTabs[] = 'info';
+            }
+        }
+
         $interestedPeopleCount = (int) $activity->interested_users_count;
 
         $badgeItems = $badgeGroupBuilder->build($activity, ActivityBadgeGroupConfig::activityHero());
@@ -378,6 +388,8 @@ class ShowActivity extends Component
             'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($activity)),
             'infoMounted' => $infoMounted,
             'participationMounted' => $participationMounted,
+            'logMounted' => $logMounted,
+            'canViewActivityLog' => $canViewActivityLog,
             'participantsFilled' => (int) $activity->participants_count,
             'waitlistCount' => (int) $activity->waitlist_count,
             'participationBroadcastRefreshTick' => $this->participationBroadcastRefreshTick,
@@ -438,7 +450,7 @@ class ShowActivity extends Component
 
     private function normalizeTab(?string $value): string
     {
-        return in_array($value, ['info', 'participation', 'discussion'], true) ? $value : 'info';
+        return in_array($value, ['info', 'participation', 'discussion', 'log'], true) ? $value : 'info';
     }
 
     private function toastFromSessionStatus(): void

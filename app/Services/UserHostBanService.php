@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\ActivityTimelineEventType;
+use App\Enums\ActivityTimelineSource;
 use App\Models\Activity;
 use App\Models\ActivityUser;
 use App\Models\ActivityWaitlistEntry;
@@ -18,6 +20,7 @@ class UserHostBanService
     public function __construct(
         private readonly ActivityParticipantRosterService $roster,
         private readonly UserReputationStats $userReputationStats,
+        private readonly ActivityTimelineService $timeline,
     ) {}
 
     public function viewerCanBan(User $viewer): bool
@@ -117,12 +120,27 @@ class UserHostBanService
             ->get();
 
         foreach ($participants as $participant) {
-            $this->roster->removeParticipant($participant);
+            $this->roster->removeParticipant($participant, $host, ActivityTimelineSource::HostBan);
         }
 
-        ActivityWaitlistEntry::query()
+        $waitlistEntries = ActivityWaitlistEntry::query()
             ->whereIn('activity_id', $upcomingActivityIds)
             ->where('user_id', $target->id)
-            ->delete();
+            ->with('activity')
+            ->get();
+
+        foreach ($waitlistEntries as $waitlistEntry) {
+            $activity = $waitlistEntry->activity;
+            if ($activity instanceof Activity) {
+                $this->timeline->record(
+                    $activity,
+                    ActivityTimelineEventType::WaitlistLeft,
+                    ActivityTimelineSource::HostBan,
+                    $host,
+                    $target,
+                );
+            }
+            $waitlistEntry->delete();
+        }
     }
 }

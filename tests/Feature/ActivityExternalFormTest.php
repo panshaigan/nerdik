@@ -235,7 +235,7 @@ final class ActivityExternalFormTest extends TestCase
             'external_form_acknowledged_at' => $acknowledgedAt,
         ]);
 
-        app(EventActivitySignupService::class)->hostApproveWaitlistEntry($activity, $entry);
+        app(EventActivitySignupService::class)->hostApproveWaitlistEntry($activity, $entry, $host);
 
         $participant = ActivityUser::query()
             ->where('activity_id', $activity->id)

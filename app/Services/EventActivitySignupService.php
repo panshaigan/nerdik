@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\ActivityTimelineEventType;
+use App\Enums\ActivityTimelineSource;
 use App\Models\Activity;
 use App\Models\ActivityUser;
 use App\Models\ActivityWaitlistEntry;
@@ -20,8 +22,17 @@ use Illuminate\Validation\ValidationException;
 
 class EventActivitySignupService
 {
-    public function userJoinActivity(Activity $activity, User $user, ?array $familiarity = null): void
-    {
+    public function __construct(
+        private readonly ActivityTimelineService $timeline,
+    ) {}
+
+    public function userJoinActivity(
+        Activity $activity,
+        User $user,
+        ?array $familiarity = null,
+        ?ActivityTimelineSource $source = null,
+        ?User $actor = null,
+    ): void {
         $familiarity ??= app(ActivityFamiliarityService::class)->consumeStagedSnapshot((int) $user->id);
 
         $activity->participants()->create(
@@ -44,6 +55,15 @@ class EventActivitySignupService
 
         app(InterestedPlacesThresholdNotifier::class)->afterParticipantJoined($fresh, $user);
 
+        $resolvedSource = $source ?? ActivityTimelineSource::Self;
+        $this->timeline->record(
+            $fresh,
+            ActivityTimelineEventType::Joined,
+            $resolvedSource,
+            $actor ?? $user,
+            $user,
+        );
+
         ActivityParticipationBroadcaster::rosterChanged((int) $activity->id);
     }
 
@@ -54,6 +74,16 @@ class EventActivitySignupService
         DB::transaction(function () use ($participant): void {
             $participant->delete();
         });
+
+        if ($leavingUser instanceof User) {
+            $this->timeline->record(
+                $activity,
+                ActivityTimelineEventType::Left,
+                ActivityTimelineSource::Self,
+                $leavingUser,
+                $leavingUser,
+            );
+        }
 
         $promotedUser = $this->promoteWaitlistReplacement($activity);
 
@@ -118,6 +148,16 @@ class EventActivitySignupService
             });
         });
 
+        if ($promotedUser instanceof User) {
+            $this->timeline->record(
+                $activity,
+                ActivityTimelineEventType::WaitlistPromoted,
+                ActivityTimelineSource::System,
+                null,
+                $promotedUser,
+            );
+        }
+
         return $promotedUser;
     }
 
@@ -135,19 +175,38 @@ class EventActivitySignupService
         }
         $activity->waitlist()->create($payload);
 
+        $this->timeline->record(
+            $activity,
+            ActivityTimelineEventType::WaitlistJoined,
+            ActivityTimelineSource::Self,
+            $user,
+            $user,
+        );
+
         ActivityParticipationBroadcaster::rosterChanged((int) $activity->id);
     }
 
     public function userLeaveWaitlist(Activity $activity, ActivityWaitlistEntry $waitlistEntry): void
     {
+        $subject = $waitlistEntry->user;
         $pos = $waitlistEntry->position;
         $waitlistEntry->delete();
         $activity->waitlist()->where('position', '>', $pos)->decrement('position');
 
+        if ($subject instanceof User) {
+            $this->timeline->record(
+                $activity,
+                ActivityTimelineEventType::WaitlistLeft,
+                ActivityTimelineSource::Self,
+                $subject,
+                $subject,
+            );
+        }
+
         ActivityParticipationBroadcaster::rosterChanged((int) $activity->id);
     }
 
-    public function hostApproveWaitlistEntry(Activity $activity, ActivityWaitlistEntry $waitlistEntry): void
+    public function hostApproveWaitlistEntry(Activity $activity, ActivityWaitlistEntry $waitlistEntry, User $actor): void
     {
         $targetUser = $waitlistEntry->user;
 
@@ -167,6 +226,16 @@ class EventActivitySignupService
         $fresh = $activity->fresh();
         if ($fresh !== null && $targetUser instanceof User) {
             app(InterestedPlacesThresholdNotifier::class)->afterParticipantJoined($fresh, $targetUser);
+        }
+
+        if ($targetUser instanceof User) {
+            $this->timeline->record(
+                $activity,
+                ActivityTimelineEventType::WaitlistApproved,
+                $this->timeline->sourceForActor($activity, $actor, $targetUser),
+                $actor,
+                $targetUser,
+            );
         }
 
         ActivityParticipationBroadcaster::rosterChanged((int) $activity->id);

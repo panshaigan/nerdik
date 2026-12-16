@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\ActivityProposalStatus;
+use App\Enums\ActivityTimelineEventType;
 use App\Models\Activity;
 use App\Models\ActivityProposal;
 use App\Models\Event;
@@ -18,6 +19,7 @@ class ActivityHostingModeService
 {
     public function __construct(
         private readonly LifecycleMutationRateLimiter $lifecycleRateLimiter,
+        private readonly ActivityTimelineService $timeline,
     ) {}
 
     public function setDraft(Activity $activity): void
@@ -132,6 +134,15 @@ class ActivityHostingModeService
             $actor
         );
 
+        $this->timeline->record(
+            $activity,
+            ActivityTimelineEventType::Cancelled,
+            $this->timeline->sourceForActor($activity, $actor),
+            $actor,
+            null,
+            ['reason' => $reason !== null && trim($reason) !== '' ? trim($reason) : null],
+        );
+
         return LifecycleMutationResult::performed();
     }
 
@@ -157,6 +168,13 @@ class ActivityHostingModeService
         app(CancellationNotificationDispatcher::class)->notifyActivityReopened(
             $activity->fresh(),
             $actor
+        );
+
+        $this->timeline->record(
+            $activity,
+            ActivityTimelineEventType::Reopened,
+            $this->timeline->sourceForActor($activity, $actor),
+            $actor,
         );
 
         return LifecycleMutationResult::performed();

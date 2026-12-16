@@ -6,6 +6,8 @@ namespace App\Services;
 
 use App\Enums\ActivityProposalKind;
 use App\Enums\ActivityProposalStatus;
+use App\Enums\ActivityTimelineEventType;
+use App\Enums\ActivityTimelineSource;
 use App\Models\Activity;
 use App\Models\ActivityProposal;
 use App\Models\Event;
@@ -27,6 +29,7 @@ class PlayerProposalService
         private readonly ActivityFamiliarityService $familiarity,
         private readonly UserHostBanService $hostBans,
         private readonly EventActivitySignupService $signupService,
+        private readonly ActivityTimelineService $timeline,
     ) {}
 
     /**
@@ -147,7 +150,7 @@ class PlayerProposalService
 
     public function fulfill(Event $event, User $actor, int $tagId, Activity $activity, Slot $slot): void
     {
-        DB::transaction(function () use ($event, $tagId, $activity, $slot): void {
+        DB::transaction(function () use ($event, $tagId, $activity, $slot, $actor): void {
             $tagIds = $this->tagSelection->expandTagIdsViaRelations([$tagId]);
             $activity->tags()->sync($tagIds);
 
@@ -202,6 +205,13 @@ class PlayerProposalService
 
                 $activity->participants()->create(
                     $this->familiarity->participantCreatePayload((int) $player->id, null)
+                );
+                $this->timeline->record(
+                    $activity,
+                    ActivityTimelineEventType::Joined,
+                    ActivityTimelineSource::Proposal,
+                    $actor,
+                    $player,
                 );
                 $autoEnrolledByUserId[(int) $player->id] = true;
                 $enrolled++;

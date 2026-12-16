@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\ActivityTimelineEventType;
+use App\Enums\ActivityTimelineSource;
 use App\Models\Activity;
 use App\Models\Group;
 use App\Models\User;
@@ -20,6 +22,7 @@ class GroupCalendarActivityPrefillService
         private readonly GroupAvailabilityService $availability,
         private readonly UserHostBanService $hostBans,
         private readonly ActivityFamiliarityService $familiarity,
+        private readonly ActivityTimelineService $timeline,
     ) {}
 
     public function makeToken(Group $group, string $date, User $user): string
@@ -115,6 +118,13 @@ class GroupCalendarActivityPrefillService
 
             $activity->participants()->create(
                 $this->familiarity->participantCreatePayload($memberId, null)
+            );
+            $this->timeline->record(
+                $activity,
+                ActivityTimelineEventType::Joined,
+                ActivityTimelineSource::GroupPrefill,
+                $host,
+                $member,
             );
             $enrolled++;
         }

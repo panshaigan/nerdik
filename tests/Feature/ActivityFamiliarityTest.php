@@ -185,7 +185,7 @@ class ActivityFamiliarityTest extends TestCase
         $this->assertNotNull($entry);
         $this->assertSame(FamiliarityLevel::None->value, $entry->familiarity['activity_type_level'] ?? null);
 
-        app(EventActivitySignupService::class)->hostApproveWaitlistEntry($activity, $entry);
+        app(EventActivitySignupService::class)->hostApproveWaitlistEntry($activity, $entry, $host);
 
         $participant = ActivityUser::query()
             ->where('activity_id', $activity->id)

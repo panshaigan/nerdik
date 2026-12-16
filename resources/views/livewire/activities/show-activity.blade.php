@@ -377,6 +377,23 @@
                         ])
                     @endif
                 </x-tab>
+
+                @if ($canViewActivityLog ?? false)
+                    <x-tab name="log" :label="__('ui.activities.timeline.tab')" class="p-6 pt-4 sm:p-8 sm:pt-5" data-ui="activity-show-tab-log" icon="o-clipboard-document-list">
+                        @if ($logMounted ?? false)
+                            <livewire:activities.show-activity-log-tab
+                                :activity-id="$activity->id"
+                                :active-tab="$tab"
+                                :participation-broadcast-refresh-tick="$participationBroadcastRefreshTick"
+                                wire:key="activity-log-{{ $activity->id }}-{{ $participationBroadcastRefreshTick }}"
+                            />
+                        @else
+                            @include('livewire.partials.series-tab-loading-placeholder', [
+                                'dataUi' => 'activity-show-tab-log-loading',
+                            ])
+                        @endif
+                    </x-tab>
+                @endif
             </x-ui.tabs-with-toolbar>
         </div>
     </div>

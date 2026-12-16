@@ -16,6 +16,7 @@ use App\Models\ActivityLotteryDraw;
 use App\Models\ActivityProposal;
 use App\Models\Event;
 use App\Models\Place;
+use App\Models\User;
 use App\Support\Activities\ActivityExternalFormUrl;
 use App\Support\Performance\PersistenceTiming;
 use App\Support\RichText;
@@ -29,6 +30,7 @@ class ActivityFormService
         private readonly SlotScheduleSyncService $slotScheduleSync,
         private readonly ActivityProposalFlowService $proposalFlow,
         private readonly GroupCalendarActivityPrefillService $groupCalendarPrefill,
+        private readonly ActivityTimelineService $timeline,
     ) {}
 
     /**
@@ -81,6 +83,8 @@ class ActivityFormService
         if ($form->editingActivityId !== null) {
             $activity = Activity::query()->findOrFail($form->editingActivityId);
             $activity->loadMissing('slot.activityTypes');
+            $timelineBefore = $this->timeline->snapshotActivity($activity);
+            $slotTimelineBefore = $this->timeline->snapshotSlot($activity->slot);
             $participationModeChanged = $activity->participation_mode !== $validated['participation_mode'];
             $lotteryDrawHoursChanged = (int) ($activity->lottery_draw_in_hours ?? 0) !== (int) ($validated['lottery_draw_in_hours'] ?? 0);
             if ($participationModeChanged || $lotteryDrawHoursChanged) {
@@ -116,6 +120,9 @@ class ActivityFormService
             $message = $proposalCreated
                 ? __('ui.status.activity_updated_with_proposal', ['event' => $proposalCreated->event->name])
                 : __('Activity updated.');
+            $timelineActivityId = $activity->id;
+            $timelineBeforePersist = $timelineBefore;
+            $slotTimelineBeforePersist = $slotTimelineBefore;
         } else {
             $duplicateSource = $form->duplicateSourceActivity();
             if ($duplicateSource?->created_by !== null) {
@@ -148,6 +155,19 @@ class ActivityFormService
         $activity->refresh();
         $this->syncSlotScheduleAfterActivityChange($activity);
         $timing->checkpoint('schedule');
+
+        if (isset($timelineActivityId, $timelineBeforePersist)) {
+            $actor = Auth::user();
+            if ($actor instanceof User && (int) $activity->id === (int) $timelineActivityId) {
+                $activity->loadMissing('slot');
+                $this->timeline->recordEditDiffs(
+                    $activity,
+                    $timelineBeforePersist,
+                    $slotTimelineBeforePersist,
+                    $actor,
+                );
+            }
+        }
 
         $url = match (true) {
             $proposalCreated !== null => route('events.show', $proposalCreated->event),
