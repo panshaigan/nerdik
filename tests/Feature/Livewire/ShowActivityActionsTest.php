@@ -83,9 +83,10 @@ class ShowActivityActionsTest extends TestCase
         $returnPath = route('activities.show', ['activity' => $activity, 'tab' => 'participation'], false);
         $loginHref = login_url($returnPath);
 
-        // Both tab panels stay mounted (Alpine x-show); tab switches skipRender.
         Livewire::test(ShowActivity::class, ['activity' => $activity])
             ->assertViewHas('canPromptGuestJoin', true)
+            ->assertDontSeeHtml('data-ui="activity-show-guest-join"')
+            ->set('tab', 'participation')
             ->assertSeeHtml('data-ui="activity-show-guest-join"')
             ->assertSee($loginHref, false)
             ->assertDontSeeHtml('wire:click="join"');
@@ -108,9 +109,9 @@ class ShowActivityActionsTest extends TestCase
             'user_id' => $filler->id,
         ]);
 
-        // Both tab panels stay mounted (Alpine x-show); tab switches skipRender.
         Livewire::test(ShowActivity::class, ['activity' => $activity])
             ->assertViewHas('canPromptGuestJoin', true)
+            ->set('tab', 'participation')
             ->assertSeeHtml('data-ui="activity-show-guest-join-waitlist"')
             ->assertDontSeeHtml('data-ui="activity-show-guest-join"')
             ->assertDontSeeHtml('wire:click="joinWaitlist"');

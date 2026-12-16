@@ -7,9 +7,9 @@
         ? __('ui.activities.host_title.'.$activityTypeSlug)
         : __('ui.activities.host');
     $hasOpenRunBlurb = $slot && ! $event;
-    $participantsFilled = (int) $activity->participants->count();
+    $participantsFilled = (int) $participantsFilled;
     $participantsMax = $activity->max_participants !== null ? (int) $activity->max_participants : null;
-    $waitlistCount = (int) $activity->waitlist->count();
+    $waitlistCount = (int) $waitlistCount;
     $participantsCounter = app(\App\Support\Ui\ActivityParticipantsCounter::class);
     $showParticipantsCounter = $participantsCounter->shouldShow($participantsMax, $participantsFilled);
     $showWaitlistCounter = $waitlistCount > 0;
@@ -331,40 +331,44 @@
                     </div>
                 </x-slot:toolbar>
                 <x-tab name="info" :label="__('ui.activities.show_about')" class="!p-0" data-ui="activity-show-tab-info" icon="o-light-bulb">
-                    @include('livewire.activities.partials.show-about-tab', [
-                        'activity' => $activity,
-                        'suggestedBringRows' => $suggestedBringRows,
-                        'scheduleMapConfig' => $schedule->scheduleMapConfig,
-                        'scheduleVenue' => $schedule->scheduleVenue,
-                        'scheduleRoom' => $schedule->scheduleRoom,
-                        'schedulePlaceSummary' => $schedule->schedulePlaceSummary,
-                        'scheduleDateSummary' => $schedule->scheduleDateSummary,
-                    ])
+                    @if ($infoMounted)
+                        @include('livewire.activities.partials.show-about-tab', [
+                            'activity' => $activity,
+                            'suggestedBringRows' => $suggestedBringRows,
+                            'scheduleMapConfig' => $schedule->scheduleMapConfig,
+                            'scheduleVenue' => $schedule->scheduleVenue,
+                            'scheduleRoom' => $schedule->scheduleRoom,
+                            'schedulePlaceSummary' => $schedule->schedulePlaceSummary,
+                            'scheduleDateSummary' => $schedule->scheduleDateSummary,
+                        ])
+                    @endif
                 </x-tab>
 
                 <x-tab name="participation" :label="$participationSlotsLabel" class="p-6 pt-4 sm:p-8 sm:pt-5" data-ui="activity-show-tab-participation" icon="o-users">
-                    <div wire:key="activity-show-participation-{{ $activity->id }}-{{ $participationBroadcastRefreshTick }}">
-                        @include('livewire.activities.partials.show-participation-tab', [
-                            'activity' => $activity,
-                            'isParticipant' => $isParticipant,
-                            'onWaitlist' => $onWaitlist,
-                            'canJoin' => $canJoin,
-                            'canPromptGuestJoin' => $canPromptGuestJoin,
-                            'isFull' => $isFull,
-                            'canManageActivity' => $canManageActivity,
-                            'canMarkParticipantsAbsent' => $canMarkParticipantsAbsent,
-                            'canSetOthersLate' => $canSetOthersLate ?? false,
-                            'hostLateMinutes' => $hostLateMinutes ?? null,
-                            'stateBlockedMessage' => $stateBlockedMessage,
-                            'signupBlockedMessage' => $signupBlockedMessage,
-                            'activeWindowRemainingForActivity' => $activeWindowRemainingForActivity,
-                            'activeWindowPerActivityMax' => $activeWindowPerActivityMax,
-                            'activeWindowUserRemaining' => $activeWindowUserRemaining,
-                            'isLotteryPending' => $isLotteryPending,
-                            'isLotteryResolved' => $isLotteryResolved,
-                            'lotteryDrawNotices' => $lotteryDrawNotices ?? [],
-                        ])
-                    </div>
+                    @if ($participationMounted)
+                        <div wire:key="activity-show-participation-{{ $activity->id }}-{{ $participationBroadcastRefreshTick }}">
+                            @include('livewire.activities.partials.show-participation-tab', [
+                                'activity' => $activity,
+                                'isParticipant' => $isParticipant,
+                                'onWaitlist' => $onWaitlist,
+                                'canJoin' => $canJoin,
+                                'canPromptGuestJoin' => $canPromptGuestJoin,
+                                'isFull' => $isFull,
+                                'canManageActivity' => $canManageActivity,
+                                'canMarkParticipantsAbsent' => $canMarkParticipantsAbsent,
+                                'canSetOthersLate' => $canSetOthersLate ?? false,
+                                'hostLateMinutes' => $hostLateMinutes ?? null,
+                                'stateBlockedMessage' => $stateBlockedMessage,
+                                'signupBlockedMessage' => $signupBlockedMessage,
+                                'activeWindowRemainingForActivity' => $activeWindowRemainingForActivity,
+                                'activeWindowPerActivityMax' => $activeWindowPerActivityMax,
+                                'activeWindowUserRemaining' => $activeWindowUserRemaining,
+                                'isLotteryPending' => $isLotteryPending,
+                                'isLotteryResolved' => $isLotteryResolved,
+                                'lotteryDrawNotices' => $lotteryDrawNotices ?? [],
+                            ])
+                        </div>
+                    @endif
                 </x-tab>
 
                 <x-tab name="discussion" :label="$discussionTabLabel" class="!p-0" data-ui="activity-show-tab-discussion" icon="o-chat-bubble-left-right">

@@ -12,11 +12,6 @@ export function subscribeActivityParticipationEchoChannel() {
         return;
     }
 
-    if (!document.body?.dataset?.userId) {
-        teardownActivityParticipationEchoChannel();
-        return;
-    }
-
     const el = document.querySelector('[data-show-activity-id]');
     if (!el?.dataset.showActivityId) {
         teardownActivityParticipationEchoChannel();
@@ -33,7 +28,7 @@ export function subscribeActivityParticipationEchoChannel() {
 
     activityParticipationSubscribedId = id;
 
-    window.Echo.private(`activity.${id}`).listen('.activity.participation.updated', (payload) => {
+    window.Echo.channel(`activity.${id}`).listen('.activity.participation.updated', (payload) => {
         const raw = payload?.activityId;
         if (raw === undefined || raw === null || Number.isNaN(Number(raw))) {
             return;

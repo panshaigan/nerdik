@@ -59,28 +59,37 @@ class EchoPrivateChannelGuestGuardTest extends TestCase
         $response->assertSee('data-user-id="'.$user->id.'"', false);
     }
 
-    public function test_activity_and_event_echo_scripts_skip_private_subscribe_for_guests(): void
+    public function test_discussion_echo_script_skips_private_subscribe_for_guests(): void
+    {
+        $source = file_get_contents(base_path('resources/js/discussions-echo.js'));
+
+        $this->assertNotFalse($source);
+        $this->assertIsString($source);
+
+        $guestGuardPosition = strpos($source, 'document.body?.dataset?.userId');
+        $privateSubscribePosition = strpos($source, 'window.Echo.private');
+
+        $this->assertNotFalse($guestGuardPosition, 'discussions-echo.js must check data-user-id before subscribing.');
+        $this->assertNotFalse($privateSubscribePosition, 'discussions-echo.js must still subscribe authenticated users to a private channel.');
+        $this->assertLessThan(
+            $privateSubscribePosition,
+            $guestGuardPosition,
+            'discussions-echo.js must skip Echo.private() when the visitor is a guest.',
+        );
+    }
+
+    public function test_activity_participation_echo_scripts_use_public_channels(): void
     {
         foreach ([
             'resources/js/activities-echo.js',
             'resources/js/events-plan-counters-echo.js',
-            'resources/js/discussions-echo.js',
         ] as $relativePath) {
             $source = file_get_contents(base_path($relativePath));
 
             $this->assertNotFalse($source);
             $this->assertIsString($source);
-
-            $guestGuardPosition = strpos($source, 'document.body?.dataset?.userId');
-            $privateSubscribePosition = strpos($source, 'window.Echo.private');
-
-            $this->assertNotFalse($guestGuardPosition, "{$relativePath} must check data-user-id before subscribing.");
-            $this->assertNotFalse($privateSubscribePosition, "{$relativePath} must still subscribe authenticated users to a private channel.");
-            $this->assertLessThan(
-                $privateSubscribePosition,
-                $guestGuardPosition,
-                "{$relativePath} must skip Echo.private() when the visitor is a guest.",
-            );
+            $this->assertStringContainsString('window.Echo.channel(', $source, "{$relativePath} must subscribe on a public channel.");
+            $this->assertStringNotContainsString('window.Echo.private', $source, "{$relativePath} must not use a private activity channel.");
         }
     }
 

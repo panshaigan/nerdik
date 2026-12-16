@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -35,6 +36,8 @@ class Activity extends Model implements HasMedia
 
     public const HOSTING_MODE_SCHEDULED_ON_EVENT = 4;
 
+    private const string REQUEST_VISIBLE_MODEL_MEMO_KEY = 'nerdik.activity_visible_model';
+
     #[\Override]
     public function getRouteKeyName(): string
     {
@@ -43,7 +46,54 @@ class Activity extends Model implements HasMedia
 
     public function isVisibleTo(?User $user): bool
     {
-        return static::query()->whereKey($this->getKey())->visibleTo($user)->exists();
+        return static::findVisible((int) $this->getKey(), $user) !== null;
+    }
+
+    /**
+     * Seed the request memo with an already-authorized activity (e.g. route binding in mount).
+     */
+    public static function rememberVisible(self $activity, ?User $user): void
+    {
+        $pairKey = $activity->getKey().':'.($user?->getKey() ?? 'guest');
+        /** @var array<string, self|null> $memo */
+        $memo = request()->attributes->get(self::REQUEST_VISIBLE_MODEL_MEMO_KEY, []);
+        $memo[$pairKey] = $activity;
+        request()->attributes->set(self::REQUEST_VISIBLE_MODEL_MEMO_KEY, $memo);
+    }
+
+    /**
+     * Resolve an activity that is visible to the user, memoized for the current HTTP request.
+     *
+     * Activity-show Livewire shells re-run the same visibleTo lookup during one request;
+     * sharing the row avoids repeated attachedToPublicEvent / managedByUser exists work.
+     */
+    public static function findVisible(int $activityId, ?User $user): ?self
+    {
+        $pairKey = $activityId.':'.($user?->getKey() ?? 'guest');
+        /** @var array<string, self|null> $memo */
+        $memo = request()->attributes->get(self::REQUEST_VISIBLE_MODEL_MEMO_KEY, []);
+        if (array_key_exists($pairKey, $memo)) {
+            return $memo[$pairKey];
+        }
+
+        $activity = static::query()->visibleTo($user)->whereKey($activityId)->first();
+        $memo[$pairKey] = $activity;
+        request()->attributes->set(self::REQUEST_VISIBLE_MODEL_MEMO_KEY, $memo);
+
+        return $activity;
+    }
+
+    /**
+     * @throws ModelNotFoundException
+     */
+    public static function findVisibleOrFail(int $activityId, ?User $user): self
+    {
+        $activity = static::findVisible($activityId, $user);
+        if ($activity === null) {
+            throw (new ModelNotFoundException)->setModel(static::class, [$activityId]);
+        }
+
+        return $activity;
     }
 
     /** @param Builder<Activity> $query */

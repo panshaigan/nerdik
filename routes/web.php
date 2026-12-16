@@ -236,10 +236,9 @@ Route::get('activities/{activity}/calendar.ics', DownloadActivityCalendarControl
     ->name('activities.calendar.ics');
 
 Route::get('activities/{activity}', function (Activity $activity) {
-    abort_unless(
-        $activity->isVisibleTo(auth()->user()),
-        404
-    );
+    $user = auth()->user();
+    abort_unless($activity->isVisibleTo($user), 404);
+    Activity::rememberVisible($activity, $user);
 
     return view('activities.show', compact('activity'));
 })->name('activities.show');

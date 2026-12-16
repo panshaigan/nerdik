@@ -19,18 +19,23 @@ class ShowActivityTabSwitchTest extends TestCase
         $activity = Activity::factory()->selfHosted()->create();
 
         $component = Livewire::test(ShowActivity::class, ['activity' => $activity])
-            ->assertSet('tab', 'info');
+            ->assertSet('tab', 'info')
+            ->assertSet('mountedTabs', ['info']);
 
-        $this->assertStringContainsString('data-ui="activity-show-tab-info"', $component->html());
-        $this->assertStringContainsString('data-ui="activity-show-tab-participation"', $component->html());
+        $infoHtml = $component->html();
+        $this->assertStringContainsString('data-ui="activity-show-tab-info"', $infoHtml);
+        $this->assertStringContainsString('data-ui="activity-show-tab-participation"', $infoHtml);
+        $this->assertStringNotContainsString('data-ui="activity-show-participation"', $infoHtml);
 
         $component->set('tab', 'participation')
-            ->assertSet('tab', 'participation');
+            ->assertSet('tab', 'participation')
+            ->assertSet('mountedTabs', ['info', 'participation']);
 
         $html = $component->html();
 
         $this->assertStringContainsString('data-ui="activity-show-tab-info"', $html);
         $this->assertStringContainsString('data-ui="activity-show-tab-participation"', $html);
+        $this->assertStringContainsString('data-ui="activity-show-participation"', $html);
         $this->assertStringContainsString('data-preserve-scroll', $html);
     }
 
@@ -40,7 +45,10 @@ class ShowActivityTabSwitchTest extends TestCase
 
         Livewire::withQueryParams(['tab' => 'participation'])
             ->test(ShowActivity::class, ['activity' => $activity])
-            ->assertSet('tab', 'participation');
+            ->assertSet('tab', 'participation')
+            ->assertSet('mountedTabs', ['participation'])
+            ->assertSeeHtml('data-ui="activity-show-participation"')
+            ->assertDontSeeHtml('data-ui="activity-show-info"');
     }
 
     public function test_invalid_tab_normalizes_to_info(): void

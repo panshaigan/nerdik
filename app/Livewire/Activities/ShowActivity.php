@@ -71,12 +71,14 @@ class ShowActivity extends Component
 
     public function hydrate(): void
     {
-        Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $this->visibleActivity();
     }
 
     public function mount(Activity $activity): void
     {
-        abort_unless($activity->isVisibleTo(auth()->user()), 404);
+        $user = auth()->user();
+        abort_unless($activity->isVisibleTo($user), 404);
+        Activity::rememberVisible($activity, $user);
 
         $this->activityId = $activity->id;
         $this->tab = $this->normalizeTab($this->tab);
@@ -136,7 +138,7 @@ class ShowActivity extends Component
 
     public function openStartChangeModal(): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         $user = auth()->user();
         abort_unless($user instanceof User && $this->canRequestActivityStartChange($activity, $user), 403);
 
@@ -154,7 +156,7 @@ class ShowActivity extends Component
 
     public function sendStartChangeRequest(ActivityStartChangeRequestService $startChanges): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         $user = auth()->user();
         abort_unless($user instanceof User && $this->canRequestActivityStartChange($activity, $user), 403);
 
@@ -179,7 +181,7 @@ class ShowActivity extends Component
 
     public function openAddEntityLink(): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         $user = auth()->user();
         abort_unless($user instanceof User && $user->canManageEntityLinks($activity), 403);
 
@@ -231,7 +233,7 @@ class ShowActivity extends Component
 
     public function cancel(ActivityHostingModeService $hostingModes): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         abort_unless(auth()->user()?->canModifyEntity($activity), 403);
 
         $reason = $this->cancelReason !== null ? trim($this->cancelReason) : null;
@@ -261,7 +263,7 @@ class ShowActivity extends Component
 
     public function reopen(ActivityHostingModeService $hostingModes): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         $user = auth()->user();
         abort_unless($user instanceof User && $user->canModifyEntity($activity), 403);
 
@@ -278,7 +280,7 @@ class ShowActivity extends Component
 
     public function deleteActivity(): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         abort_unless(auth()->user()?->canModifyEntity($activity), 403);
 
         if (! $activity->allowsHardDeletion()) {
@@ -294,7 +296,7 @@ class ShowActivity extends Component
 
     public function addInterest(UserInterestService $interests): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         $user = auth()->user();
         abort_unless($user !== null, 403);
         $interests->addActivityInterest($user, $activity);
@@ -303,7 +305,7 @@ class ShowActivity extends Component
 
     public function removeInterest(UserInterestService $interests): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         $user = auth()->user();
         abort_unless($user !== null, 403);
         $interests->removeActivityInterest($user, $activity);
@@ -312,7 +314,7 @@ class ShowActivity extends Component
 
     public function join(ActivityParticipationService $participation): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         $user = auth()->user();
         abort_unless($user !== null, 403);
 
@@ -326,7 +328,7 @@ class ShowActivity extends Component
 
     public function leave(ActivityParticipationService $participation): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         $user = auth()->user();
         abort_unless($user !== null, 403);
         $participation->leave($activity, $user);
@@ -335,7 +337,7 @@ class ShowActivity extends Component
 
     public function joinWaitlist(ActivityParticipationService $participation): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         $user = auth()->user();
         abort_unless($user !== null, 403);
 
@@ -380,7 +382,7 @@ class ShowActivity extends Component
 
     public function leaveWaitlist(ActivityParticipationService $participation): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         $user = auth()->user();
         abort_unless($user !== null, 403);
         $participation->leaveWaitlist($activity, $user);
@@ -389,7 +391,7 @@ class ShowActivity extends Component
 
     public function approveWaitlist(int $entryId, ActivityParticipationService $participation): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         $entry = ActivityWaitlistEntry::query()->whereKey($entryId)->firstOrFail();
         $user = auth()->user();
         abort_unless($user !== null, 403);
@@ -439,7 +441,7 @@ class ShowActivity extends Component
 
     public function announceLate(?int $minutes, ActivityParticipationService $participation): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         $user = auth()->user();
         abort_unless($user !== null, 403);
         $participation->setParticipantLateMinutes($activity, $user, (int) $user->id, $minutes);
@@ -448,7 +450,7 @@ class ShowActivity extends Component
 
     public function setParticipantLate(int $userId, ?int $minutes, ActivityParticipationService $participation): void
     {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
         $user = auth()->user();
         abort_unless($user !== null, 403);
         $participation->setParticipantLateMinutes($activity, $user, $userId, $minutes);
@@ -465,7 +467,9 @@ class ShowActivity extends Component
         CalendarLinks $calendarLinks,
         ActivityStartChangeRequestService $startChanges,
     ) {
-        $activity = Activity::query()->visibleTo(auth()->user())->whereKey($this->activityId)->firstOrFail();
+        $activity = $this->visibleActivity();
+        $infoMounted = $this->tabIsMounted('info');
+        $participationMounted = $this->tabIsMounted('participation');
 
         $activity->load([
             'creator',
@@ -476,20 +480,18 @@ class ShowActivity extends Component
             'tagMedia',
             'tags.translations',
             'tags.tagCategory',
-            'participants.user.organization',
-            'waitlist.user.organization',
             'links',
             'slot.event.enrollmentWindows',
-            'slot.event.places.city',
-            'slot.place.parent.city',
-            'slot.place.parent.links',
-            'slot.place.city',
-            'slot.place.links',
-            'place.parent.city',
-            'place.parent.links',
-            'place.city',
-            'place.links',
         ]);
+
+        if ($participationMounted) {
+            $activity->load([
+                'participants.user.organization',
+                'waitlist.user.organization',
+            ]);
+        } else {
+            $activity->loadCount(['participants', 'waitlist']);
+        }
 
         $previousInSeries = $activity->previousInSeries();
         $nextInSeries = $activity->nextInSeries();
@@ -499,7 +501,9 @@ class ShowActivity extends Component
 
         $badgeItems = $badgeGroupBuilder->build($activity, ActivityBadgeGroupConfig::activityHero());
         $schedule = $schedulePresenter->build($activity);
-        $suggestedBringRows = $suggestedBring->listForActivity($activity);
+        $suggestedBringRows = $infoMounted
+            ? $suggestedBring->listForActivity($activity)
+            : [];
         $viewer = auth()->user();
         $canRequestActivityStartChange = $viewer instanceof User
             && $this->canRequestActivityStartChange($activity, $viewer);
@@ -547,7 +551,25 @@ class ShowActivity extends Component
                 : null,
             'datetimeMinuteStepSeconds' => max(1, (int) config('ui-datetime.minute_step', 5)) * 60,
             'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($activity)),
+            'infoMounted' => $infoMounted,
+            'participationMounted' => $participationMounted,
+            'participantsFilled' => $participationMounted
+                ? $activity->participants->count()
+                : (int) $activity->participants_count,
+            'waitlistCount' => $participationMounted
+                ? $activity->waitlist->count()
+                : (int) $activity->waitlist_count,
         ]);
+    }
+
+    private function visibleActivity(): Activity
+    {
+        return Activity::findVisibleOrFail($this->activityId, auth()->user());
+    }
+
+    private function tabIsMounted(string $tab): bool
+    {
+        return in_array($tab, $this->mountedTabs, true);
     }
 
     private function canRequestActivityStartChange(Activity $activity, User $user): bool

@@ -2,8 +2,8 @@
 
 namespace App\Events;
 
+use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -22,12 +22,14 @@ class ActivityParticipationUpdated implements ShouldBroadcast
     ) {}
 
     /**
-     * @return array<int, PrivateChannel>
+     * Public channel: payload is activityId only. Roster details load over HTTP.
+     *
+     * @return array<int, Channel>
      */
     public function broadcastOn(): array
     {
         return [
-            new PrivateChannel('activity.'.$this->activityId),
+            new Channel('activity.'.$this->activityId),
         ];
     }
 

@@ -19,8 +19,8 @@ class ActivityParticipationViewService
      */
     public function forShow(Activity $activity, ?User $user): ActivityParticipationViewData
     {
-        $isParticipant = $user !== null && $activity->participants()->where('user_id', $user->id)->exists();
-        $onWaitlist = $user !== null && $activity->waitlist()->where('user_id', $user->id)->exists();
+        $isParticipant = $user !== null && $this->viewerIsOnRoster($activity, $user, 'participants');
+        $onWaitlist = $user !== null && $this->viewerIsOnRoster($activity, $user, 'waitlist');
 
         $signupGateOk = true;
         $signupBlockedMessage = null;
@@ -85,7 +85,7 @@ class ActivityParticipationViewService
             && $stateBlockedMessage === null;
         $canPromptGuestJoin = $user === null && $stateBlockedMessage === null;
         $isFull = $activity->max_participants !== null
-            && $activity->participants()->count() >= $activity->max_participants;
+            && $this->participantCount($activity) >= $activity->max_participants;
         $hasInterest = $user !== null
             && $user->interestedActivities()->where('activities.id', $activity->id)->exists();
 
@@ -98,12 +98,15 @@ class ActivityParticipationViewService
         $viewerLateMinutes = null;
         $hostLateMinutes = null;
         if ($user !== null || $activity->created_by !== null) {
-            $lateRows = $activity->participants()
-                ->whereIn('user_id', array_values(array_filter([
-                    $user?->id,
-                    $activity->created_by,
-                ])))
-                ->get(['user_id', 'late_minutes']);
+            $lateUserIds = array_values(array_filter([
+                $user?->id,
+                $activity->created_by,
+            ]));
+            $lateRows = $activity->relationLoaded('participants')
+                ? $activity->participants->whereIn('user_id', $lateUserIds)
+                : $activity->participants()
+                    ->whereIn('user_id', $lateUserIds)
+                    ->get(['user_id', 'late_minutes']);
 
             if ($user !== null) {
                 $viewerLateMinutes = $lateRows->firstWhere('user_id', $user->id)?->late_minutes;
@@ -139,5 +142,32 @@ class ActivityParticipationViewService
             viewerLateMinutes: $viewerLateMinutes !== null ? (int) $viewerLateMinutes : null,
             hostLateMinutes: $hostLateMinutes !== null ? (int) $hostLateMinutes : null,
         );
+    }
+
+    /**
+     * @param  'participants'|'waitlist'  $relation
+     */
+    private function viewerIsOnRoster(Activity $activity, User $user, string $relation): bool
+    {
+        if ($activity->relationLoaded($relation)) {
+            return $activity->{$relation}->contains(
+                static fn ($row): bool => (int) $row->user_id === (int) $user->id
+            );
+        }
+
+        return $activity->{$relation}()->where('user_id', $user->id)->exists();
+    }
+
+    private function participantCount(Activity $activity): int
+    {
+        if ($activity->relationLoaded('participants')) {
+            return $activity->participants->count();
+        }
+
+        if (isset($activity->participants_count)) {
+            return (int) $activity->participants_count;
+        }
+
+        return $activity->participants()->count();
     }
 }

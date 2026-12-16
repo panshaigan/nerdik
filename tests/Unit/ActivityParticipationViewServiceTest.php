@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Activity;
+use App\Models\ActivityUser;
 use App\Models\Event;
 use App\Models\EventEnrollmentWindow;
 use App\Models\Slot;
@@ -214,5 +215,30 @@ class ActivityParticipationViewServiceTest extends TestCase
         $this->assertSame(5, $vm->activeWindowRemainingForActivity);
 
         Carbon::setTestNow();
+    }
+
+    #[Test]
+    public function loaded_roster_is_used_for_participant_and_capacity_flags(): void
+    {
+        $host = User::factory()->create();
+        $member = User::factory()->create();
+        $activity = Activity::factory()->create([
+            'created_by' => $host->id,
+            'updated_by' => $host->id,
+            'hosting_mode' => Activity::HOSTING_MODE_SELF_HOSTED,
+            'starts_at' => now()->addDay(),
+            'max_participants' => 1,
+        ]);
+        ActivityUser::query()->create([
+            'activity_id' => $activity->id,
+            'user_id' => $member->id,
+        ]);
+        $activity->load(['participants', 'waitlist']);
+
+        $vm = app(ActivityParticipationViewService::class)->forShow($activity, $member);
+
+        $this->assertTrue($vm->isParticipant);
+        $this->assertTrue($vm->isFull);
+        $this->assertFalse($vm->onWaitlist);
     }
 }

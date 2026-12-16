@@ -40,11 +40,6 @@ export function subscribeEventPlanCounterChannels() {
         return;
     }
 
-    if (!document.body?.dataset?.userId) {
-        teardownEventPlanCounterChannels();
-        return;
-    }
-
     const eventRoot = document.querySelector('[data-show-event-id]');
     if (!eventRoot?.dataset?.showEventId) {
         teardownEventPlanCounterChannels();
@@ -75,7 +70,7 @@ export function subscribeEventPlanCounterChannels() {
 
         subscribedActivityIds.add(activityId);
 
-        window.Echo.private(`activity.${activityId}`).listen('.activity.participation.updated', (payload) => {
+        window.Echo.channel(`activity.${activityId}`).listen('.activity.participation.updated', (payload) => {
             const raw = payload?.activityId;
             if (raw === undefined || raw === null || Number.isNaN(Number(raw))) {
                 return;
