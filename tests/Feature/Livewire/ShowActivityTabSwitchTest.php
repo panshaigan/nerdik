@@ -6,6 +6,7 @@ namespace Tests\Feature\Livewire;
 
 use App\Livewire\Activities\ShowActivity;
 use App\Models\Activity;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -62,9 +63,12 @@ class ShowActivityTabSwitchTest extends TestCase
 
     public function test_unmounted_tabs_include_centered_loading_placeholders(): void
     {
-        $activity = Activity::factory()->selfHosted()->create();
+        $host = User::factory()->create();
+        $activity = Activity::factory()->selfHosted()->create(['created_by' => $host->id]);
 
-        $html = Livewire::test(ShowActivity::class, ['activity' => $activity])->html();
+        $html = Livewire::actingAs($host)
+            ->test(ShowActivity::class, ['activity' => $activity])
+            ->html();
 
         $this->assertStringContainsString('data-ui="activity-show-tab-participation-loading"', $html);
         $this->assertStringContainsString('data-ui="activity-show-tab-discussion-loading"', $html);

@@ -27,9 +27,12 @@ class ShowEventTabPanelsStayMountedTest extends TestCase
 
     public function test_unmounted_tabs_include_centered_loading_placeholders(): void
     {
-        $event = Event::factory()->public()->create();
+        $user = User::factory()->create();
+        $event = Event::factory()->public()->create(['created_by' => $user->id]);
 
-        $html = Livewire::test(ShowEvent::class, ['event' => $event])->html();
+        $html = Livewire::actingAs($user)
+            ->test(ShowEvent::class, ['event' => $event])
+            ->html();
 
         $this->assertStringContainsString('data-ui="event-show-tab-map-loading"', $html);
         $this->assertStringContainsString('data-ui="event-show-tab-discussion-loading"', $html);
