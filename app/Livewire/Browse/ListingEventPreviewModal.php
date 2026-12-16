@@ -14,9 +14,9 @@ use Livewire\Component;
 /**
  * Listing event preview sheet for browse/dashboard/series pages.
  * Isolated so opening a preview does not re-render the listing grid.
- * Deferred after first paint; #[On] registers once the deferred mount finishes
- * (same pattern as event-show activity preview). Nested player-proposal form
- * mounts with this shell so its listeners are available after load.
+ * Deferred after first paint; #[On] registers once the deferred mount finishes.
+ * Nested player-proposal form mounts with this shell so its listeners are available after load.
+ * Event-show activity preview stays eager because plan slots can paint before a deferred listener.
  */
 #[Defer]
 class ListingEventPreviewModal extends Component

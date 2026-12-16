@@ -11,7 +11,6 @@ use App\Services\ActivityParticipationViewService;
 use App\Services\EventActivitySignupService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
-use Livewire\Attributes\Defer;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -20,8 +19,11 @@ use Mary\Traits\Toast;
 /**
  * Activity preview sheet for {@see ShowEvent}. Isolated so opening or switching previews
  * does not re-render the event shell or nested plan/proposals tab panels.
+ *
+ * Must stay eager: plan slot cards open this via Alpine `$dispatch('open-event-activity-preview')`.
+ * Livewire does not register `#[On]` until after deferred/lazy mount, so `#[Defer]` dropped the
+ * first click (and Playwright's join-from-plan spec) whenever slots painted before this listener.
  */
-#[Defer]
 class EventShowActivityPreviewModal extends Component
 {
     use Toast;

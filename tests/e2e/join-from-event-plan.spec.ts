@@ -11,6 +11,7 @@ test('player joins an activity from the event plan preview', async ({ page }) =>
 
     const slots = page.locator('[data-ui="event-show-slots"]');
     await expect(slots).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('[data-ui="event-show-activity-preview-modal"]')).toBeAttached();
 
     const card = slots.locator('[data-ui="event-show-slot"]').filter({
         has: page.locator('[data-ui="event-show-slot-title-link"]', { hasText: fixtures.activity.name }),

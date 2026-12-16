@@ -21,6 +21,16 @@ class ShowEventPlanTabActivityPreviewLoadingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_event_shell_ssr_includes_activity_preview_modal_host(): void
+    {
+        $host = User::factory()->create();
+        $event = Event::factory()->public()->create(['created_by' => $host->id]);
+
+        $this->get(route('events.show', ['event' => $event, 'tab' => 'plan']))
+            ->assertOk()
+            ->assertSee('data-ui="event-show-activity-preview-modal"', false);
+    }
+
     public function test_plan_tab_renders_preserve_scroll_activity_preview_trigger_on_attached_slot(): void
     {
         $host = User::factory()->create(['nickname' => 'Plan Tab Host']);
