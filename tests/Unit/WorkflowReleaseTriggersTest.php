@@ -27,6 +27,10 @@ final class WorkflowReleaseTriggersTest extends TestCase
         $this->assertStringContainsString('timeout-minutes:', $ci);
         $this->assertStringContainsString('PHP_CLI_SERVER_WORKERS:', $ci);
         $this->assertStringContainsString('VITE_REVERB_APP_KEY: ""', $ci);
+        // Browser job copies .env.example (redis defaults) but CI has no Redis.
+        $this->assertStringContainsString('CACHE_STORE: array', $ci);
+        $this->assertStringContainsString('SESSION_DRIVER: array', $ci);
+        $this->assertStringContainsString('QUEUE_CONNECTION: sync', $ci);
     }
 
     #[Test]

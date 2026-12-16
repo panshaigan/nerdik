@@ -135,6 +135,8 @@ jobs:
       BROADCAST_CONNECTION: "null"
       QUEUE_CONNECTION: sync
       CACHE_STORE: array
+      # .env.example defaults to redis; CI has no Redis service / phpredis.
+      SESSION_DRIVER: array
       MAIL_MAILER: array
       PHP_CLI_SERVER_WORKERS: "8"
       VITE_REVERB_APP_KEY: ""
