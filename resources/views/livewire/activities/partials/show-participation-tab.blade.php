@@ -48,7 +48,7 @@
             @if ($showManagerHostLateRow)
                 <div class="ui-participant-list-item flex items-center justify-between gap-2 px-3 py-3 max-sm:flex-col max-sm:items-stretch" data-ui="activity-show-host-late-row">
                     <div class="min-w-0 flex-1">
-                        <x-user-badge
+                        <x-ui.user-badge-contact-trigger
                             :user="$activity->creator"
                             :organization="$activity->organization"
                             size="sm"
@@ -57,6 +57,7 @@
                             name-class="truncate text-sm font-medium text-base-content"
                             class="min-w-0"
                             :context-activity-id="$canManageActivity ? $activity->id : null"
+                            trigger-data-ui="activity-show-host-contact-trigger"
                         />
                     </div>
                     <div class="flex flex-wrap items-center gap-1">
@@ -84,7 +85,7 @@
                 >
                     <x-slot:value class="min-w-0 text-sm text-base-content">
                             <div class="flex min-w-0 items-center gap-2">
-                                <x-user-badge
+                                <x-ui.user-badge-contact-trigger
                                     :user="$p->user"
                                     size="sm"
                                     :subline="((int) $p->user_id === $hostUserId ? __('ui.activities.host') : null)"
@@ -92,6 +93,7 @@
                                     name-class="truncate text-sm font-medium text-base-content"
                                     class="min-w-0 flex-1"
                                     :context-activity-id="$canManageActivity ? $activity->id : null"
+                                    trigger-data-ui="activity-show-participant-contact-trigger"
                                 />
                                 @if ($p->is_absent)
                                     <span class="badge badge-warning badge-sm shrink-0">{{ __('ui.activities.absent') }}</span>
@@ -225,12 +227,13 @@
                                             data-ui="activity-show-waitlist-approve"
                                         />
                                     @endif
-                                    <x-user-badge
+                                    <x-ui.user-badge-contact-trigger
                                         :user="$entry->user"
                                         size="sm"
                                         name-class="truncate text-sm font-medium text-base-content"
                                         class="min-w-0 flex-1"
                                         :context-activity-id="$canManageActivity ? $activity->id : null"
+                                        trigger-data-ui="activity-show-waitlist-contact-trigger"
                                     />
                                 </div>
                                 @if ($canManageActivity)
