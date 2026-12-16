@@ -234,6 +234,12 @@
                 toolbar-wrapper-class="flex shrink-0 items-center gap-1 px-2 sm:px-3"
                 data-ui="activity-show-tabs"
             >
+                <x-slot:panelOverlay>
+                    @include('livewire.partials.show-hero-tab-loading-overlay', [
+                        'dataUi' => 'activity-show-tab-loading',
+                    ])
+                </x-slot:panelOverlay>
+
                 <x-slot:toolbar>
                     <div class="flex shrink-0 items-center gap-1" data-ui="activity-show-tabs-toolbar">
                         @if ($sharePayload)

@@ -59,4 +59,15 @@ class ShowActivityTabSwitchTest extends TestCase
             ->set('tab', 'not-a-real-tab')
             ->assertSet('tab', 'info');
     }
+
+    public function test_shell_includes_hidden_tab_switch_loading_overlay_markup(): void
+    {
+        $activity = Activity::factory()->selfHosted()->create();
+
+        $html = Livewire::test(ShowActivity::class, ['activity' => $activity])->html();
+
+        $this->assertStringContainsString('data-ui="activity-show-tab-loading"', $html);
+        $this->assertStringContainsString('wire:target="tab"', $html);
+        $this->assertStringContainsString('data-preserve-scroll', $html);
+    }
 }
