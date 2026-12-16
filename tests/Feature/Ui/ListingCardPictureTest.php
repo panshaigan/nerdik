@@ -21,6 +21,16 @@ final class ListingCardPictureTest extends TestCase
     use AttachesFixtureMedia;
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'media.test_profile' => 'full',
+            'media.responsive_widths' => [128, 384, 768, 1536],
+        ]);
+    }
+
     #[Test]
     public function listing_card_renders_responsive_picture_for_activity_cover(): void
     {
@@ -41,7 +51,8 @@ final class ListingCardPictureTest extends TestCase
         $this->assertStringContainsString('type="image/webp"', $html);
         $this->assertStringContainsString('calc((100vw - 6.5rem) / 3)', $html);
         $this->assertStringContainsString('389px', $html);
-        $this->assertStringNotContainsString('768w', $html);
+        $this->assertStringContainsString('768w', $html);
+        $this->assertStringNotContainsString('1536w', $html);
         $this->assertStringNotContainsString('320px', $html);
     }
 
