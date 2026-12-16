@@ -17,7 +17,7 @@
                     :subtitle="$row->timeAgo"
                     :first="$loop->first"
                     :last="$loop->last"
-                    :pending="false"
+                    :pending="true"
                 >
                     @include('livewire.activities.partials.activity-timeline-row-message', [
                         'event' => $event,
