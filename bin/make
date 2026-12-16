@@ -14,7 +14,7 @@ PASSTHROUGH="${ROOT}/scripts/make-passthrough.sh"
 
 is_passthrough_target() {
     case "$1" in
-        artisan|npm|composer|test|maintenance) return 0 ;;
+        artisan|exec|npm|composer|test|maintenance) return 0 ;;
         *) return 1 ;;
     esac
 }

@@ -4,7 +4,7 @@
 # Usage: ./scripts/app-cmd.sh <command> [args...]
 #
 # Commands: up down restart reload-env ps logs shell tinker migrate init fresh refresh
-#           seed cache artisan regenerate-welcome-image boost
+#           seed cache artisan exec regenerate-welcome-image boost
 #
 # Production: fresh/refresh/seed/init and destructive artisan require typing
 # "production" (or YES=1). See runtime_confirm_production_destructive.
@@ -199,6 +199,13 @@ case "$CMD" in
             sail_cmd artisan optimize:clear "$@"
         else
             stack_exec_t app php artisan optimize:clear "$@"
+        fi
+        ;;
+    exec)
+        if [[ "$RUNTIME" == "sail" ]]; then
+            sail_cmd exec "$@"
+        else
+            stack_compose "$@"
         fi
         ;;
     artisan)

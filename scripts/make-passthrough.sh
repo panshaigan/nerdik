@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run Make wildcard commands with a real argv (no Make option/assignment parsing).
 #
-# Usage: ./scripts/make-passthrough.sh <artisan|npm|composer|test|maintenance> [args...]
+# Usage: ./scripts/make-passthrough.sh <artisan|exec|npm|composer|test|maintenance> [args...]
 #
 # Prefer invoking via ./bin/make so `make artisan … --dsn=…` works from a normal shell.
 set -euo pipefail
@@ -10,7 +10,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 if [[ $# -lt 1 ]]; then
-    echo "Usage: $0 <artisan|npm|composer|test|maintenance> [args...]" >&2
+    echo "Usage: $0 <artisan|exec|npm|composer|test|maintenance> [args...]" >&2
     exit 1
 fi
 
@@ -46,6 +46,9 @@ require_sail() {
 case "$TARGET" in
     artisan)
         exec ./scripts/app-cmd.sh artisan "$@"
+        ;;
+    exec)
+        exec ./scripts/app-cmd.sh exec "$@"
         ;;
     npm)
         require_sail

@@ -60,6 +60,10 @@ make npm run build -- --mode=production
 make composer require vendor/pkg --dev
 ```
 
+On staging/production, `make exec …` runs `docker compose` through `compose-exec.sh` (same image resolution as `make artisan`). Example: `make exec exec -T redis redis-cli ping`.
+
+For `artisan tinker --execute '…'` (parentheses and extra words), use `./bin/make artisan …` or `make artisan ARGS='…'`. Plain `make artisan tinker --execute '…'` fails because GNU Make treats each word as a separate goal.
+
 Without `bin` on `PATH`, use either `./bin/make artisan …` or `make artisan ARGS='…'`.
 
 ## Testing

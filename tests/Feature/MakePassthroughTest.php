@@ -72,6 +72,52 @@ class MakePassthroughTest extends TestCase
         $this->assertSame("artisan migrate:fresh --force\n", $process->getOutput());
     }
 
+    public function test_bin_make_preserves_parentheses_in_artisan_tinker_execute(): void
+    {
+        $process = $this->binMakeDryRun([
+            'artisan',
+            'tinker',
+            '--execute',
+            'echo config("queue.default");',
+        ]);
+
+        $this->assertTrue($process->isSuccessful(), $process->getErrorOutput().$process->getOutput());
+        $this->assertSame(
+            "artisan tinker --execute echo config(\"queue.default\");\n",
+            $process->getOutput(),
+        );
+    }
+
+    public function test_make_artisan_migrate_forwards_both_words_without_running_standalone_migrate(): void
+    {
+        $process = new Process(
+            ['/usr/bin/make', '--', 'artisan', 'migrate', '--force'],
+            base_path(),
+            array_merge($_ENV, [
+                'NERDIK_PASSTHROUGH_DRY_RUN' => '1',
+            ]),
+        );
+        $process->run();
+
+        $this->assertTrue($process->isSuccessful(), $process->getErrorOutput().$process->getOutput());
+        $this->assertSame("artisan migrate --force\n", $process->getOutput());
+    }
+
+    public function test_bin_make_forwards_exec_subcommand(): void
+    {
+        $process = $this->binMakeDryRun([
+            'exec',
+            'exec',
+            '-T',
+            'redis',
+            'redis-cli',
+            'ping',
+        ]);
+
+        $this->assertTrue($process->isSuccessful(), $process->getErrorOutput().$process->getOutput());
+        $this->assertSame("exec exec -T redis redis-cli ping\n", $process->getOutput());
+    }
+
     public function test_makefile_args_variable_forwards_verbatim(): void
     {
         $process = new Process(

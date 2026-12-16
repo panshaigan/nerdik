@@ -16,11 +16,12 @@ SEED_DATASET ?= minimal
 # Reconstruct --flag=value from Make command-line variables (needs `make -- …`).
 cmdline_eq_flags = $(strip $(foreach v,$(.VARIABLES),$(if $(and $(filter command line,$(origin $(v))),$(filter -%,$(v))),$(v)=$(value $(v)))))
 
-# ARGS= wins; else forward remaining goals + reconstructed --flag=value vars. No inspection.
-passthrough_args = $(if $(ARGS),$(ARGS),$(filter-out $@,$(MAKECMDGOALS)) $(cmdline_eq_flags))
+# ARGS= wins; else forward remaining goals + reconstructed --flag=value vars.
+# Each goal is shell-single-quoted so bash does not parse `(` in e.g. artisan tinker --execute.
+passthrough_args = $(if $(ARGS),$(ARGS),$(foreach g,$(filter-out $@,$(MAKECMDGOALS)),'$(subst ','\'',$(g))') $(cmdline_eq_flags))
 
 .PHONY: up down restart reload-env ps logs shell migrate refresh fresh seed seed-minimal seed-standard seed-maximal \
-        test test-fast test-e2e test-coverage-services npm composer tinker serve cache artisan pint sail regenerate-tags test-all \
+        test test-fast test-e2e test-coverage-services npm composer exec tinker serve cache artisan pint sail regenerate-tags test-all \
         maintenance deploy release release-push release-repush init dump-schema sync-from-prod sync-to-staging check \
         backup-prod backup-prod-dry-run restore-prod sail-build sail-rebuild sail-rebuild-app restart-db \
         regenerate-backgrounds regenerate-brand-logo regenerate-welcome-image boost
@@ -95,11 +96,12 @@ logs:
 shell:
 	$(APP_CMD) shell
 
+# Standalone targets skip when the same word is passed to `make artisan …` (see artisan below).
 tinker:
-	$(APP_CMD) tinker
+	@if ! echo ' $(MAKECMDGOALS) ' | grep -q ' artisan '; then $(APP_CMD) tinker; fi
 
 migrate:
-	$(APP_CMD) migrate
+	@if ! echo ' $(MAKECMDGOALS) ' | grep -q ' artisan '; then $(APP_CMD) migrate; fi
 
 init:
 	$(APP_CMD) init
@@ -126,7 +128,7 @@ dump-schema:
 	$(SAIL) artisan schema:dump --prune
 
 cache:
-	$(APP_CMD) cache
+	@if ! echo ' $(MAKECMDGOALS) ' | grep -q ' artisan '; then $(APP_CMD) cache; fi
 
 # Run tests — pass args through as-is (prefer ./bin/make on PATH for --flags).
 # Examples:
@@ -186,8 +188,16 @@ composer:
 	@$(PASSTHROUGH) composer $(passthrough_args)
 
 # make artisan migrate | make artisan sentry:publish --dsn=…  (use ./bin/make for --flags)
+# Multi-token artisan (e.g. tinker --execute 'echo config("x");'): use ./bin/make artisan …
+# or make artisan ARGS='tinker --execute='\''…'\''' — GNU Make treats each extra word as another goal.
 artisan:
 	@$(PASSTHROUGH) artisan $(passthrough_args)
+
+# VPS/staging: docker compose via compose-exec (image from running app). Examples:
+#   make exec exec -T redis redis-cli LLEN queues:default
+#   make exec logs --tail=50 worker
+exec:
+	@$(PASSTHROUGH) exec $(passthrough_args)
 
 pint:
 	$(SAIL) bin pint --dirty --format agent

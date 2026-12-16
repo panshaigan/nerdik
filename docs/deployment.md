@@ -296,10 +296,11 @@ After sessions move off Postgres, `housekeeping:prune-sessions` no-ops (database
 Requires a deploy that loads the new `.env` into containers (`make deploy` / recreate). Confirm:
 
 ```bash
-docker compose -f compose.stack.yaml -f compose.prod.yaml exec -T redis redis-cli ping
-docker compose -f compose.stack.yaml -f compose.prod.yaml exec -T app \
-  php artisan tinker --execute 'echo config("cache.default")." ".config("session.driver")." ".config("queue.default");'
-# expect: redis redis redis
+make exec exec -T redis redis-cli ping
+./bin/make artisan tinker --execute 'echo config("cache.default")." ".config("session.driver")." ".config("queue.default");'
+# expect: PONG, then redis redis redis
+
+make exec exec -T redis redis-cli LLEN queues:default
 ```
 
 #### PHP-FPM pool (app container)
@@ -475,7 +476,7 @@ Imports with `BACKUP=1` write snapshots under `/tmp/nerdik-prod-backup-*` or `/t
 
 ## Database
 
-VPS Artisan commands use [`scripts/compose-exec.sh`](../scripts/compose-exec.sh), which resolves the deployed image automatically from the running `app` container (or `.nerdik-image` written on each deploy). You do **not** need `NERDIK_IMAGE` in `.env`.
+On the VPS, `make artisan …` and `make exec …` route through [`scripts/compose-exec.sh`](../scripts/compose-exec.sh), which resolves the deployed image from the running `app` container (or `.nerdik-image` written on each deploy). You do **not** need `NERDIK_IMAGE` in `.env`. Prefer `make exec exec -T redis …` over raw `docker compose`. For `artisan tinker --execute '…'`, use `./bin/make artisan …` or `make artisan ARGS='…'` ([development-workflow.md](development-workflow.md#make-passthrough-artisan-npm-composer-test)).
 
 **First-time / empty production database** (base data only, tag images, first admin — interactive TTY):
 
