@@ -135,8 +135,11 @@ jobs:
       BROADCAST_CONNECTION: "null"
       QUEUE_CONNECTION: sync
       CACHE_STORE: array
-      # .env.example defaults to redis; CI has no Redis service / phpredis.
-      SESSION_DRIVER: array
+      # .env.example defaults to redis; CI has no Redis / phpredis. Use file
+      # (not array): PHP_CLI_SERVER_WORKERS>1 means each worker has its own
+      # memory — array sessions make login redirect to /dashboard then bounce
+      # straight back to /login on the next worker.
+      SESSION_DRIVER: file
       MAIL_MAILER: array
       PHP_CLI_SERVER_WORKERS: "8"
       VITE_REVERB_APP_KEY: ""
