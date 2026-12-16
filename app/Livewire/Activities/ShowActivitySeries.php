@@ -16,6 +16,7 @@ use App\Services\Tags\TagCategoryStatsService;
 use App\Services\UserInterestService;
 use App\Support\Calendar\CalendarLinks;
 use App\Support\Discussions\DiscussionPostCount;
+use App\Support\Discussions\DiscussionShowTab;
 use App\Support\Discussions\DiscussionTabLabel;
 use App\Support\Sharing\ShareLinks;
 use App\Traits\AuthorizesOwnership;
@@ -74,6 +75,12 @@ class ShowActivitySeries extends Component
         $this->activitySeriesId = $activitySeries->id;
         $this->tab = $this->normalizeTab($this->tab);
         $this->mountedTabs = [$this->tab];
+
+        $user = auth()->user();
+        if ($this->tab === 'discussion' && ! DiscussionShowTab::forSubject($activitySeries, $user)) {
+            $this->tab = 'activities';
+            $this->mountedTabs = [$this->tab];
+        }
     }
 
     public function updatedTab(string $value): void
@@ -318,6 +325,15 @@ class ShowActivitySeries extends Component
                 ->first();
         }
 
+        $showDiscussionTab = DiscussionShowTab::forSubject($series, $user);
+
+        if ($this->tab === 'discussion' && ! $showDiscussionTab) {
+            $this->tab = 'activities';
+            if (! in_array('activities', $this->mountedTabs, true)) {
+                $this->mountedTabs[] = 'activities';
+            }
+        }
+
         return view('livewire.activities.show-activity-series', [
             'series' => $series,
             'hosts' => $hosts,
@@ -336,6 +352,7 @@ class ShowActivitySeries extends Component
             'hasPast' => $hasPast,
             'includeEventPreviewModal' => false,
             'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($series)),
+            'showDiscussionTab' => $showDiscussionTab,
         ]);
     }
 

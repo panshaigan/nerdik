@@ -28,6 +28,7 @@ use App\Services\Discussions\DiscussionPostService;
 use App\Services\Discussions\DiscussionProvisionerService;
 use App\Services\Discussions\DiscussionSettingsService;
 use App\Support\Discussions\DiscussionPostCount;
+use App\Support\Discussions\DiscussionShowTab;
 use App\Support\Discussions\DiscussionTabLabel;
 use App\Support\RichText;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -296,13 +297,67 @@ class DiscussionEngineTest extends TestCase
         );
     }
 
-    public function test_show_activity_accepts_discussion_tab(): void
+    public function test_show_activity_accepts_discussion_tab_when_viewer_can_write(): void
     {
-        $activity = Activity::factory()->selfHosted()->create();
+        $host = User::factory()->create();
+        $activity = Activity::factory()->selfHosted()->create(['created_by' => $host->id]);
 
-        Livewire::test(ShowActivity::class, ['activity' => $activity])
+        Livewire::actingAs($host)
+            ->test(ShowActivity::class, ['activity' => $activity])
+            ->assertViewHas('showDiscussionTab', true)
             ->set('tab', 'discussion')
             ->assertSet('tab', 'discussion');
+    }
+
+    public function test_empty_discussion_tab_hidden_when_viewer_cannot_write(): void
+    {
+        $host = User::factory()->create();
+        $stranger = User::factory()->create();
+        $activity = Activity::factory()->selfHosted()->create(['created_by' => $host->id]);
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($activity);
+        $discussion->update([
+            'read_audience' => DiscussionAudience::Context,
+            'write_audience' => DiscussionAudience::Context,
+        ]);
+
+        $this->assertFalse(DiscussionShowTab::forSubject($activity, $stranger));
+
+        Livewire::actingAs($stranger)
+            ->test(ShowActivity::class, ['activity' => $activity])
+            ->assertViewHas('showDiscussionTab', false)
+            ->set('tab', 'discussion')
+            ->assertSet('tab', 'info');
+    }
+
+    public function test_discussion_tab_shown_when_posts_exist_even_if_viewer_cannot_write(): void
+    {
+        $host = User::factory()->create();
+        $participant = User::factory()->create();
+        $stranger = User::factory()->create();
+        $activity = Activity::factory()->selfHosted()->create(['created_by' => $host->id]);
+        ActivityUser::query()->create([
+            'activity_id' => $activity->id,
+            'user_id' => $participant->id,
+        ]);
+
+        $discussion = app(DiscussionProvisionerService::class)->defaultFor($activity);
+        $discussion->update([
+            'read_audience' => DiscussionAudience::Everyone,
+            'write_audience' => DiscussionAudience::Context,
+        ]);
+
+        app(DiscussionPostService::class)->create(
+            $discussion,
+            $activity,
+            $host,
+            '<p>Hello</p>',
+        );
+
+        $this->assertTrue(DiscussionShowTab::forSubject($activity, $stranger));
+
+        Livewire::actingAs($stranger)
+            ->test(ShowActivity::class, ['activity' => $activity])
+            ->assertViewHas('showDiscussionTab', true);
     }
 
     public function test_empty_body_does_not_consume_rate_limit(): void

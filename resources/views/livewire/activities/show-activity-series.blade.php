@@ -253,20 +253,22 @@
                     @endif
                 </x-tab>
 
-                <x-tab name="discussion" :label="$discussionTabLabel" class="!p-0" data-ui="activity-series-tab-discussion" icon="o-chat-bubble-left-right">
-                    @if (in_array('discussion', $mountedTabs, true))
-                        <livewire:discussions.discussion-panel
-                            discussable-type="activity_series"
-                            :discussable-id="$series->id"
-                            :focus-post-id="$post"
-                            wire:key="activity-series-discussion-{{ $series->id }}"
-                        />
-                    @else
-                        @include('livewire.partials.series-tab-loading-placeholder', [
-                            'dataUi' => 'activity-series-tab-discussion-loading',
-                        ])
-                    @endif
-                </x-tab>
+                @if ($showDiscussionTab)
+                    <x-tab name="discussion" :label="$discussionTabLabel" class="!p-0" data-ui="activity-series-tab-discussion" icon="o-chat-bubble-left-right">
+                        @if (in_array('discussion', $mountedTabs, true))
+                            <livewire:discussions.discussion-panel
+                                discussable-type="activity_series"
+                                :discussable-id="$series->id"
+                                :focus-post-id="$post"
+                                wire:key="activity-series-discussion-{{ $series->id }}"
+                            />
+                        @else
+                            @include('livewire.partials.series-tab-loading-placeholder', [
+                                'dataUi' => 'activity-series-tab-discussion-loading',
+                            ])
+                        @endif
+                    </x-tab>
+                @endif
             </x-ui.tabs-with-toolbar>
         </div>
     </div>

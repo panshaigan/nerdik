@@ -390,20 +390,22 @@
                 </x-tab>
             @endif
 
-            <x-tab name="discussion" :label="$discussionTabLabel" class="!p-0" data-ui="event-show-tab-discussion" icon="o-chat-bubble-left-right">
-                @if (in_array('discussion', $mountedTabs, true))
-                    <livewire:discussions.discussion-panel
-                        discussable-type="event"
-                        :discussable-id="$eventId"
-                        :focus-post-id="$post"
-                        wire:key="event-discussion-{{ $eventId }}"
-                    />
-                @else
-                    @include('livewire.partials.series-tab-loading-placeholder', [
-                        'dataUi' => 'event-show-tab-discussion-loading',
-                    ])
-                @endif
-            </x-tab>
+            @if ($showDiscussionTab)
+                <x-tab name="discussion" :label="$discussionTabLabel" class="!p-0" data-ui="event-show-tab-discussion" icon="o-chat-bubble-left-right">
+                    @if (in_array('discussion', $mountedTabs, true))
+                        <livewire:discussions.discussion-panel
+                            discussable-type="event"
+                            :discussable-id="$eventId"
+                            :focus-post-id="$post"
+                            wire:key="event-discussion-{{ $eventId }}"
+                        />
+                    @else
+                        @include('livewire.partials.series-tab-loading-placeholder', [
+                            'dataUi' => 'event-show-tab-discussion-loading',
+                        ])
+                    @endif
+                </x-tab>
+            @endif
 
         </x-ui.tabs-with-toolbar>
     </div>

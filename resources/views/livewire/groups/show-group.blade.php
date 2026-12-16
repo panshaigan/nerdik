@@ -180,23 +180,25 @@
                         @endif
                     </x-tab>
 
-                    <x-tab
-                        name="discussion"
-                        :label="$discussionTabLabel"
-                        class="!p-0"
-                        data-ui="group-show-tab-discussion"
-                        icon="o-chat-bubble-left-right"
-                    >
-                        @if (in_array('discussion', $mountedTabs, true))
-                            <livewire:discussions.discussion-panel
-                                discussable-type="group"
-                                :discussable-id="$group->id"
-                                :active-tab="$tab"
-                                :focus-post-id="$post"
-                                wire:key="group-discussion-{{ $group->id }}"
-                            />
-                        @endif
-                    </x-tab>
+                    @if ($showDiscussionTab)
+                        <x-tab
+                            name="discussion"
+                            :label="$discussionTabLabel"
+                            class="!p-0"
+                            data-ui="group-show-tab-discussion"
+                            icon="o-chat-bubble-left-right"
+                        >
+                            @if (in_array('discussion', $mountedTabs, true))
+                                <livewire:discussions.discussion-panel
+                                    discussable-type="group"
+                                    :discussable-id="$group->id"
+                                    :active-tab="$tab"
+                                    :focus-post-id="$post"
+                                    wire:key="group-discussion-{{ $group->id }}"
+                                />
+                            @endif
+                        </x-tab>
+                    @endif
                 </x-ui.tabs-with-toolbar>
             </div>
         @endif

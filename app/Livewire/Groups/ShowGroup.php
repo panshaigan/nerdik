@@ -12,6 +12,7 @@ use App\Services\Discussions\DiscussionAccessService;
 use App\Services\Discussions\DiscussionProvisionerService;
 use App\Services\GroupMembershipService;
 use App\Support\Discussions\DiscussionPostCount;
+use App\Support\Discussions\DiscussionShowTab;
 use App\Support\Discussions\DiscussionTabLabel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -60,7 +61,10 @@ class ShowGroup extends Component
         }
 
         if (! $group->canViewMemberContent($user)) {
-            if ($this->canReadPublicDiscussion($group, $user)) {
+            if (
+                $this->canReadPublicDiscussion($group, $user)
+                && DiscussionShowTab::forSubject($group, $user)
+            ) {
                 $this->tab = 'discussion';
                 $this->mountedTabs = ['discussion'];
 
@@ -76,6 +80,10 @@ class ShowGroup extends Component
         $this->tab = $this->normalizeTab($this->tab);
 
         if ($this->tab === 'discover' && ! $user?->canModifyEntity($group)) {
+            $this->tab = 'calendar';
+        }
+
+        if ($this->tab === 'discussion' && ! DiscussionShowTab::forSubject($group, $user)) {
             $this->tab = 'calendar';
         }
 
@@ -209,7 +217,18 @@ class ShowGroup extends Component
             ->values()
             ->all();
 
-        $canReadPublicDiscussion = ! $canViewMemberContent && $this->canReadPublicDiscussion($group, $user);
+        $canReadPublicDiscussion = ! $canViewMemberContent
+            && $this->canReadPublicDiscussion($group, $user)
+            && DiscussionShowTab::forSubject($group, $user);
+
+        $showDiscussionTab = DiscussionShowTab::forSubject($group, $user);
+
+        if ($this->tab === 'discussion' && ! $showDiscussionTab) {
+            $this->tab = 'calendar';
+            if (! in_array('calendar', $this->mountedTabs, true)) {
+                $this->mountedTabs[] = 'calendar';
+            }
+        }
 
         return view('livewire.groups.show-group', [
             'group' => $group,
@@ -226,6 +245,7 @@ class ShowGroup extends Component
                 ])
                 ->all(),
             'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($group)),
+            'showDiscussionTab' => $showDiscussionTab,
         ]);
     }
 

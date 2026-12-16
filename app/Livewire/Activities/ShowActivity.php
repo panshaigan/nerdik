@@ -16,6 +16,7 @@ use App\Services\UserInterestService;
 use App\Services\UserRequests\ActivityStartChangeRequestService;
 use App\Support\Calendar\CalendarLinks;
 use App\Support\Discussions\DiscussionPostCount;
+use App\Support\Discussions\DiscussionShowTab;
 use App\Support\Discussions\DiscussionTabLabel;
 use App\Support\Sharing\ShareLinks;
 use App\Support\Ui\ActivityListingImageResolver;
@@ -75,6 +76,11 @@ class ShowActivity extends Component
         $this->activityId = $activity->id;
         $this->tab = $this->normalizeTab($this->tab);
         $this->mountedTabs = [$this->tab];
+
+        if ($this->tab === 'discussion' && ! DiscussionShowTab::forSubject($activity, $user)) {
+            $this->tab = 'info';
+            $this->mountedTabs = [$this->tab];
+        }
     }
 
     public function updatedTab(string $value): void
@@ -336,10 +342,20 @@ class ShowActivity extends Component
         $previousInSeries = $activity->previousInSeries();
         $nextInSeries = $activity->nextInSeries();
 
-        $vm = $participationView->forShowShell($activity, auth()->user());
+        $viewer = auth()->user();
+        $vm = $participationView->forShowShell($activity, $viewer);
         $canViewActivityLog = $vm->canMarkParticipantsAbsent;
 
         if ($this->tab === 'log' && ! $canViewActivityLog) {
+            $this->tab = 'info';
+            if (! in_array('info', $this->mountedTabs, true)) {
+                $this->mountedTabs[] = 'info';
+            }
+        }
+
+        $showDiscussionTab = DiscussionShowTab::forSubject($activity, $viewer);
+
+        if ($this->tab === 'discussion' && ! $showDiscussionTab) {
             $this->tab = 'info';
             if (! in_array('info', $this->mountedTabs, true)) {
                 $this->mountedTabs[] = 'info';
@@ -353,7 +369,6 @@ class ShowActivity extends Component
         $suggestedBringRows = $infoMounted
             ? $suggestedBring->listForActivity($activity)
             : [];
-        $viewer = auth()->user();
         $canRequestActivityStartChange = $viewer instanceof User
             && $this->canRequestActivityStartChange($activity, $viewer);
         $startChangeProjectedDuration = $canRequestActivityStartChange
@@ -386,6 +401,7 @@ class ShowActivity extends Component
                 : null,
             'datetimeMinuteStepSeconds' => max(1, (int) config('ui-datetime.minute_step', 5)) * 60,
             'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($activity)),
+            'showDiscussionTab' => $showDiscussionTab,
             'infoMounted' => $infoMounted,
             'participationMounted' => $participationMounted,
             'logMounted' => $logMounted,

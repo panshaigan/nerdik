@@ -19,6 +19,7 @@ use App\Services\UserInterestService;
 use App\Support\Browse\BrowseSearchUrl;
 use App\Support\Calendar\CalendarLinks;
 use App\Support\Discussions\DiscussionPostCount;
+use App\Support\Discussions\DiscussionShowTab;
 use App\Support\Discussions\DiscussionTabLabel;
 use App\Support\Sharing\ShareLinks;
 use App\Support\Ui\EventListingImageResolver;
@@ -77,6 +78,12 @@ class ShowEventSeries extends Component
         $this->eventSeriesId = $eventSeries->id;
         $this->tab = $this->normalizeTab($this->tab);
         $this->mountedTabs = [$this->tab];
+
+        $user = auth()->user();
+        if ($this->tab === 'discussion' && ! DiscussionShowTab::forSubject($eventSeries, $user)) {
+            $this->tab = 'events';
+            $this->mountedTabs = [$this->tab];
+        }
     }
 
     public function updatedTab(string $value): void
@@ -401,6 +408,15 @@ class ShowEventSeries extends Component
                 ->first()
             : null;
 
+        $showDiscussionTab = DiscussionShowTab::forSubject($series, $user);
+
+        if ($this->tab === 'discussion' && ! $showDiscussionTab) {
+            $this->tab = 'events';
+            if (! in_array('events', $this->mountedTabs, true)) {
+                $this->mountedTabs[] = 'events';
+            }
+        }
+
         return view('livewire.events.show-event-series', [
             'series' => $series,
             'events' => $events,
@@ -424,6 +440,7 @@ class ShowEventSeries extends Component
             'upcomingInterestedPeopleCount' => $upcomingInterestedPeopleCount,
             'includeEventPreviewModal' => true,
             'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($series)),
+            'showDiscussionTab' => $showDiscussionTab,
         ]);
     }
 

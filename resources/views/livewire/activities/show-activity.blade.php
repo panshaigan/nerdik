@@ -363,20 +363,22 @@
                     @endif
                 </x-tab>
 
-                <x-tab name="discussion" :label="$discussionTabLabel" class="!p-0" data-ui="activity-show-tab-discussion" icon="o-chat-bubble-left-right">
-                    @if (in_array('discussion', $mountedTabs, true))
-                        <livewire:discussions.discussion-panel
-                            discussable-type="activity"
-                            :discussable-id="$activity->id"
-                            :focus-post-id="$post"
-                            wire:key="activity-discussion-{{ $activity->id }}"
-                        />
-                    @else
-                        @include('livewire.partials.series-tab-loading-placeholder', [
-                            'dataUi' => 'activity-show-tab-discussion-loading',
-                        ])
-                    @endif
-                </x-tab>
+                @if ($showDiscussionTab)
+                    <x-tab name="discussion" :label="$discussionTabLabel" class="!p-0" data-ui="activity-show-tab-discussion" icon="o-chat-bubble-left-right">
+                        @if (in_array('discussion', $mountedTabs, true))
+                            <livewire:discussions.discussion-panel
+                                discussable-type="activity"
+                                :discussable-id="$activity->id"
+                                :focus-post-id="$post"
+                                wire:key="activity-discussion-{{ $activity->id }}"
+                            />
+                        @else
+                            @include('livewire.partials.series-tab-loading-placeholder', [
+                                'dataUi' => 'activity-show-tab-discussion-loading',
+                            ])
+                        @endif
+                    </x-tab>
+                @endif
 
                 @if ($canViewActivityLog ?? false)
                     <x-tab name="log" :label="__('ui.activities.timeline.tab')" class="p-6 pt-4 sm:p-8 sm:pt-5" data-ui="activity-show-tab-log" icon="o-clipboard-document-list">

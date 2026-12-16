@@ -14,6 +14,7 @@ use App\Services\LifecycleMutationRateLimiter;
 use App\Services\UserInterestService;
 use App\Support\Calendar\CalendarLinks;
 use App\Support\Discussions\DiscussionPostCount;
+use App\Support\Discussions\DiscussionShowTab;
 use App\Support\Discussions\DiscussionTabLabel;
 use App\Support\Events\EventProposalTypeCopy;
 use App\Support\Events\PlayerProposalTabLabel;
@@ -113,6 +114,11 @@ class ShowEvent extends Component
 
         $this->mountedTabs = [$this->tab];
         if (in_array($this->tab, ['proposals', 'player-proposals'], true) && ($user === null || ! $user->canModifyEntity($event))) {
+            $this->tab = 'plan';
+            $this->mountedTabs = [$this->tab];
+        }
+
+        if ($this->tab === 'discussion' && ! DiscussionShowTab::forSubject($event, $user)) {
             $this->tab = 'plan';
             $this->mountedTabs = [$this->tab];
         }
@@ -490,6 +496,15 @@ class ShowEvent extends Component
             }
         }
 
+        $showDiscussionTab = DiscussionShowTab::forSubject($event, $user);
+
+        if ($this->tab === 'discussion' && ! $showDiscussionTab) {
+            $this->tab = 'plan';
+            if (! in_array('plan', $this->mountedTabs, true)) {
+                $this->mountedTabs[] = 'plan';
+            }
+        }
+
         $hasInterest = $user !== null
             ? $user->interestedEvents()->whereKey($event->id)->exists()
             : false;
@@ -548,6 +563,7 @@ class ShowEvent extends Component
             'slotBaseNameSuggestions' => $slotBaseNameSuggestions,
             'slotCreateModalReady' => $this->slotCreateModalReady,
             'discussionTabLabel' => DiscussionTabLabel::forCount(DiscussionPostCount::forSubject($event)),
+            'showDiscussionTab' => $showDiscussionTab,
             'playerProposalsTabLabel' => $canManageEvent && $hasOrganizerPlayerProposalInbox
                 ? PlayerProposalTabLabel::forCount($pendingPlayerProposalGroupsCount)
                 : e((string) __('ui.player_proposals.tab_label')),
