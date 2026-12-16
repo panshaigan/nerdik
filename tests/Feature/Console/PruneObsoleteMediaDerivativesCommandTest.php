@@ -18,6 +18,15 @@ final class PruneObsoleteMediaDerivativesCommandTest extends TestCase
     use AttachesFixtureMedia;
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Real public disk paths are keyed by media id and collide across
+        // parallel PHPUnit workers; Storage::fake is token-scoped per process.
+        Storage::fake('public');
+    }
+
     #[Test]
     public function it_prunes_responsive_urls_and_files_for_obsolete_widths(): void
     {
@@ -75,13 +84,21 @@ final class PruneObsoleteMediaDerivativesCommandTest extends TestCase
         ];
         $media->save();
 
+        $this->assertTrue(
+            Storage::disk($media->disk)->exists($directory.$obsoleteFile),
+            'Obsolete responsive fixture must exist before dry-run.',
+        );
+
         $this->artisan('media:prune-obsolete-derivatives', [
             '--dry-run' => true,
             '--force' => true,
             '--skip-conversions' => true,
         ])->assertSuccessful();
 
-        $this->assertTrue(Storage::disk($media->disk)->exists($directory.$obsoleteFile));
+        $this->assertTrue(
+            Storage::disk($media->disk)->exists($directory.$obsoleteFile),
+            'Dry-run must not delete obsolete responsive files.',
+        );
         $this->assertSame(
             [$obsoleteFile],
             $media->refresh()->responsive_images['webp']['urls'] ?? [],
