@@ -2472,11 +2472,6 @@ class ManageActivityForm extends Component
             'organizationSuggestions' => $this->organizationSuggestionsForCurrentUser(),
             'showPastActivityPrefillPicker' => $this->userHasPastActivitiesForPrefill(),
             'pastActivityPrefillSuggestions' => $this->initialPastActivityPrefillSuggestions(),
-            'pastActivityPrefillConfig' => [
-                'initialSuggestions' => $this->initialPastActivityPrefillSuggestions(),
-                'noResultsLabel' => __('ui.activities.past_activity_prefill_no_results'),
-                'selectedActivityId' => $this->past_activity_prefill_activity_id,
-            ],
         ]);
     }
 

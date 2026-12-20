@@ -264,6 +264,120 @@
             }, { signal });
         }
 
+        const pastPrefillRoot = document.querySelector('[data-past-activity-prefill-autocomplete]');
+        const pastPrefillInput = document.querySelector('[data-past-activity-prefill-input]');
+        const pastPrefillPopup = document.querySelector('[data-past-activity-prefill-popup]');
+        if (pastPrefillRoot && pastPrefillInput && pastPrefillPopup) {
+            const pastPrefillScope = pastPrefillPopup.parentElement;
+            const pastPrefillSuggestions = @json($pastActivityPrefillSuggestions ?? []);
+            let pastPrefillShown = [];
+            let pastPrefillActive = -1;
+
+            function closePastPrefillPopup() {
+                pastPrefillPopup.classList.add('hidden');
+                pastPrefillPopup.innerHTML = '';
+                pastPrefillActive = -1;
+                pastPrefillInput.setAttribute('aria-expanded', 'false');
+            }
+
+            function applyPastPrefillActive() {
+                [...pastPrefillPopup.querySelectorAll('[data-past-prefill-idx]')].forEach((el, idx) => {
+                    const isActive = idx === pastPrefillActive;
+                    el.classList.toggle('bg-base-200', isActive);
+                    el.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                });
+            }
+
+            function choosePastPrefill(item) {
+                pastPrefillInput.value = item.label;
+                pastPrefillInput.dispatchEvent(new Event('input', { bubbles: true }));
+                closePastPrefillPopup();
+                const host = pastPrefillRoot.closest('[wire\\:id]');
+                const wireId = host?.getAttribute('wire:id');
+                const wire = wireId && window.Livewire?.find ? window.Livewire.find(wireId) : null;
+                if (wire && typeof wire.call === 'function') {
+                    wire.call('loadFromPastActivity', item.id);
+                }
+            }
+
+            function renderPastPrefill(items) {
+                pastPrefillShown = items.slice(0, 8);
+                pastPrefillPopup.innerHTML = '';
+                pastPrefillActive = -1;
+
+                if (pastPrefillShown.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'px-3 py-2 text-sm text-base-content/60';
+                    empty.textContent = @json(__('ui.activities.past_activity_prefill_no_results'));
+                    pastPrefillPopup.appendChild(empty);
+                    pastPrefillPopup.classList.remove('hidden');
+                    pastPrefillInput.setAttribute('aria-expanded', 'true');
+                    return;
+                }
+
+                const frag = document.createDocumentFragment();
+                pastPrefillShown.forEach((item, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'block w-full cursor-pointer px-3 py-2 text-left text-sm hover:bg-base-200';
+                    btn.textContent = item.label;
+                    btn.dataset.pastPrefillIdx = String(idx);
+                    btn.setAttribute('role', 'option');
+                    btn.setAttribute('aria-selected', 'false');
+                    btn.addEventListener('mousedown', (e) => e.preventDefault());
+                    btn.addEventListener('click', () => choosePastPrefill(item));
+                    frag.appendChild(btn);
+                });
+                pastPrefillPopup.appendChild(frag);
+                pastPrefillPopup.classList.remove('hidden');
+                pastPrefillInput.setAttribute('aria-expanded', 'true');
+            }
+
+            function updatePastPrefillFromInput() {
+                const q = pastPrefillInput.value.trim().toLowerCase();
+                if (q.length < 1) {
+                    renderPastPrefill(pastPrefillSuggestions);
+                    return;
+                }
+
+                renderPastPrefill(
+                    pastPrefillSuggestions.filter((o) => String(o.label || '').toLowerCase().includes(q)),
+                );
+            }
+
+            pastPrefillInput.addEventListener('input', updatePastPrefillFromInput, { signal });
+            pastPrefillInput.addEventListener('focus', updatePastPrefillFromInput, { signal });
+            pastPrefillInput.addEventListener('keydown', (e) => {
+                if (pastPrefillPopup.classList.contains('hidden') || pastPrefillShown.length === 0) return;
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    pastPrefillActive = (pastPrefillActive + 1) % pastPrefillShown.length;
+                    applyPastPrefillActive();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    pastPrefillActive = pastPrefillActive <= 0 ? pastPrefillShown.length - 1 : pastPrefillActive - 1;
+                    applyPastPrefillActive();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (pastPrefillActive >= 0 && pastPrefillShown[pastPrefillActive]) {
+                        choosePastPrefill(pastPrefillShown[pastPrefillActive]);
+                    }
+                } else if (e.key === 'Escape') {
+                    closePastPrefillPopup();
+                }
+            }, { signal });
+
+            document.addEventListener('click', (e) => {
+                if (e.target.closest?.('[data-ui="activity-past-prefill-clear"]')) {
+                    return;
+                }
+                if (pastPrefillScope && !pastPrefillScope.contains(e.target)) {
+                    closePastPrefillPopup();
+                }
+            }, { signal });
+        }
+
         const orgInput = document.querySelector('[data-activity-org-input]');
         const orgPopup = document.querySelector('[data-activity-org-popup]');
         const orgIdInput = document.querySelector('[data-activity-org-id]');

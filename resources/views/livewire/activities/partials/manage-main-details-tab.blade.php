@@ -1,12 +1,12 @@
 <div>
     @if ($showPastActivityPrefillPicker ?? false)
         <div class="mb-4" data-past-activity-prefill-autocomplete data-ui="activity-past-prefill">
-            <div class="relative">
+            <div class="relative min-w-0">
                 <x-input
                     id="past_activity_prefill_search"
                     class="ui-field ui-field-past-activity-prefill"
                     :label="__('ui.activities.start_from_past_activity')"
-                    wire:model.live="past_activity_prefill_label"
+                    wire:model="past_activity_prefill_label"
                     type="text"
                     autocomplete="off"
                     data-past-activity-prefill-input
@@ -14,20 +14,17 @@
                     aria-expanded="false"
                     aria-controls="past-activity-prefill-suggestions-popup"
                     :placeholder="__('ui.activities.past_activity_prefill_placeholder')"
-                    :readonly="$past_activity_prefill_activity_id !== null"
+                    :clearable="false"
                     :omit-error="true"
                     icon="o-clock"
                     inline
                 />
-                <script type="application/json" data-past-activity-prefill-config>
-                    @json($pastActivityPrefillConfig)
-                </script>
                 <div
                     id="past-activity-prefill-suggestions-popup"
-                    class="absolute left-0 right-0 z-20 mt-1 hidden max-h-56 overflow-y-auto rounded-lg border border-base-300 bg-base-100 py-1 shadow-lg ui-tooltip-elevated"
+                    class="absolute inset-x-0 top-full z-20 mt-1 hidden max-h-56 w-full min-w-0 overflow-y-auto rounded-lg border border-base-300 bg-base-100 py-1 shadow-lg"
                     data-past-activity-prefill-popup
-                    role="listbox"
                     wire:ignore
+                    role="listbox"
                 ></div>
             </div>
             @if ($past_activity_prefill_activity_id)

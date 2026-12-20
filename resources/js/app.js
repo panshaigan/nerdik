@@ -329,13 +329,6 @@ function bootFeatureModules() {
             ({ bootProposalEventAutocomplete }) => bootProposalEventAutocomplete(),
         ),
     );
-    loadOnce(
-        'past-activity-prefill-autocomplete',
-        document.querySelector('[data-past-activity-prefill-autocomplete]') !== null,
-        () => import('./activities/past-activity-prefill-autocomplete').then(
-            ({ bootPastActivityPrefillAutocomplete }) => bootPastActivityPrefillAutocomplete(),
-        ),
-    );
     bootBrowseDateRangePickersOnDemand();
     bootSlotForms();
     bootScopedRealtimeModules();
