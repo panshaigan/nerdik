@@ -63,8 +63,32 @@ class ActivityPastActivityPrefillTest extends TestCase
         $results = $component->instance()->searchPastActivitiesForPrefill('');
         $this->assertCount(1, $results);
         $this->assertSame($pastScheduled->id, $results[0]['id']);
-        $this->assertStringContainsString('Board Game Night', $results[0]['label']);
-        $this->assertStringContainsString('Con Weekend', $results[0]['label']);
+        $this->assertStringContainsString('Board Game Night (Con Weekend,', $results[0]['label']);
+    }
+
+    public function test_past_activity_prefill_label_uses_date_only_when_no_event(): void
+    {
+        $user = User::factory()->create();
+        $startsAt = now()->subDays(3)->setTime(14, 30);
+        Activity::factory()->create([
+            'created_by' => $user->id,
+            'updated_by' => $user->id,
+            'name' => 'Solo Session',
+            'hosting_mode' => Activity::HOSTING_MODE_SELF_HOSTED,
+            'starts_at' => $startsAt,
+            'ends_at' => $startsAt->copy()->addHours(2),
+        ]);
+
+        $results = Livewire::actingAs($user)
+            ->test(ManageActivityForm::class)
+            ->instance()
+            ->searchPastActivitiesForPrefill('');
+
+        $this->assertCount(1, $results);
+        $this->assertSame(
+            'Solo Session ('.format_in_user_tz($startsAt, 'Y-m-d H:i').')',
+            $results[0]['label'],
+        );
     }
 
     public function test_picker_hidden_when_user_has_no_ended_activities(): void

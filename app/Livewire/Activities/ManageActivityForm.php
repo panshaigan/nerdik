@@ -880,18 +880,25 @@ class ManageActivityForm extends Component
 
     protected function pastActivityPrefillLabel(Activity $activity): string
     {
-        $label = (string) $activity->name;
+        $name = (string) $activity->name;
         $startsAt = $activity->scheduleStartsAt();
-        if ($startsAt !== null) {
-            $label .= ' — '.format_in_user_tz($startsAt, 'Y-m-d H:i');
-        }
-
+        $date = $startsAt !== null ? format_in_user_tz($startsAt, 'Y-m-d H:i') : null;
         $eventName = $activity->slot?->event?->name;
-        if (is_string($eventName) && $eventName !== '') {
-            $label .= ' ('.$eventName.')';
+        $hasEvent = is_string($eventName) && $eventName !== '';
+
+        if ($hasEvent && $date !== null) {
+            return "{$name} ({$eventName}, {$date})";
         }
 
-        return $label;
+        if ($date !== null) {
+            return "{$name} ({$date})";
+        }
+
+        if ($hasEvent) {
+            return "{$name} ({$eventName})";
+        }
+
+        return $name;
     }
 
     /**
