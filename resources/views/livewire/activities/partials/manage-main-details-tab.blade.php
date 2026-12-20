@@ -1,4 +1,38 @@
 <div>
+    @if ($showPastActivityPrefillPicker ?? false)
+        <div class="mb-4" data-past-activity-prefill-autocomplete data-ui="activity-past-prefill">
+            <div class="relative" wire:ignore>
+                <x-input
+                    id="past_activity_prefill_search"
+                    class="ui-field ui-field-past-activity-prefill"
+                    :label="__('ui.activities.start_from_past_activity')"
+                    type="text"
+                    autocomplete="off"
+                    data-past-activity-prefill-input
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                    aria-controls="past-activity-prefill-suggestions-popup"
+                    :placeholder="__('ui.activities.past_activity_prefill_placeholder')"
+                    :omit-error="true"
+                    icon="o-clock"
+                    inline
+                />
+                <script type="application/json" data-past-activity-prefill-config>
+                    @json([
+                        'initialSuggestions' => $pastActivityPrefillSuggestions ?? [],
+                        'noResultsLabel' => __('ui.activities.past_activity_prefill_no_results'),
+                    ])
+                </script>
+                <div
+                    id="past-activity-prefill-suggestions-popup"
+                    class="absolute left-0 right-0 z-20 mt-1 hidden max-h-56 overflow-y-auto rounded-lg border border-base-300 bg-base-100 py-1 shadow-lg ui-tooltip-elevated"
+                    data-past-activity-prefill-popup
+                    role="listbox"
+                ></div>
+            </div>
+        </div>
+    @endif
+
     <div class="grid min-w-0 gap-4 sm:grid-cols-2">
         <div class="min-w-0">
             <x-input

@@ -1078,6 +1078,9 @@ return [
         'proposal_event_none' => '— Bez propozycji —',
         'proposal_event_search_placeholder' => 'Szukaj wydarzeń...',
         'proposal_event_search_no_results' => 'Brak pasujących wydarzeń.',
+        'start_from_past_activity' => 'Zacznij od minionej aktywności',
+        'past_activity_prefill_placeholder' => 'Szukaj swoich minionych aktywności...',
+        'past_activity_prefill_no_results' => 'Brak pasujących aktywności.',
         'proposal_no_future_events' => 'Brak nadchodzących wydarzeń.',
         'show_about' => 'O aktywności',
         'timeline' => [

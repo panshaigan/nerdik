@@ -103,6 +103,7 @@
                 if (t.tagName === 'INPUT' && (t.type === 'checkbox' || t.type === 'radio' || t.type === 'submit' || t.type === 'button')) return;
                 if (t.hasAttribute('data-ts-input')) return;
                 if (t.hasAttribute('data-activity-name-input')) return;
+                if (t.hasAttribute('data-past-activity-prefill-input')) return;
                 if (t.hasAttribute('data-activity-series-input')) return;
                 if (t.hasAttribute('data-activity-org-input')) return;
                 if (t.hasAttribute('data-proposal-event-input')) return;

@@ -59,6 +59,8 @@ class ManageActivityForm extends Component
 
     private const ORGANIZATION_SUGGESTIONS_LIMIT = 500;
 
+    private const PAST_ACTIVITY_PREFILL_SUGGESTIONS_LIMIT = 30;
+
     /** @var list<string> */
     private const FORM_TAB_ORDER = ['main-details', 'minor-details', 'participation-rules', 'tags', 'image', 'hosting-mode'];
 
@@ -308,7 +310,7 @@ class ManageActivityForm extends Component
                 ->where('slug', $dupSlug)
                 ->first();
             if ($source !== null && Auth::user()?->canModifyEntity($source)) {
-                $this->applyDuplicatePrefillFromActivity($source);
+                $this->applyDuplicatePrefillFromActivity($source, appendCopySuffix: true, preserveProposalContext: false, copySuggestedBring: false);
             }
         } elseif (request()->filled('proposal_event_id')) {
             $id = (int) request()->query('proposal_event_id');
@@ -707,16 +709,185 @@ class ManageActivityForm extends Component
         }
     }
 
+    public function loadFromPastActivity(int $id): void
+    {
+        if ($this->editingActivityId !== null) {
+            return;
+        }
+
+        $source = $this->pastActivitiesForPrefillQuery()
+            ->with(['tags', 'activitySeries', 'organization', 'place.parent'])
+            ->whereKey($id)
+            ->first();
+
+        if ($source === null || ! Auth::user()?->canModifyEntity($source)) {
+            return;
+        }
+
+        $preserveProposal = $this->proposal_event_id !== null;
+
+        $this->applyDuplicatePrefillFromActivity(
+            $source,
+            appendCopySuffix: false,
+            preserveProposalContext: $preserveProposal,
+            copySuggestedBring: true,
+        );
+
+        if ($preserveProposal) {
+            $this->hosting_mode = Activity::HOSTING_MODE_PROPOSED_TO_EVENT;
+            $this->reconcileProposalTypeAfterContentPrefill();
+            $this->applySlotParticipationConstraints();
+        }
+    }
+
+    /**
+     * @return Builder<Activity>
+     */
+    protected function pastActivitiesForPrefillQuery(): Builder
+    {
+        $userId = Auth::id();
+        if ($userId === null) {
+            return Activity::query()->whereRaw('0 = 1');
+        }
+
+        $startsAtSql = Activity::scheduleStartsAtSql();
+
+        return Activity::query()
+            ->where('activities.created_by', $userId)
+            ->whereNull('activities.cancelled_at')
+            ->ended()
+            ->with(['slot.event:id,name'])
+            ->orderByRaw("{$startsAtSql} DESC")
+            ->orderByDesc('activities.id');
+    }
+
+    protected function pastActivityPrefillLabel(Activity $activity): string
+    {
+        $label = (string) $activity->name;
+        $startsAt = $activity->scheduleStartsAt();
+        if ($startsAt !== null) {
+            $label .= ' — '.format_in_user_tz($startsAt, 'Y-m-d H:i');
+        }
+
+        $eventName = $activity->slot?->event?->name;
+        if (is_string($eventName) && $eventName !== '') {
+            $label .= ' ('.$eventName.')';
+        }
+
+        return $label;
+    }
+
+    /**
+     * @return array{id: int, label: string}[]
+     */
+    #[Renderless]
+    public function searchPastActivitiesForPrefill(string $query = ''): array
+    {
+        if ($this->editingActivityId !== null || Auth::id() === null) {
+            return [];
+        }
+
+        $trimmed = mb_strtolower(trim($query));
+        $activities = $this->pastActivitiesForPrefillQuery()
+            ->limit(self::PAST_ACTIVITY_PREFILL_SUGGESTIONS_LIMIT * ($trimmed === '' ? 1 : 10))
+            ->get();
+
+        if ($trimmed !== '') {
+            $activities = $activities
+                ->filter(function (Activity $activity) use ($trimmed): bool {
+                    return str_contains(mb_strtolower($this->pastActivityPrefillLabel($activity)), $trimmed)
+                        || str_contains(mb_strtolower((string) $activity->name), $trimmed);
+                })
+                ->take(self::PAST_ACTIVITY_PREFILL_SUGGESTIONS_LIMIT)
+                ->values();
+        }
+
+        return $activities
+            ->take(self::PAST_ACTIVITY_PREFILL_SUGGESTIONS_LIMIT)
+            ->map(fn (Activity $activity): array => [
+                'id' => (int) $activity->id,
+                'label' => $this->pastActivityPrefillLabel($activity),
+            ])
+            ->values()
+            ->all();
+    }
+
+    protected function userHasPastActivitiesForPrefill(): bool
+    {
+        if ($this->editingActivityId !== null || Auth::id() === null) {
+            return false;
+        }
+
+        return $this->pastActivitiesForPrefillQuery()->exists();
+    }
+
+    /**
+     * @return array{id: int, label: string}[]
+     */
+    protected function initialPastActivityPrefillSuggestions(): array
+    {
+        return $this->searchPastActivitiesForPrefill('');
+    }
+
+    private function reconcileProposalTypeAfterContentPrefill(): void
+    {
+        if ($this->proposal_event_id === null) {
+            return;
+        }
+
+        $slots = $this->proposalEffectiveSlots();
+        if ($slots->isEmpty()) {
+            return;
+        }
+
+        $allowedTypeIds = $this->proposalAllowedActivityTypeIdsFromSlots($slots);
+        $this->proposal_allowed_activity_type_ids = $allowedTypeIds;
+        if ($this->activity_type_id !== null && ! in_array((int) $this->activity_type_id, $allowedTypeIds, true)) {
+            $this->activity_type_id = null;
+        }
+    }
+
+    private function hydrateSuggestedBringFromActivity(Activity $source): void
+    {
+        $source->loadMissing(['providedSuggestedBringItems', 'dismissedSuggestedBringItems', 'suggestedBringExtras.translations']);
+
+        $this->provided_bring_item_ids = $source->providedSuggestedBringItems
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+        $this->dismissed_bring_item_ids = $source->dismissedSuggestedBringItems
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+        $this->suggested_bring_extras = $source->suggestedBringExtras
+            ->map(fn ($item): array => [
+                'label' => $item->displayLabel(),
+                'host_provides' => (bool) $item->host_provides,
+            ])
+            ->values()
+            ->all();
+    }
+
     /**
      * Copy content/options fields; keep series linkage. Self-hosted duplicates keep
      * hosting and bump dates from the latest session in the series; slotted stay draft.
      */
-    private function applyDuplicatePrefillFromActivity(Activity $source): void
-    {
-        $suffix = __('ui.activities.duplicate_name_suffix');
+    private function applyDuplicatePrefillFromActivity(
+        Activity $source,
+        bool $appendCopySuffix = true,
+        bool $preserveProposalContext = false,
+        bool $copySuggestedBring = false,
+    ): void {
         $base = (string) $source->name;
-        $maxBase = max(0, 255 - mb_strlen($suffix));
-        $this->name = mb_substr($base, 0, $maxBase).$suffix;
+        if ($appendCopySuffix) {
+            $suffix = __('ui.activities.duplicate_name_suffix');
+            $maxBase = max(0, 255 - mb_strlen($suffix));
+            $this->name = mb_substr($base, 0, $maxBase).$suffix;
+        } else {
+            $this->name = mb_substr($base, 0, 255);
+        }
         $this->description = (string) ($source->description ?? '');
         $this->participants_only_description = (string) ($source->participants_only_description ?? '');
         $this->activity_type_id = $source->activity_type_id;
@@ -744,6 +915,14 @@ class ManageActivityForm extends Component
         $this->hydrateLogoFieldsFromActivity($source);
         if ($this->logo_source === ActivityLogoSource::Upload->value && ! $this->hasExistingUploadedLogo()) {
             $this->logo_source = null;
+        }
+
+        if ($copySuggestedBring) {
+            $this->hydrateSuggestedBringFromActivity($source);
+        }
+
+        if ($preserveProposalContext) {
+            return;
         }
 
         $this->proposal_event_id = null;
@@ -2168,6 +2347,8 @@ class ManageActivityForm extends Component
             'creator' => $editingActivity?->creator,
             'activitySeriesSuggestions' => $this->activitySeriesSuggestionsForCurrentUser(),
             'organizationSuggestions' => $this->organizationSuggestionsForCurrentUser(),
+            'showPastActivityPrefillPicker' => $this->userHasPastActivitiesForPrefill(),
+            'pastActivityPrefillSuggestions' => $this->initialPastActivityPrefillSuggestions(),
         ]);
     }
 
