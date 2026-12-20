@@ -135,11 +135,7 @@
                             inline
                         />
                         <script type="application/json" data-proposal-event-config>
-                            @json([
-                                'initialSuggestions' => $proposalEventSuggestions,
-                                'noneLabel' => __('ui.activities.proposal_event_none'),
-                                'noResultsLabel' => __('ui.activities.proposal_event_search_no_results')
-                            ])
+                            @json($proposalEventAutocompleteConfig)
                         </script>
                         <div
                             id="proposal-event-suggestions-popup"

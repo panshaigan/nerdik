@@ -1081,6 +1081,7 @@ return [
         'start_from_past_activity' => 'Zacznij od minionej aktywności',
         'past_activity_prefill_placeholder' => 'Szukaj swoich minionych aktywności...',
         'past_activity_prefill_no_results' => 'Brak pasujących aktywności.',
+        'past_activity_prefill_clear_action' => 'Wyczyść wybór',
         'proposal_no_future_events' => 'Brak nadchodzących wydarzeń.',
         'show_about' => 'O aktywności',
         'timeline' => [

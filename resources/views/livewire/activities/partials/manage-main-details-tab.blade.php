@@ -1,11 +1,12 @@
 <div>
     @if ($showPastActivityPrefillPicker ?? false)
         <div class="mb-4" data-past-activity-prefill-autocomplete data-ui="activity-past-prefill">
-            <div class="relative" wire:ignore>
+            <div class="relative">
                 <x-input
                     id="past_activity_prefill_search"
                     class="ui-field ui-field-past-activity-prefill"
                     :label="__('ui.activities.start_from_past_activity')"
+                    wire:model.live="past_activity_prefill_label"
                     type="text"
                     autocomplete="off"
                     data-past-activity-prefill-input
@@ -13,23 +14,34 @@
                     aria-expanded="false"
                     aria-controls="past-activity-prefill-suggestions-popup"
                     :placeholder="__('ui.activities.past_activity_prefill_placeholder')"
+                    :readonly="$past_activity_prefill_activity_id !== null"
                     :omit-error="true"
                     icon="o-clock"
                     inline
                 />
                 <script type="application/json" data-past-activity-prefill-config>
-                    @json([
-                        'initialSuggestions' => $pastActivityPrefillSuggestions ?? [],
-                        'noResultsLabel' => __('ui.activities.past_activity_prefill_no_results'),
-                    ])
+                    @json($pastActivityPrefillConfig)
                 </script>
                 <div
                     id="past-activity-prefill-suggestions-popup"
                     class="absolute left-0 right-0 z-20 mt-1 hidden max-h-56 overflow-y-auto rounded-lg border border-base-300 bg-base-100 py-1 shadow-lg ui-tooltip-elevated"
                     data-past-activity-prefill-popup
                     role="listbox"
+                    wire:ignore
                 ></div>
             </div>
+            @if ($past_activity_prefill_activity_id)
+                <div class="mt-2 flex justify-end">
+                    <button
+                        type="button"
+                        class="btn btn-ghost btn-xs text-base-content/70"
+                        wire:click="clearPastActivityPrefill"
+                        data-ui="activity-past-prefill-clear"
+                    >
+                        {{ __('ui.activities.past_activity_prefill_clear_action') }}
+                    </button>
+                </div>
+            @endif
         </div>
     @endif
 

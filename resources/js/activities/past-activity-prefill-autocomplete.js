@@ -163,7 +163,6 @@ async function selectPastActivity(root, item) {
     }
     state.loading = true;
     root.dataset.pastActivityPrefillSelecting = '1';
-    input.value = item.label;
 
     const wire = getLivewire(root);
     await callLivewireMethod(wire, 'loadFromPastActivity', item.id);
@@ -184,6 +183,9 @@ function bindDelegation() {
     document.addEventListener('focusin', async (event) => {
         const input = event.target.closest?.('[data-past-activity-prefill-input]');
         if (!input) {
+            return;
+        }
+        if (input.readOnly) {
             return;
         }
         const root = input.closest('[data-past-activity-prefill-autocomplete]');

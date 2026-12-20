@@ -97,7 +97,57 @@ class ActivityPastActivityPrefillTest extends TestCase
             ->assertSet('name', 'RPG Archive')
             ->assertSet('description', '<p>Notes</p>')
             ->assertSet('tag_ids', [(int) $tag->id])
-            ->assertSet('duplicateSourceActivityId', $source->id);
+            ->assertSet('duplicateSourceActivityId', $source->id)
+            ->assertSet('past_activity_prefill_activity_id', $source->id)
+            ->assertSet('past_activity_prefill_label', fn (string $label): bool => str_contains($label, 'RPG Archive'));
+    }
+
+    public function test_clear_past_activity_prefill_resets_form_but_keeps_proposal_event(): void
+    {
+        $user = User::factory()->create();
+        $event = Event::factory()->create([
+            'name' => 'Festival',
+            'starts_at' => now()->addDays(5),
+            'ends_at' => now()->addDays(6),
+        ]);
+
+        $source = Activity::factory()->create([
+            'created_by' => $user->id,
+            'updated_by' => $user->id,
+            'name' => 'Old Session',
+            'hosting_mode' => Activity::HOSTING_MODE_SELF_HOSTED,
+            'starts_at' => now()->subDays(2),
+            'ends_at' => now()->subDays(2)->addHours(2),
+        ]);
+
+        Livewire::actingAs($user)
+            ->withQueryParams(['proposal_event_id' => $event->id])
+            ->test(ManageActivityForm::class)
+            ->call('loadFromPastActivity', $source->id)
+            ->assertSet('name', 'Old Session')
+            ->call('clearPastActivityPrefill')
+            ->assertSet('name', '')
+            ->assertSet('past_activity_prefill_activity_id', null)
+            ->assertSet('past_activity_prefill_label', '')
+            ->assertSet('proposal_event_id', $event->id)
+            ->assertSet('hosting_mode', Activity::HOSTING_MODE_PROPOSED_TO_EVENT)
+            ->assertSet('proposal_event_search', fn (string $search): bool => str_contains($search, 'Festival'));
+    }
+
+    public function test_proposal_event_search_is_set_when_opening_create_with_proposal_event_id(): void
+    {
+        $user = User::factory()->create();
+        $event = Event::factory()->create([
+            'name' => 'Board Con',
+            'starts_at' => now()->addDays(4),
+            'ends_at' => now()->addDays(5),
+        ]);
+
+        Livewire::actingAs($user)
+            ->withQueryParams(['proposal_event_id' => $event->id])
+            ->test(ManageActivityForm::class)
+            ->assertSet('proposal_event_id', $event->id)
+            ->assertSet('proposal_event_search', fn (string $search): bool => str_contains($search, 'Board Con'));
     }
 
     public function test_edit_form_does_not_show_past_activity_picker(): void

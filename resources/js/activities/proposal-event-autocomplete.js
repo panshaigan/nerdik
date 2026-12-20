@@ -201,11 +201,25 @@ function getState(root) {
     return stateByRoot.get(root);
 }
 
+function syncInitialProposalEventLabel(root) {
+    const input = root.querySelector('[data-proposal-event-input]');
+    const hidden = root.querySelector('[data-proposal-event-id]');
+    const cfg = parseConfig(root);
+    if (!input || !hidden?.value) {
+        return;
+    }
+    const initialSearch = String(cfg.initialSearch || '').trim();
+    if (initialSearch !== '') {
+        input.value = initialSearch;
+    }
+}
+
 function initRoot(root) {
     if (!root) {
         return;
     }
     getState(root);
+    syncInitialProposalEventLabel(root);
 }
 
 async function fetchSuggestions(root, query) {

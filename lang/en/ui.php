@@ -1081,6 +1081,7 @@ return [
         'start_from_past_activity' => 'Start from a past activity',
         'past_activity_prefill_placeholder' => 'Search your past activities...',
         'past_activity_prefill_no_results' => 'No matching activities found.',
+        'past_activity_prefill_clear_action' => 'Clear selection',
         'proposal_no_future_events' => 'No upcoming events are available right now.',
         'show_about' => 'About',
         'timeline' => [

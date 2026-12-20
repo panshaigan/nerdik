@@ -155,6 +155,10 @@ class ManageActivityForm extends Component
 
     public string $proposal_event_search = '';
 
+    public ?int $past_activity_prefill_activity_id = null;
+
+    public string $past_activity_prefill_label = '';
+
     public int $hosting_mode = Activity::HOSTING_MODE_DRAFT;
 
     public ?string $self_hosted_starts_at = null;
@@ -329,6 +333,7 @@ class ManageActivityForm extends Component
         }
 
         $this->applyProposalContextPrefill();
+        $this->syncProposalEventSearchFromId();
         $this->applyGroupCalendarPrefill();
 
         if ($this->editingActivityId === null && $this->activity_type_id === null) {
@@ -738,6 +743,118 @@ class ManageActivityForm extends Component
             $this->reconcileProposalTypeAfterContentPrefill();
             $this->applySlotParticipationConstraints();
         }
+
+        $this->past_activity_prefill_activity_id = (int) $source->id;
+        $this->past_activity_prefill_label = $this->pastActivityPrefillLabel($source);
+    }
+
+    public function clearPastActivityPrefill(): void
+    {
+        if ($this->editingActivityId !== null) {
+            return;
+        }
+
+        $preserveProposal = $this->proposal_event_id !== null;
+        $proposalEventId = $this->proposal_event_id;
+        $proposalEventSearch = $this->proposal_event_search;
+        $proposalSlotIds = $this->proposal_slot_ids;
+        $proposalPreferredStart = $this->proposal_preferred_start_time;
+
+        $this->past_activity_prefill_activity_id = null;
+        $this->past_activity_prefill_label = '';
+        $this->applyBlankCreateFormState($preserveProposal);
+
+        if ($preserveProposal && $proposalEventId !== null) {
+            $this->proposal_event_id = $proposalEventId;
+            $this->proposal_event_search = $proposalEventSearch;
+            $this->proposal_slot_ids = $proposalSlotIds;
+            $this->proposal_preferred_start_time = $proposalPreferredStart;
+            $this->hosting_mode = Activity::HOSTING_MODE_PROPOSED_TO_EVENT;
+            $this->syncProposalEventSearchFromId();
+            $this->applyProposalContextPrefill();
+            $this->applySlotParticipationConstraints();
+        }
+    }
+
+    private function applyBlankCreateFormState(bool $preserveProposalContext): void
+    {
+        $this->name = '';
+        $this->description = '';
+        $this->participants_only_description = '';
+        $this->slug = '';
+        $this->activity_type_id = $this->defaultActivityTypeId();
+        $this->activity_series_id = null;
+        $this->activity_series_name = '';
+        $this->organization_id = null;
+        $this->organization_name = '';
+        $this->min_participants = null;
+        $this->max_participants = null;
+        $this->minimum_age = null;
+        $this->maximum_age = null;
+        $this->duration_in_minutes = null;
+        $this->cancellation_deadline_in_hours = null;
+        $this->lottery_draw_in_hours = null;
+        $this->is_host_passive = false;
+        $this->participation_mode = ParticipationMode::Open->value;
+        $this->allows_observers = false;
+        $this->collect_familiarity = false;
+        $this->external_form_url = null;
+        $this->tag_ids = [];
+        $this->new_tags = [];
+        $this->provided_bring_item_ids = [];
+        $this->dismissed_bring_item_ids = [];
+        $this->suggested_bring_extras = [];
+        $this->logo_source = null;
+        $this->selected_tag_media_id = null;
+        $this->gallery_media_id = null;
+        $this->reset('croppedLogo', 'sourceImage');
+        $this->duplicateSourceActivityId = null;
+        $this->confirmedSkipSuggestedTagCategories = false;
+
+        if ($preserveProposalContext) {
+            $this->hosting_mode = Activity::HOSTING_MODE_PROPOSED_TO_EVENT;
+        } else {
+            $this->hosting_mode = Activity::HOSTING_MODE_DRAFT;
+            $this->self_hosted_starts_at = null;
+            $this->self_hosted_venue_place_id = null;
+            $this->self_hosted_room_name = null;
+            $this->self_hosted_place_id = null;
+            $this->place_ids = [];
+            $this->new_places = [];
+            $this->proposal_event_id = null;
+            $this->proposal_event_search = '';
+            $this->proposal_preferred_start_time = null;
+            $this->proposal_slot_ids = [];
+            $this->proposal_allowed_activity_type_ids = null;
+            $this->resetSlotParticipationConstraints();
+        }
+
+        if ($this->participation_mode === ParticipationMode::Lottery->value) {
+            $this->lottery_draw_in_hours = 24;
+        }
+
+        $this->normalizeParticipantBounds();
+        $this->resetSelfHostedRoomTrackingFingerprints();
+    }
+
+    private function syncProposalEventSearchFromId(): void
+    {
+        if ($this->proposal_event_id === null) {
+            return;
+        }
+
+        $event = $this->proposalEligibleEventsQuery()
+            ->whereKey($this->proposal_event_id)
+            ->first();
+
+        if ($event === null) {
+            $this->proposal_event_id = null;
+            $this->proposal_event_search = '';
+
+            return;
+        }
+
+        $this->proposal_event_search = $this->proposalEventLabel($event);
     }
 
     /**
@@ -2335,6 +2452,12 @@ class ManageActivityForm extends Component
             'selfHostedStartTimeMin' => format_datetime_local_input(now()),
             'roomsFetchUrlTemplate' => $roomsFetchUrlTemplate,
             'proposalEventSuggestions' => $proposalEventSuggestions,
+            'proposalEventAutocompleteConfig' => [
+                'initialSuggestions' => $proposalEventSuggestions,
+                'noneLabel' => __('ui.activities.proposal_event_none'),
+                'noResultsLabel' => __('ui.activities.proposal_event_search_no_results'),
+                'initialSearch' => $this->proposal_event_search,
+            ],
             'proposalEventSlots' => $proposalEventSlots,
             'activityTypes' => $activityTypesQuery->get(),
             'participantsMaxLimit' => $this->participantsMaxLimit(),
@@ -2349,6 +2472,11 @@ class ManageActivityForm extends Component
             'organizationSuggestions' => $this->organizationSuggestionsForCurrentUser(),
             'showPastActivityPrefillPicker' => $this->userHasPastActivitiesForPrefill(),
             'pastActivityPrefillSuggestions' => $this->initialPastActivityPrefillSuggestions(),
+            'pastActivityPrefillConfig' => [
+                'initialSuggestions' => $this->initialPastActivityPrefillSuggestions(),
+                'noResultsLabel' => __('ui.activities.past_activity_prefill_no_results'),
+                'selectedActivityId' => $this->past_activity_prefill_activity_id,
+            ],
         ]);
     }
 
