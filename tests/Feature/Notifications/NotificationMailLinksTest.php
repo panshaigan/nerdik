@@ -92,6 +92,35 @@ class NotificationMailLinksTest extends TestCase
         $this->assertStringNotContainsString('Open: '.$relativeUrl, $html);
     }
 
+    public function test_digest_mail_uses_item_link_label_for_host_propose_next_edition(): void
+    {
+        $user = User::factory()->create();
+        $relativeUrl = '/events/2/propose';
+        $linkLabel = __('ui.events.propose_activity', [
+            'types' => (string) __('ui.activities.propose_nouns.rpg'),
+        ]);
+
+        $notification = new ScheduledPeriodicDigestNotification([
+            [
+                'category' => 'host_propose_next_edition',
+                'title' => 'Thanks for hosting',
+                'lines' => ['Next edition is Festival II'],
+                'url' => $relativeUrl,
+                'link_label' => $linkLabel,
+                'dedupe_key' => 'test:propose',
+            ],
+        ], '2026-06-01');
+
+        $mail = $notification->toMail($user);
+        $html = (string) app(Markdown::class)->render(
+            $mail->markdown,
+            $mail->data()
+        );
+
+        $this->assertStringContainsString($linkLabel, $html);
+        $this->assertStringNotContainsString(__('ui.notifications.propose_activity'), $html);
+    }
+
     public function test_proposal_rejected_mail_includes_view_activity_action(): void
     {
         $user = User::factory()->create();

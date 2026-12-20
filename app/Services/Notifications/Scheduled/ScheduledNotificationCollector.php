@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\EventEnrollmentWindow;
 use App\Models\User;
 use App\Services\Dashboard\UpcomingFeedQueryService;
+use App\Support\Events\EventProposalTypeCopy;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,11 +18,12 @@ use Illuminate\Support\Collection;
 class ScheduledNotificationCollector
 {
     public function __construct(
-        private readonly UpcomingFeedQueryService $upcomingFeedQueryService
+        private readonly UpcomingFeedQueryService $upcomingFeedQueryService,
+        private readonly EventProposalTypeCopy $eventProposalTypeCopy,
     ) {}
 
     /**
-     * @return list<array{category: string, title: string, lines: list<string>, url: string, dedupe_key: string}>
+     * @return list<array{category: string, title: string, lines: list<string>, url: string, dedupe_key: string, link_label?: string}>
      */
     public function collectForUser(User $user, CarbonImmutable $referenceNow): array
     {
@@ -430,7 +432,7 @@ class ScheduledNotificationCollector
     /**
      * Day after a series event ends: thank activity hosts and nudge them to propose for the next edition.
      *
-     * @return Collection<int, array{category: string, title: string, lines: list<string>, url: string, dedupe_key: string}>
+     * @return Collection<int, array{category: string, title: string, lines: list<string>, url: string, dedupe_key: string, link_label: string}>
      */
     private function collectHostProposeNextEditionReminders(User $user, CarbonImmutable $referenceNow): Collection
     {
@@ -480,6 +482,7 @@ class ScheduledNotificationCollector
                         ]),
                     ],
                     'url' => route('events.propose', ['event' => $nextEvent], false),
+                    'link_label' => $this->eventProposalTypeCopy->proposeActivityLabelForEvent($nextEvent),
                     'dedupe_key' => $this->dedupeKey('host_propose_next_edition', (int) $pastEvent->id, $eventEnd),
                     '_past_event_id' => (int) $pastEvent->id,
                 ];

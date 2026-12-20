@@ -8,6 +8,7 @@ use App\Enums\ActivityProposalStatus;
 use App\Enums\NotificationPreferenceKey;
 use App\Models\Activity;
 use App\Models\ActivityProposal;
+use App\Models\ActivityType;
 use App\Models\Event;
 use App\Models\EventEnrollmentWindow;
 use App\Models\EventSeries;
@@ -1172,7 +1173,45 @@ class ScheduledNotificationCollectorTest extends TestCase
         $item = collect($items)->first(fn (array $row): bool => ($row['category'] ?? '') === 'host_propose_next_edition');
         $this->assertNotNull($item);
         $this->assertSame(route('events.propose', ['event' => $nextEvent], false), $item['url'] ?? '');
+        $fallback = (string) __('ui.activities.propose_noun_fallback');
+        $this->assertSame(
+            __('ui.events.propose_activity', ['types' => $fallback]),
+            $item['link_label'] ?? null
+        );
+    }
 
+    public function test_host_propose_next_edition_link_label_uses_next_event_activity_types(): void
+    {
+        $referenceNow = CarbonImmutable::parse('2026-06-01 09:00:00');
+        $this->travelTo($referenceNow->toDateTimeString());
+
+        $host = User::factory()->create();
+        $host->profile()->update([
+            'timezone' => 'UTC',
+            'notification_preferences' => $this->onlyScheduledSeriesNextEditionPreferences(),
+        ]);
+        $organizer = User::factory()->create();
+
+        [$pastEvent, $nextEvent] = $this->createSeriesPastAndNextEvents($organizer);
+        $this->attachHostedActivityOnEvent($host, $pastEvent, $organizer);
+
+        $rpgType = ActivityType::query()->where('slug', ActivityType::SLUG_RPG)->first()
+            ?? ActivityType::factory()->create(['slug' => ActivityType::SLUG_RPG]);
+        $slot = Slot::factory()->create([
+            'event_id' => $nextEvent->id,
+            'activity_id' => null,
+        ]);
+        $slot->activityTypes()->sync([$rpgType->id]);
+
+        $items = $this->collectItems($host, $referenceNow);
+        $item = collect($items)->first(fn (array $row): bool => ($row['category'] ?? '') === 'host_propose_next_edition');
+        $this->assertNotNull($item);
+
+        $rpgNoun = (string) __('ui.activities.propose_nouns.rpg');
+        $this->assertSame(
+            __('ui.events.propose_activity', ['types' => $rpgNoun]),
+            $item['link_label'] ?? null
+        );
     }
 
     public function test_participant_follow_next_edition_day_after_event_is_included(): void

@@ -28,6 +28,13 @@ final class EventProposalTypeCopy
         return $this->typesPhraseForSlots($event->slots);
     }
 
+    public function proposeActivityLabelForEvent(Event $event): string
+    {
+        return (string) __('ui.events.propose_activity', [
+            'types' => $this->typesPhraseForEvent($event),
+        ]);
+    }
+
     /**
      * @param  Collection<int, Slot>  $slots
      */

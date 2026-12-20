@@ -27,7 +27,7 @@ class ScheduledPeriodicDigestNotification extends Notification implements Provid
     use SendsWebPushFromDatabasePayload;
 
     /**
-     * @param  list<array{category: string, title: string, lines: list<string>, url: string, dedupe_key: string, enrollment_window_id?: int}>  $items
+     * @param  list<array{category: string, title: string, lines: list<string>, url: string, dedupe_key: string, enrollment_window_id?: int, link_label?: string}>  $items
      */
     public function __construct(
         private readonly array $items,
@@ -83,7 +83,7 @@ class ScheduledPeriodicDigestNotification extends Notification implements Provid
                 $mail->line('- '.$line);
             }
             $absoluteUrl = url($item['url']);
-            $label = $this->digestLinkLabel((string) ($item['category'] ?? ''));
+            $label = $this->digestItemLinkLabel($item);
             $mail->line("[{$label}]({$absoluteUrl})");
         }
 
@@ -91,7 +91,7 @@ class ScheduledPeriodicDigestNotification extends Notification implements Provid
     }
 
     /**
-     * @param  list<array{category: string, title: string, lines: list<string>, url: string, dedupe_key: string, enrollment_window_id?: int}>  $items
+     * @param  list<array{category: string, title: string, lines: list<string>, url: string, dedupe_key: string, enrollment_window_id?: int, link_label?: string}>  $items
      */
     private function attachEnrollmentWindowCalendars(MailMessage $mail, array $items): MailMessage
     {
@@ -141,6 +141,19 @@ class ScheduledPeriodicDigestNotification extends Notification implements Provid
         return $mail;
     }
 
+    /**
+     * @param  array{category?: string, link_label?: string}  $item
+     */
+    private function digestItemLinkLabel(array $item): string
+    {
+        $linkLabel = trim((string) ($item['link_label'] ?? ''));
+        if ($linkLabel !== '') {
+            return $linkLabel;
+        }
+
+        return $this->digestLinkLabel((string) ($item['category'] ?? ''));
+    }
+
     private function digestLinkLabel(string $category): string
     {
         return match ($category) {
@@ -173,7 +186,7 @@ class ScheduledPeriodicDigestNotification extends Notification implements Provid
 
     /**
      * @param  'in_app'|'email'|'push'  $preferenceChannel
-     * @return list<array{category: string, title: string, lines: list<string>, url: string, dedupe_key: string}>
+     * @return list<array{category: string, title: string, lines: list<string>, url: string, dedupe_key: string, link_label?: string}>
      */
     private function filteredItems(User $user, string $preferenceChannel): array
     {
