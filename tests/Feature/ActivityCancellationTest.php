@@ -50,6 +50,34 @@ class ActivityCancellationTest extends TestCase
         $this->assertNull($activity->cancel_reason);
     }
 
+    public function test_cancel_slot_activity_confirmation_modal_includes_prompt(): void
+    {
+        $organizer = User::factory()->create();
+        $event = Event::factory()->create([
+            'created_by' => $organizer->id,
+            'updated_by' => $organizer->id,
+        ]);
+        $activity = Activity::factory()->create([
+            'created_by' => $organizer->id,
+            'updated_by' => $organizer->id,
+            'hosting_mode' => Activity::HOSTING_MODE_SCHEDULED_ON_EVENT,
+        ]);
+        $slot = Slot::factory()->create([
+            'event_id' => $event->id,
+            'activity_id' => $activity->id,
+            'created_by' => $organizer->id,
+            'updated_by' => $organizer->id,
+        ]);
+
+        Livewire::withoutLazyLoading()
+            ->actingAs($organizer)
+            ->test(EventShowPlanTab::class, ['eagerPlanSlots' => true, 'eventId' => $event->id])
+            ->call('confirmCancelSlotActivity', $slot->id)
+            ->assertSet('confirmModalOpen', true)
+            ->assertSet('confirmModalMessage', __('ui.activities.cancel_confirm'))
+            ->assertSee(__('ui.activities.cancel_confirm'), false);
+    }
+
     public function test_event_organizer_can_cancel_and_reopen_attached_activity_from_event_screen(): void
     {
         $organizer = User::factory()->create();
