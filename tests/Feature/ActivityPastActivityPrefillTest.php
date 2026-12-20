@@ -57,7 +57,8 @@ class ActivityPastActivityPrefillTest extends TestCase
 
         $component
             ->assertViewHas('showPastActivityPrefillPicker', true)
-            ->assertSeeHtml('data-ui="activity-past-prefill"');
+            ->assertSeeHtml('data-ui="activity-past-prefill"')
+            ->assertDontSeeHtml('data-past-activity-prefill-locked');
 
         $results = $component->instance()->searchPastActivitiesForPrefill('');
         $this->assertCount(1, $results);
@@ -99,7 +100,8 @@ class ActivityPastActivityPrefillTest extends TestCase
             ->assertSet('tag_ids', [(int) $tag->id])
             ->assertSet('duplicateSourceActivityId', $source->id)
             ->assertSet('past_activity_prefill_activity_id', $source->id)
-            ->assertSet('past_activity_prefill_label', fn (string $label): bool => str_contains($label, 'RPG Archive'));
+            ->assertSet('past_activity_prefill_label', fn (string $label): bool => str_contains($label, 'RPG Archive'))
+            ->assertSeeHtml('data-past-activity-prefill-locked');
     }
 
     public function test_clear_past_activity_prefill_resets_form_but_keeps_proposal_event(): void
@@ -129,6 +131,7 @@ class ActivityPastActivityPrefillTest extends TestCase
             ->assertSet('name', '')
             ->assertSet('past_activity_prefill_activity_id', null)
             ->assertSet('past_activity_prefill_label', '')
+            ->assertDontSeeHtml('data-past-activity-prefill-locked')
             ->assertSet('proposal_event_id', $event->id)
             ->assertSet('hosting_mode', Activity::HOSTING_MODE_PROPOSED_TO_EVENT)
             ->assertSet('proposal_event_search', fn (string $search): bool => str_contains($search, 'Festival'));

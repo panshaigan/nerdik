@@ -1,6 +1,14 @@
 <div>
     @if ($showPastActivityPrefillPicker ?? false)
-        <div class="mb-4" data-past-activity-prefill-autocomplete data-ui="activity-past-prefill">
+        <div
+            class="mb-4"
+            data-past-activity-prefill-autocomplete
+            data-ui="activity-past-prefill"
+            wire:key="past-activity-prefill-{{ $past_activity_prefill_activity_id ?: 'none' }}"
+            @if ($past_activity_prefill_activity_id)
+                data-past-activity-prefill-locked
+            @endif
+        >
             <div class="relative min-w-0">
                 <x-input
                     id="past_activity_prefill_search"
@@ -14,6 +22,7 @@
                     aria-expanded="false"
                     aria-controls="past-activity-prefill-suggestions-popup"
                     :placeholder="__('ui.activities.past_activity_prefill_placeholder')"
+                    :readonly="(bool) $past_activity_prefill_activity_id"
                     :clearable="false"
                     :omit-error="true"
                     icon="o-clock"
